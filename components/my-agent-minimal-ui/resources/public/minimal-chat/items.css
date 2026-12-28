@@ -1,0 +1,100 @@
+.ma-item-nav {
+  display: grid; gap: 2px; padding: 4px 8px 8px;
+  & button {
+    display: flex; align-items: center; gap: 10px; min-height: 34px; width: 100%;
+    font: inherit; font-weight: 550; background: transparent; color: inherit; cursor: pointer;
+    border: 0; border-radius: var(--web-ui-radius-control); padding: 4px 9px;
+  }
+  & button:is(:hover, [aria-current]) { background: var(--web-ui-color-accent-muted); }
+  & strong { margin-left: auto; color: var(--web-ui-color-warning); font-variant-numeric: tabular-nums; }
+}
+.ma-items {
+  --rule: var(--web-ui-color-border);
+  --wash: var(--web-ui-color-surface-muted);
+  --muted: var(--web-ui-color-text-muted);
+  container: items / inline-size; height: 100%; min-width: 0; min-height: 0;
+  display: flex; flex-direction: column; overflow-wrap: anywhere;
+  background: var(--web-ui-color-surface); color: var(--web-ui-color-text);
+  font: 14px/1.6 var(--web-ui-font-family-sans);
+  &[data-mobile=true] { height: 100dvh; padding-top: env(safe-area-inset-top); box-sizing: border-box; }
+  & * { box-sizing: border-box; min-width: 0; }
+  & .line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  & .grow { flex: 1; }
+  & .end { justify-content: flex-end; }
+  & .sheet { flex: 1; overflow: auto; padding: 20px max(18px, (100cqw - 700px)/2) 72px; }
+  & :is(.item-action,.choice,.question-link,.jump,.ticket) {
+    background: none; border: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer;
+  }
+  & .item-action, & .choice {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 8px;
+    min-height: 32px; border-radius: var(--web-ui-radius-control); font-size: 13px; color: var(--muted);
+  }
+  & .item-action:hover, & .ticket:hover, & .choice:hover { background: var(--wash); color: var(--web-ui-color-text); }
+  & .item-action:disabled { opacity: .45; cursor: default; }
+  & .toolbar { gap: 4px; margin: 0 0 18px -8px; }
+  & .toolbar [data-action=visit] { font-size: 14px; }
+  & [data-variant=active] { color: inherit; font-weight: 650; }
+  & .item-action[data-variant=primary], & .answer button:enabled { background: var(--web-ui-color-text); color: var(--web-ui-color-surface); padding-inline: 12px; }
+  & .meta { color: var(--muted); font-size: 13px; }
+  & .manage { display: flex; flex-direction: row-reverse; align-items: center; max-width: 100%; }
+  & :is(h2,h3) { line-height: 1.35; font-weight: 620; margin: 12px 0; }
+  & h2 { font-size: 22px; }
+  & h3 { font-size: 15px; }
+  & :is(time, small) { font-size: 12px; color: var(--muted); }
+  & time { font-variant-numeric: tabular-nums; }
+  & .ticket { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 0; border-top: 1px solid var(--rule); }
+  & .ticket .grow { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 9px; }
+  & .ticket strong { font-weight: 520; }
+  & .status { flex: none; display: grid; place-content: center; border: 1.5px solid currentColor; border-radius: 50%; width: 16px; height: 16px; color: var(--web-ui-color-success); }
+  & .status[data-status=closed] { color: var(--muted); }
+  & .tag { font-size: 12px; color: var(--muted); }
+  & .tag::before { content: "#"; opacity: .65; }
+  & .wait { font-size: 12px; color: var(--web-ui-color-warning); }
+  & .filters { margin: 0 0 10px; gap: 12px; }
+  & .status-filter { display: inline-flex; gap: 2px; margin-right: auto; }
+  & [role=radio] { padding: 6px 9px; font-size: 13px; color: var(--muted); cursor: pointer; border-radius: 6px; }
+  & [data-checked] { background: var(--wash); color: inherit; font-weight: 550; }
+  & .tags-filter { max-width: 40%; }
+  & .search { width: 165px; color: var(--muted); gap: 2px; }
+  & .search input, & .answer input { flex: 1; border: 0; background: none; padding: 6px; color: var(--web-ui-color-text); font: inherit; }
+  & .search:focus-within { box-shadow: inset 0 -1px currentColor; }
+  & :is(.search,.answer) input:focus { outline: none; }
+  & .quiet { color: var(--muted); padding: 36px 0; text-align: center; }
+  & .editor fieldset { display: grid; gap: 10px; padding: 0; margin: 16px 0; border: none; }
+  & :is(input,textarea,select) { width: 100%; min-height: 36px; }
+  & textarea { resize: vertical; height: auto; line-height: 1.6; }
+  & .actions { margin-top: 26px; border-bottom: 1px solid var(--rule); }
+  & .activity { padding: 14px 0; }
+  & .activity > .line { margin-bottom: 4px; justify-content: space-between; }
+  & .activity [data-component="re-frame-thread-ref"] {
+    display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 2px 7px;
+    border: 1px solid var(--rule); border-radius: var(--web-ui-radius-control); background: var(--wash);
+    color: var(--web-ui-color-text); font: inherit; cursor: pointer;
+    &:is(:hover,:focus-visible) { background: var(--web-ui-color-accent-muted); }
+    & .thread-ref-handle { font-weight: 600; flex-shrink: 0; }
+    & .thread-ref-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  }
+  & .activity > blockquote { margin: 6px 0; border-left: 2px solid var(--rule); padding-left: 12px; color: var(--muted); }
+  & .group { margin: 24px 0; }
+  & .jump { padding: 4px 0; color: var(--muted); font-size: 13px; }
+  & .jump:hover, & .question-link:hover { text-decoration: underline; }
+  & .question { margin: 6px 0; display: grid; gap: 12px; }
+  & .question + .question { margin-top: 24px; }
+  & .question-link, & .question strong { font-size: 16px; font-weight: 600; }
+  & .choice { border: 1px solid var(--rule); color: inherit; padding: 6px 12px; }
+  & .answer { border-bottom: 1px solid var(--rule); padding-block: 3px; }
+  & .answer:focus-within { border-color: currentColor; }
+  & .answer input { padding-left: 0; }
+  & .question > .item-action { justify-self: end; font-size: 12px; }
+  & .warning { background: var(--web-ui-color-warning-muted); padding: 12px; }
+  & .sheet > .warning { position: sticky; top: 0; z-index: 1; }
+  & pre { overflow: auto; white-space: pre-wrap; }
+}
+@container items (max-width: 540px) {
+  .ma-items .search { order: 1; width: 100%; }
+  .ma-items .filters { gap: 4px; }
+  .ma-items .ticket strong { width: 100%; }
+  .ma-items .ticket:has(.wait) time { display: none; }
+  .ma-items .item-action, .ma-items .choice { min-height: 38px; }
+  .ma-items .sheet { padding: 12px 16px 56px; }
+}

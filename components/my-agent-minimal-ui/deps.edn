@@ -1,0 +1,8 @@
+{:paths ["src" "resources"]
+ :deps {poly/agent-rf2-chat-surface {:local/root "../agent-rf2-chat-surface"}
+        poly/agent-session-state {:local/root "../agent-session-state"}
+        poly/markdown-rendering {:local/root "../markdown-rendering"}
+        poly/design-system {:local/root "../design-system"}
+        poly/re-frame-component {:local/root "../re-frame-component"}
+        poly/re-frame-playbook {:local/root "../re-frame-playbook"}}
+ :aliases {:test {:extra-paths ["test"]}}}

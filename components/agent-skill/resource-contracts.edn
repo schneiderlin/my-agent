@@ -1,0 +1,1 @@
+{:read-skill "(read-skill package) 在本次扫描的服务端目录中同步读取指定包的 SKILL.md，返回原文字符串。文件缺失或不可读时返回 nil。"}

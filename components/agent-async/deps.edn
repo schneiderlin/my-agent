@@ -1,0 +1,4 @@
+{:paths ["src"]
+ :deps {}
+ :aliases {:test {:extra-paths ["test"]
+                  :extra-deps {missionary/missionary {:mvn/version "b.46"}}}}}

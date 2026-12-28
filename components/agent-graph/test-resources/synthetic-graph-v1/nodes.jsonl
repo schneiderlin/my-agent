@@ -1,0 +1,4 @@
+{"id":"n_power","name":"Power","statement":"The supply is on.","aliases":[],"createdAt":"2000-01-01T00:00:00Z","provenance":[{"chatId":"src_circuit","messageId":""}]}
+{"id":"n_closed","name":"Switch","statement":"The switch is closed.","aliases":[],"createdAt":"2000-01-01T00:00:01Z","provenance":[{"chatId":"src_circuit","messageId":""}]}
+{"id":"n_light","name":"Light","statement":"The lamp is lit.","aliases":["Glowing"],"createdAt":"2000-01-01T00:00:02Z","provenance":[{"chatId":"src_circuit","messageId":""}]}
+{"id":"n_light","name":"Lamp","statement":"The light is on.","aliases":["Glowing","Lit"],"createdAt":"2000-01-01T00:00:03Z","provenance":[{"chatId":"src_circuit","messageId":""},{"chatId":"src_check","messageId":""}]}

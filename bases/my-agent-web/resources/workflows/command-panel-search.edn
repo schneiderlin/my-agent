@@ -1,0 +1,46 @@
+{:id :command-panel-search
+ :doc "一次搜索的输入输出契约。图描述数据依赖，供 myc 查看。浏览器直接调用三个
+       CLJC 函数；查询变化不需要重建候选项。宿主负责命令可用性、翻译表读取、
+       面板开关、焦点和选中后的执行。"
+ :pipeline [:start :parse-query :match-items]
+ :cells
+ {:start
+  {:id :command-panel/build-search-items
+   :doc "把当前可用命令和 Thread 标题变成同一类搜索候选项。命令以界面语言显示，
+         另一种语言的名称进入 keywords；Thread 保留原标题，空白标题不入选。
+         保留命令原有顺序、Thread 原有顺序，命令在前。value 在结果中唯一，
+         供选中时回传；kind 明确标记类别，不从 value 或 label 推断。"
+   :schema {:input [:map
+                    [:locale [:enum :zh :en]]
+                    [:commands [:vector [:map
+                                         [:value :string]
+                                         [:names [:map [:zh :string] [:en :string]]]]]]
+                    [:threads [:vector [:map [:id :string] [:title [:maybe :string]]]]]]
+            :output [:map
+                     [:items [:vector :com.zihao.my-agent-web.rf2.ui.command-panel/search-item]]]}
+   :requires []
+   :on-error nil}
+
+  :parse-query
+  {:id :command-panel/parse-query
+   :doc "只看查询原文。第一个字符是 ASCII > 时只搜命令，并从匹配词中去掉一个 >；
+         否则搜两类。匹配词两端去空白。例：> mus 得到 commands 和 mus，单独 >
+         得到 commands 和空匹配词。输入框仍显示原文。"
+   :schema {:input [:map [:raw-query :string]]
+            :output [:map [:scope [:enum :all :commands]] [:term :string]]}
+   :requires []
+   :on-error nil}
+
+  :match-items
+  {:id :command-panel/match-search-items
+   :doc "先按 scope 筛候选项，再用现有的包含匹配规则搜索 label 与 keywords，
+         拉丁字母不区分大小写。匹配词为空时保留该范围内的所有候选项；无匹配时
+         返回空列表。保留输入顺序，不改写候选项。这个 cell 不认识 >。"
+   :schema {:input [:map
+                    [:scope [:enum :all :commands]]
+                    [:term :string]
+                    [:items [:vector :com.zihao.my-agent-web.rf2.ui.command-panel/search-item]]]
+            :output [:map
+                     [:results [:vector :com.zihao.my-agent-web.rf2.ui.command-panel/search-item]]]}
+   :requires []
+   :on-error nil}}}

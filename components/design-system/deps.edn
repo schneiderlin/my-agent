@@ -1,0 +1,5 @@
+{:paths ["src" "resources"]
+ :deps {org.clojure/clojure {:mvn/version "1.12.3"}
+        poly/re-frame-component {:local/root "../re-frame-component"}}
+ :aliases {:test {:extra-paths ["test"]
+                  :main-opts ["-m" "com.zihao.design-system.test-runner"]}}}

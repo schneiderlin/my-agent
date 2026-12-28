@@ -1,0 +1,84 @@
+{:aliases
+ {:dev
+  {:jvm-opts
+   ["--add-opens=java.base/java.nio=ALL-UNNAMED"
+    "--enable-native-access=ALL-UNNAMED"
+    "-Dio.netty.tryReflectionSetAccessible=true"],
+   :extra-paths ["projects/my-agent-articles/src"],
+   :override-deps #:org.slf4j{slf4j-api #:mvn{:version "2.0.20"}},
+   :extra-deps
+   {com.google.javascript/closure-compiler #:mvn{:version "v20250820"},
+    com.taoensso/encore #:mvn{:version "3.158.0"},
+    com.taoensso/truss #:mvn{:version "2.2.1"},
+    day8/re-frame2-flows
+    {:git/url "https://github.com/day8/re-frame2.git",
+     :git/sha "e1a72a31d1f05e56c99ac5a9f55697a14c884b83",
+     :deps/root "implementation/flows",
+     :exclusions [day8/re-frame2]},
+    day8/re-frame2-hicasso
+    {:git/url "https://github.com/day8/re-frame2.git",
+     :git/sha "e1a72a31d1f05e56c99ac5a9f55697a14c884b83",
+     :deps/root "implementation/hicasso",
+     :exclusions [day8/re-frame2 day8/re-frame2-ssr]},
+    day8/re-frame2-machines-viz
+    {:git/url "https://github.com/day8/re-frame2.git",
+     :git/sha "e1a72a31d1f05e56c99ac5a9f55697a14c884b83",
+     :deps/root "tools/machines-viz",
+     :exclusions [day8/re-frame2]},
+    day8/re-frame2-routing
+    {:git/url "https://github.com/day8/re-frame2.git",
+     :git/sha "e1a72a31d1f05e56c99ac5a9f55697a14c884b83",
+     :deps/root "implementation/routing",
+     :exclusions [day8/re-frame2]},
+    day8/re-frame2-schemas
+    {:git/url "https://github.com/day8/re-frame2.git",
+     :git/sha "e1a72a31d1f05e56c99ac5a9f55697a14c884b83",
+     :deps/root "implementation/schemas",
+     :exclusions [day8/re-frame2]},
+    day8/re-frame2-xray
+    {:git/url "https://github.com/day8/re-frame2.git",
+     :git/sha "e1a72a31d1f05e56c99ac5a9f55697a14c884b83",
+     :deps/root "tools/xray",
+     :exclusions
+     [day8/re-frame2
+      day8/re-frame2-epoch
+      day8/re-frame2-routing
+      day8/re-frame2-flows
+      day8/re-frame2-schemas
+      day8/re-frame2-resources
+      day8/re-frame2-machines
+      day8/re-frame2-hicasso
+      day8/re-frame2-machines-viz
+      day8/reagent-slim]},
+    org.clojure/clojure #:mvn{:version "1.12.3"},
+    org.clojure/clojurescript #:mvn{:version "1.12.145"},
+    poly/agent-flow #:local{:root "components/agent-flow"},
+    poly/agent-learning #:local{:root "components/agent-learning"},
+    poly/agent-model #:local{:root "components/agent-model"},
+    poly/agent-rf2-chat-surface
+    #:local{:root "components/agent-rf2-chat-surface"},
+    poly/agent-session-state
+    #:local{:root "components/agent-session-state"},
+    poly/design-system #:local{:root "components/design-system"},
+    poly/math-rendering #:local{:root "components/math-rendering"},
+    poly/my-agent-articles #:local{:root "bases/my-agent-articles"},
+    poly/my-agent-classic-ui
+    #:local{:root "components/my-agent-classic-ui"},
+    poly/my-agent-graphite-ui
+    #:local{:root "components/my-agent-graphite-ui"},
+    poly/my-agent-minimal-ui
+    #:local{:root "components/my-agent-minimal-ui"},
+    poly/my-agent-runner-state
+    #:local{:root "components/my-agent-runner-state"},
+    poly/my-agent-runner-ui
+    #:local{:root "components/my-agent-runner-ui"},
+    poly/my-agent-web #:local{:root "bases/my-agent-web"},
+    poly/re-frame-component
+    #:local{:root "components/re-frame-component"},
+    poly/re-frame-i18n #:local{:root "components/re-frame-i18n"},
+    poly/re-frame-playbook
+    #:local{:root "components/re-frame-playbook"},
+    poly/re-frame-runtime #:local{:root "components/re-frame-runtime"},
+    poly/re-frame-workspace
+    #:local{:root "components/re-frame-workspace"},
+    thheller/shadow-cljs #:mvn{:version "3.2.1"}}}}}

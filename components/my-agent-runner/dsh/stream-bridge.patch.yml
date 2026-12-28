@@ -1,0 +1,3 @@
+- insert:
+    - id: myagent-stream-bridge
+      name: ./stream-bridge.mjs

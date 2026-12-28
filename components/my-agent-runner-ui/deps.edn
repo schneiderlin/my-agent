@@ -1,0 +1,5 @@
+{:paths ["src" "resources"]
+ :deps {poly/re-frame-component {:local/root "../re-frame-component"}
+        poly/re-frame-playbook {:local/root "../re-frame-playbook"}
+        poly/my-agent-runner-state {:local/root "../my-agent-runner-state"}
+        poly/re-frame-i18n {:local/root "../re-frame-i18n"}}}

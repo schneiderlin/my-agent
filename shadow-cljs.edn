@@ -1,0 +1,35 @@
+{:jvm-opts
+ ["--add-opens=java.base/java.nio=ALL-UNNAMED"
+  "--enable-native-access=ALL-UNNAMED"
+  "-Dio.netty.tryReflectionSetAccessible=true"],
+ :js-options {:js-package-dirs ["node_modules" "."]},
+ :deps {:aliases [:dev]},
+ :builds
+ {:my-agent-web-rf2
+  {:target :browser,
+   :modules {:main {:init-fn com.zihao.my-agent-web.rf2.main/main}},
+   :build-options
+   {:cache-blockers #{com.zihao.my-agent-web.rf2.i18n-messages}},
+   :output-dir
+   "bases/my-agent-web/resources/public/js/my-agent-web-rf2",
+   :dev
+   {:output-dir
+    "bases/my-agent-web/resources/public/js/my-agent-web-rf2"},
+   :devtools
+   {:preloads [com.zihao.my-agent-web.rf2.devtools-preload],
+    :devtools-url "http://localhost:9630"}},
+  :my-agent-articles
+  {:target :browser,
+   :modules {:main {:init-fn com.zihao.my-agent-articles.site/main}},
+   :asset-path "/articles-assets",
+   :output-dir
+   "bases/my-agent-articles/resources/public/articles-assets",
+   :dev
+   {:output-dir
+    ".runtime/my-agent-missionary/articles-public/articles-assets"},
+   :devtools {:devtools-url "http://localhost:9630"}},
+  :my-agent-runner-desktop
+  {:target :browser,
+   :modules
+   {:main {:init-fn com.zihao.my-agent-runner-ui.desktop/main}},
+   :output-dir ".runtime/my-agent-runner-macos/ui"}}}

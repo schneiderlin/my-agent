@@ -1,0 +1,559 @@
+@layer minimal-chat-default {
+/* Minimal chat layout. Keep the layer below the StyleX recipes. */
+
+/* The shared collapsible measures its panel and owns the exit lifecycle. */
+@media (prefers-reduced-motion: no-preference) {
+  :where([data-theme-id="minimal"] ui-collapsible, ui-collapsible[data-motion="disclosure"]) {
+    --minimal-disclosure-open: 180ms;
+    --minimal-disclosure-close: 140ms;
+    --minimal-disclosure-ease: cubic-bezier(.2, 0, 0, 1);
+
+    & > ui-collapsible-panel {
+      height: var(--collapsible-panel-height, auto);
+      transition: height var(--minimal-disclosure-open) var(--minimal-disclosure-ease),
+                  opacity var(--minimal-disclosure-open) ease-out;
+    }
+    & > ui-collapsible-panel:is([data-starting-style], [data-ending-style]) {
+      height: 0;
+      opacity: .6;
+    }
+    & > ui-collapsible-panel[data-ending-style] { transition-duration: var(--minimal-disclosure-close); }
+    & > ui-collapsible-panel:not([style*="--collapsible-panel-height: auto"]) { overflow: clip; }
+    & > ui-collapsible-trigger > button > svg {
+      transition: transform var(--minimal-disclosure-open) var(--minimal-disclosure-ease);
+    }
+    & > ui-collapsible-trigger > button[aria-expanded="false"] > svg {
+      transition-duration: var(--minimal-disclosure-close);
+    }
+  }
+}
+
+/* Chat text follows the host's font in this order: an explicit `--minimal-chat-font`,
+   then the design-system body token, then the stack from
+   docs/decisions/typography-font-stacks.md. `system-ui` alone is not a choice: on a
+   zh-CN Windows it resolves to Microsoft YaHei for Latin text too. */
+:where(.minimal-chat) {
+  --minimal-chat-font-default: var(--web-ui-font-family-sans, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "WenQuanYi Micro Hei", system-ui, ui-sans-serif, sans-serif);
+}
+
+.minimal-chat {
+  box-sizing: border-box;
+  min-width: 0;
+  color: var(--minimal-chat-fg, #20252b);
+  background: var(--minimal-chat-bg, #fff);
+  font: 14px/1.55 var(--minimal-chat-font, var(--minimal-chat-font-default));
+}
+.minimal-chat *, .minimal-chat *::before, .minimal-chat *::after { box-sizing: border-box; }
+[data-theme-id="minimal"] ui-token-input:not([data-composing]) [data-composer-textarea][data-empty]::before {
+  content: attr(aria-placeholder);
+  color: var(--web-ui-color-text-muted);
+  pointer-events: none;
+  position: absolute;
+}
+.minimal-chat :where(button, input, select, textarea, summary) { font: inherit; }
+.minimal-chat :where(button, input, select, textarea) {
+  color: inherit;
+  border: 0;
+  border-radius: 6px;
+  background: var(--minimal-chat-bg, #fff);
+  padding: 6px 9px;
+}
+.minimal-chat :where(button, summary) { cursor: pointer; }
+.minimal-chat button:hover:not(:disabled) { background: var(--minimal-chat-soft, #f1f4f7); }
+.minimal-chat :disabled { opacity: .5; cursor: default; }
+.minimal-chat :focus-visible {
+  outline: 2px solid var(--minimal-chat-accent, #355fb2);
+  outline-offset: 2px;
+}
+.minimal-chat .ui-icon { flex-shrink: 0; }
+.minimal-chat [role="alert"], .minimal-chat .tool-result-error-message,
+.minimal-chat .input-error, .minimal-chat .user-error {
+  color: var(--minimal-chat-danger, #a12a2a);
+  overflow-wrap: anywhere;
+}
+.minimal-chat[data-module="chat-surface"] {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+.minimal-chat__idle-status { display: none; }
+.minimal-chat__running-status {
+  padding: 4px 14px;
+  font-size: 12px;
+  color: var(--minimal-chat-muted, #596574);
+}
+.minimal-chat[data-module="thread-title"] {
+  flex-shrink: 0;
+}
+.minimal-chat__title-view, .minimal-chat__title-row, .minimal-chat__edit-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.minimal-chat[data-module="thread-title"] .minimal-chat__title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.minimal-chat__edit-form { width: 100%; }
+.minimal-chat__title-input { flex: 1; min-width: 0; }
+.minimal-chat__meta, .minimal-chat__count, .minimal-chat .message-status,
+.minimal-chat .step-token-info, .minimal-chat .tool-token-info {
+  color: var(--minimal-chat-muted, #596574);
+  font-size: 12px;
+}
+.minimal-chat__icon-button, .minimal-chat__action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 5px;
+  border-color: transparent;
+  background: transparent;
+}
+.minimal-chat__behavior-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.minimal-chat__behavior-chip { background: var(--minimal-chat-soft, #f1f4f7); padding: 1px 5px; }
+.minimal-chat[data-module="thread-selector"] {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.minimal-chat[data-module="thread-selector"] > .minimal-chat__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.minimal-chat__count { margin: 0; }
+.minimal-chat__create-form { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: auto; padding: 4px 10px 12px; }
+.minimal-chat__create-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.minimal-chat__create-field select { width: 100%; min-width: 0; }
+.minimal-chat__create-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.minimal-chat__filters { display: flex; flex-shrink: 0; gap: 6px; padding: 0 10px 10px; }
+.minimal-chat__filters > * { min-width: 0; width: 50%; }
+.minimal-chat__list { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: auto; padding: 4px; }
+.minimal-chat__group { flex-shrink: 0; min-width: 0; }
+.minimal-chat__group-toggle { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 34px; padding: 7px 9px; border: 0; background: transparent; color: var(--minimal-chat-muted, #596574); text-align: left; }
+.minimal-chat__group-toggle-icon { width: 12px; height: 12px; flex: 0 0 auto; transition: transform 140ms ease-out; }
+.minimal-chat__group-toggle[aria-expanded="true"] .minimal-chat__group-toggle-icon { transform: rotate(90deg); }
+.minimal-chat__group-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.minimal-chat__group-items { min-width: 0; }
+.minimal-chat__item { display: block; position: relative; flex-shrink: 0; min-width: 0; }
+.minimal-chat__select { display: block; min-width: 0; text-align: left; padding: 9px 44px 9px 9px; border: 0; background: transparent; }
+.minimal-chat__select[data-selected] { background: var(--minimal-chat-accent-muted, #ededed); }
+/* One tree per folder group: rows nest in a branch's group, so depth is the
+   group's business and a row never measures itself. */
+.minimal-chat__branch-children { margin-left: 11px; }
+.minimal-chat__branch-toggle { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: -3px; flex: 0 0 auto; border: 0; background: transparent; color: var(--minimal-chat-muted, #596574); cursor: pointer; transition: transform 120ms ease-out; }
+.minimal-chat__branch-toggle[data-expanded] { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .minimal-chat__branch-toggle { transition-duration: 0s; } }
+.minimal-chat__branch-attention { opacity: 0.72; }
+.minimal-chat[data-module="thread-selector"] .minimal-chat__title-row { flex-wrap: nowrap; }
+.minimal-chat__thread-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.minimal-chat[data-module="thread-selector"] .minimal-chat__meta { display: flex; flex-wrap: wrap; gap: 2px 7px; }
+.minimal-chat__workdir { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.minimal-chat__thread-menu { width: 0; height: 0; min-width: 0; }
+.minimal-chat__thread-menu-trigger { position: absolute; top: 8px; right: 6px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; color: inherit; cursor: pointer; border-radius: 6px; user-select: none; -webkit-user-select: none; touch-action: manipulation; transition: opacity 120ms ease-out; }
+.minimal-chat[data-row-actions="hover"] .minimal-chat__thread-menu-trigger { top: 2px; color: var(--web-ui-color-text-muted); cursor: pointer; }
+.minimal-chat__thread-menu-trigger:hover { background: var(--minimal-chat-soft, #f1f4f7); }
+/* Hover-revealed row actions (`data-row-actions="hover"`): the `⋯` trigger is
+   invisible until its row is hovered, keeps showing while its popup is open or
+   when it holds keyboard focus, and stays permanently visible on pointers that
+   cannot hover (touch, penless tablets) or that lack fine positioning. */
+@media (hover: hover) and (pointer: fine) {
+  .minimal-chat[data-module="thread-selector"][data-row-actions="hover"] .minimal-chat__thread-menu-trigger { opacity: 0; }
+  /* The child combinator keeps a nested row's menu out of its parent's hover:
+     hovering a row deep in a branch is not hovering the rows above it. */
+  .minimal-chat[data-module="thread-selector"][data-row-actions="hover"] .minimal-chat__item:hover > .minimal-chat__thread-menu > ui-menu-trigger > .minimal-chat__thread-menu-trigger,
+  .minimal-chat[data-module="thread-selector"][data-row-actions="hover"] .minimal-chat__thread-menu .minimal-chat__thread-menu-trigger[aria-expanded="true"] { opacity: 1; }
+}
+.minimal-chat[data-module="thread-selector"][data-row-actions="hover"] .minimal-chat__thread-menu-trigger:focus-visible { opacity: 1; }
+/* Hover-revealed tool-row actions (`data-row-actions="hover"` on the
+   conversation root): what can be done to one tool call appears while its row is
+   being read, so a log of forty calls reads as forty lines of what happened.
+   The reveal is CSS on purpose: see docs/review/hover-state.md. */
+@media (hover: hover) and (pointer: fine) {
+  .minimal-chat[data-module="conversation"][data-row-actions="hover"] .minimal-chat__tool-actions { opacity: 0; }
+  .minimal-chat[data-module="conversation"][data-row-actions="hover"] .minimal-chat__compact-tool:hover .minimal-chat__tool-actions,
+  .minimal-chat[data-module="conversation"][data-row-actions="hover"] .minimal-chat__compact-tool:focus-within .minimal-chat__tool-actions { opacity: 1; }
+}
+.minimal-chat[data-module="conversation"][data-row-actions="hover"] .minimal-chat__tool-actions { transition: opacity 120ms ease-out; }
+.minimal-chat[data-module="conversation"][data-row-actions="hover"] .minimal-chat__tool-actions:focus-visible { opacity: 1; }
+/* Hover-revealed group action (`data-group-create="hover"`): the `+` reads the
+   same hover the group header already paints, so the two cannot disagree, and
+   it follows the pointer into the group's rows as well as its title.
+   Reveals stay in CSS on purpose: see docs/review/hover-state.md. */
+@media (hover: hover) and (pointer: fine) {
+  .minimal-chat[data-module="thread-selector"][data-group-create="hover"] .minimal-chat__group-create { opacity: 0; }
+  .minimal-chat[data-module="thread-selector"][data-group-create="hover"] [data-thread-group]:hover .minimal-chat__group-create,
+  .minimal-chat[data-module="thread-selector"][data-group-create="hover"] [data-thread-group]:focus-within .minimal-chat__group-create { opacity: 1; }
+}
+.minimal-chat[data-module="thread-selector"][data-group-create="hover"] .minimal-chat__group-create:focus-visible { opacity: 1; }
+.minimal-chat__thread-menu-panel { margin: 0; width: max-content; min-width: min(188px, var(--available-width)); max-width: var(--available-width); max-height: var(--available-height); overflow: auto; color: inherit; display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--minimal-chat-border, #dce1e7); border-radius: 6px; padding: 5px; background: var(--minimal-chat-bg, #fff); box-shadow: var(--minimal-chat-elevation-menu, 0 8px 24px rgb(15 38 57 / 18%)); }
+.minimal-chat__thread-menu-panel button { width: 100%; text-align: left; user-select: none; -webkit-user-select: none; }
+.minimal-chat__thread-menu-panel .minimal-chat__delete { color: var(--minimal-chat-danger, #a12a2a); }
+.minimal-chat__running-indicator { display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: var(--minimal-chat-accent, #355fb2); }
+.minimal-chat__confirm-overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: var(--minimal-chat-overlay, rgb(15 23 42 / 45%)); }
+.minimal-chat__confirm-panel { min-width: 320px; max-width: 420px; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--minimal-chat-border, #dce1e7); border-radius: 10px; padding: 18px 20px; background: var(--minimal-chat-bg, #fff); box-shadow: var(--minimal-chat-elevation-dialog, 0 16px 48px rgb(15 38 57 / 24%)); }
+.minimal-chat__confirm-title { margin: 0; font-size: 15px; font-weight: 600; }
+.minimal-chat__confirm-message { margin: 0; font-size: 13px; color: var(--minimal-chat-ink-soft, #5b6472); }
+.minimal-chat__confirm-footer { display: flex; justify-content: flex-end; gap: 8px; }
+.minimal-chat__confirm-footer button { min-height: 34px; padding: 6px 14px; border-radius: 6px; font-size: 13px; }
+.minimal-chat__confirm-footer button:last-child { background: var(--minimal-chat-danger, #a12a2a); color: var(--minimal-chat-accent-contrast, #fff); }
+.minimal-chat__confirm-footer button:disabled { opacity: 0.55; cursor: default; }
+.minimal-chat[data-module="conversation"] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+}
+.minimal-chat .message { min-width: 0; overflow-wrap: anywhere; }
+.minimal-chat .message.user { width: fit-content; }
+.minimal-chat .thread-mail {
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  align-items: center;
+  column-gap: 8px;
+  font: 500 12px/1.5 var(--minimal-chat-font, var(--minimal-chat-font-default));
+  color: var(--minimal-chat-muted, #596574);
+}
+.minimal-chat .mail-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  font: inherit;
+  background: none;
+  color: inherit;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+.minimal-chat .mail-toggle > span { font-size: 15px; }
+/* The summary is part of the toggle target. Keep the chip above it so opening
+   a Thread never toggles the disclosure. */
+.minimal-chat .mail-toggle::after { content: ""; position: absolute; inset: 0 0 auto; height: 34px; }
+.minimal-chat .thread-mail > .tool-thread-ref { position: relative; min-width: 0; max-width: 46%; }
+.minimal-chat .mail-preview, .minimal-chat .thread-mail .thread-ref-handle,
+.minimal-chat .thread-mail .thread-ref-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.minimal-chat .mail-preview { flex: 1; font-size: 13px; font-weight: 400; }
+.minimal-chat .thread-mail[data-open] > .mail-preview { display: none; }
+@container (max-width: 450px) {
+  .minimal-chat .thread-mail > .tool-thread-ref .thread-ref-title { display: none; }
+}
+.minimal-chat .mail-body > .regenerate-btn {
+  position: absolute;
+  right: 0;
+  top: 0;
+  opacity: var(--user-actions-opacity);
+  pointer-events: var(--user-actions-pointer-events);
+}
+.minimal-chat .mail-body {
+  position: relative;
+  flex: 0 0 100%;
+  min-width: 0;
+  font-weight: 400;
+  padding: 4px 30px 10px 36px;
+  color: var(--web-ui-color-text, #252525);
+  --user-actions-opacity: 0;
+  --user-actions-pointer-events: none;
+}
+.minimal-chat .mail-body:is(:hover, :focus-within) {
+  --user-actions-opacity: 1;
+  --user-actions-pointer-events: auto;
+}
+/* An annotation marker rests quiet: the tint already says the passage is
+   annotated, so its icon only has to be findable, not loud — a paragraph with
+   ten notes then reads as ten tinted lines instead of ten buttons sitting over
+   the text. Hovering, focusing or opening it paints the whole control. A
+   selection just made keeps full weight: it has no tint yet to announce itself,
+   and it is the reader's next press. Reveals stay in CSS on purpose (see
+   docs/review/hover-state.md): the host paints the chrome, this file owns when
+   it shows. */
+.minimal-chat [data-review-note] { transition: opacity 120ms ease-out; }
+@media (hover: hover) and (pointer: fine) {
+  .minimal-chat [data-review-note]:not([data-review-note-action="add"]) { opacity: 0.5; }
+  .minimal-chat [data-review-note]:not([data-review-note-action="add"]):hover,
+  .minimal-chat [data-review-note][aria-expanded="true"] { opacity: 1; }
+}
+.minimal-chat [data-review-note]:focus-visible { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .minimal-chat [data-review-note] { transition-duration: 0s; }
+}
+.minimal-chat .message-content { white-space: pre-wrap; }
+.minimal-chat .message-content[data-markdown="server"] { white-space: normal; }
+.minimal-chat .message-content :where(p, ul, ol, blockquote, pre, table) { margin: 0 0 12px; }
+.minimal-chat .message-content :where(h1, h2, h3, h4) { margin: 20px 0 8px; line-height: 1.3; }
+.minimal-chat .message-content h1 { font-size: 1.5em; }
+.minimal-chat .message-content h2 { font-size: 1.3em; }
+.minimal-chat .message-content h3, .minimal-chat .message-content h4 { font-size: 1.1em; }
+.minimal-chat .message-content :where(ul, ol) { padding-left: 24px; }
+/* Unordered and ordered lists must keep their markers when a host reset
+   normalizes list styling. Products that supply a design system override this
+   with their own list slot recipes. */
+.minimal-chat .message-content ul { list-style-type: disc; }
+.minimal-chat .message-content ol { list-style-type: decimal; }
+.minimal-chat .message-content blockquote { padding-left: 12px; border-left: 1px solid var(--minimal-chat-border, #dce1e7); color: var(--minimal-chat-muted, #596574); }
+.minimal-chat a { color: var(--minimal-chat-accent, #355fb2); }
+.minimal-chat pre { max-width: 100%; overflow: auto; padding: 10px; background: var(--minimal-chat-soft, #f1f4f7); white-space: pre; }
+.minimal-chat code { font-family: ui-monospace, monospace; font-size: .9em; }
+.minimal-chat table { display: block; max-width: 100%; overflow: auto; border-collapse: collapse; }
+.minimal-chat :where(th, td) { border: 1px solid var(--minimal-chat-border, #dce1e7); padding: 6px 8px; text-align: left; }
+.minimal-chat [data-tool-log] > * { flex-shrink: 0; }
+.minimal-chat__log-page { align-self: flex-start; padding: 5px 10px; background: transparent; border: 0; color: var(--web-ui-color-text-muted); font-size: var(--web-ui-type-label-size); cursor: pointer; }
+.minimal-chat__log-page:hover { color: var(--web-ui-color-text); text-decoration: underline; }
+.minimal-chat__thinking-toggle .thinking-preview { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.minimal-chat__thinking-toggle .thinking-label,
+[data-item-type="thinking"][data-open] .minimal-chat__thinking-toggle .thinking-preview { display: none; }
+[data-item-type="thinking"][data-open] .minimal-chat__thinking-toggle .thinking-label { display: inline; }
+.minimal-chat .message-thinking { margin-bottom: 10px; padding: 8px 10px; background: var(--minimal-chat-soft, #f1f4f7); color: var(--minimal-chat-muted, #596574); font-size: 12px; white-space: pre-wrap; }
+.minimal-chat .message-actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 6px; }
+.minimal-chat .message-action-menu { position: relative; }
+.minimal-chat .message-action-menu-trigger { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; list-style: none; border-radius: 6px; }
+.minimal-chat .message-action-menu-trigger::-webkit-details-marker { display: none; }
+.minimal-chat .message-action-menu-panel { position: absolute; z-index: 2; right: 0; top: 100%; min-width: 145px; padding: 4px; background: var(--minimal-chat-bg, #fff); border: 1px solid var(--minimal-chat-border, #dce1e7); border-radius: 6px; box-shadow: 0 5px 15px #0002; }
+.minimal-chat .fork-btn { width: 100%; text-align: left; border: 0; }
+.minimal-chat .tool-compact, .minimal-chat__aux-record { background: var(--minimal-chat-soft, #f1f4f7); padding: 8px 10px; font-size: 12px; }
+.minimal-chat .tool-compact-top { display: flex; align-items: baseline; gap: 8px; }
+.minimal-chat .tool-compact-summary { flex: 1; min-width: 0; }
+.minimal-chat .tool-compact-meta { color: var(--minimal-chat-muted, #596574); margin-left: 5px; }
+/* A row that reports an event — a Thread created or written to, an artifact
+   produced — is not one log line among many, so it leaves the log's box: no
+   panel, a quiet accent rule where it starts, a glyph and a verb in place of
+   "Tool <name>". The paint stays light because the row's own reference chip and
+   any produced media carry the weight. */
+.minimal-chat .tool-event { display: block; padding: 5px 10px 5px 8px; border-left: 2px solid var(--minimal-chat-accent, #355fb2); border-radius: 6px; font-size: 12px; }
+@media (hover: hover) and (pointer: fine) {
+  .minimal-chat .tool-event:hover { background: var(--minimal-chat-soft, #f1f4f7); }
+}
+.minimal-chat .tool-event .tool-compact-top { align-items: center; gap: 7px; flex-wrap: nowrap; }
+.minimal-chat .tool-event-glyph { display: inline-flex; flex-shrink: 0; color: var(--minimal-chat-accent, #355fb2); }
+.minimal-chat .tool-event-glyph svg { display: block; }
+/* The verb, the reference and the trailing markers are one line with real gaps:
+   as inline text they run together ("Spawnedparser_scan") and their baselines
+   drift apart, because a chip and a glyph are taller than a word. The line never
+   wraps — a long artifact path ellipsizes instead, because a row that breaks into
+   three lines stops reading as one event. */
+.minimal-chat .tool-event .tool-compact-summary { display: flex; flex-wrap: nowrap; align-items: center; gap: 7px; min-width: 0; }
+.minimal-chat .tool-event-verb { flex: 0 0 auto; font-weight: 600; color: inherit; }
+.minimal-chat .tool-event-object { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--minimal-chat-muted, #596574); }
+/* A Thread named inside a row is the same reference a message's sender paints:
+   one pill, and the chip's handle and title sit apart inside it. */
+.minimal-chat .tool-thread-ref { display: inline-flex; align-items: baseline; gap: 6px; flex: 0 0 auto; }
+.minimal-chat .tool-thread-ref [data-component="re-frame-thread-ref"] { display: inline-flex; align-items: baseline; gap: 6px; padding: 0 9px; border: 1px solid var(--minimal-chat-border, #dce1e7); border-radius: 999px; background: var(--minimal-chat-bg, #fff); color: var(--minimal-chat-muted, #596574); font: 600 11px/1.9 var(--minimal-chat-font, var(--minimal-chat-font-default)); }
+.minimal-chat .tool-thread-ref [data-component="re-frame-thread-ref"]:hover { border-color: var(--minimal-chat-accent, #355fb2); color: var(--minimal-chat-accent, #355fb2); }
+/* A chip carries the named Thread's state dot. The dot is a mark, not text, so it
+   centers on the chip's line instead of sitting on the text baseline. Geometry
+   only: what the mark looks like is the host's paint. */
+.minimal-chat .tool-thread-ref > [data-attention] { align-self: center; flex: 0 0 auto; }
+.minimal-chat .tool-thread-ref [data-component="re-frame-thread-ref"] { min-width: 0; cursor: pointer; }
+/* Prose a call carried, in Details: wrapped at the panel's width, line breaks
+   kept, and set in the reading font rather than in code. */
+.minimal-chat .tool-arg-text { white-space: pre-wrap; font-family: var(--minimal-chat-font, var(--minimal-chat-font-default)); font-size: 13px; }
+.minimal-chat .tool-toggle { flex-shrink: 0; border: 0; background: transparent; font-size: 12px; }
+.minimal-chat .tool-embedded-trigger { display: flex; align-items: baseline; gap: 8px; width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; }
+.minimal-chat .tool-embedded-trigger:disabled { cursor: default; opacity: 1; }
+.minimal-chat .tool-embedded-trigger .tool-compact-label, .minimal-chat .tool-embedded-trigger .tool-compact-meta { flex-shrink: 0; white-space: nowrap; }
+.minimal-chat .tool-embedded-preview { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--minimal-chat-muted, #596574); }
+.minimal-chat .tool-embedded-open { flex-shrink: 0; }
+.minimal-chat .tool-content { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--minimal-chat-border, #dce1e7); }
+.minimal-chat .learner-answer-content { margin-top: 0; padding-top: 0; border-top: 0; }
+.minimal-chat .learner-answer-content [data-task-list="true"] { display: grid; gap: 6px; margin: 6px 0 10px; padding: 0; list-style: none; }
+.minimal-chat .learner-answer-content [data-task-list-item="true"] { position: relative; padding: 7px 9px; border: 1px solid var(--minimal-chat-border, #dce1e7); border-radius: 6px; background: var(--minimal-chat-bg, #fff); }
+.minimal-chat .learner-answer-content [data-task-state="selected-correct"],
+.minimal-chat .learner-answer-content [data-task-state="selected-incorrect"],
+.minimal-chat .learner-answer-content [data-task-state="correct"],
+.minimal-chat .learner-answer-content [data-task-state="selected"] { padding-left: 32px; }
+.minimal-chat .learner-answer-content [data-task-state="selected-correct"] { border-color: var(--minimal-chat-success, #39734d); background: var(--minimal-chat-success-muted, #e4f2e7); }
+.minimal-chat .learner-answer-content [data-task-state="selected-incorrect"] { border-color: var(--minimal-chat-danger, #a12a2a); background: var(--minimal-chat-danger-muted, #fbe8e8); }
+.minimal-chat .learner-answer-content [data-task-state="selected"] { border-color: var(--minimal-chat-accent, #355fb2); background: var(--minimal-chat-accent-muted, #eef3ff); }
+.minimal-chat .learner-answer-content [data-task-state="selected-correct"]::after,
+.minimal-chat .learner-answer-content [data-task-state="correct"]::after { content: ""; position: absolute; left: 13px; top: 9px; width: 6px; height: 11px; border-right: 2px solid var(--minimal-chat-success, #39734d); border-bottom: 2px solid var(--minimal-chat-success, #39734d); transform: rotate(45deg); }
+.minimal-chat .learner-answer-content [data-task-state="selected-incorrect"]::before,
+.minimal-chat .learner-answer-content [data-task-state="selected-incorrect"]::after { content: ""; position: absolute; left: 16px; top: 10px; width: 2px; height: 13px; border-radius: 1px; background: var(--minimal-chat-danger, #a12a2a); }
+.minimal-chat .learner-answer-content [data-task-state="selected-incorrect"]::before { transform: rotate(45deg); }
+.minimal-chat .learner-answer-content [data-task-state="selected-incorrect"]::after { transform: rotate(-45deg); }
+.minimal-chat .learner-answer-content [data-task-state="selected"]::before { content: ""; position: absolute; left: 13px; top: 12px; width: 9px; height: 9px; border-radius: 50%; background: var(--minimal-chat-accent, #355fb2); }
+.minimal-chat .syntax-diff { overflow: auto; }
+.minimal-chat .syntax-diff-head, .minimal-chat .syntax-diff-row, .minimal-chat .diff-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.minimal-chat .syntax-diff-cell { margin: 0; white-space: pre-wrap; }
+.minimal-chat .syntax-diff-add { background: var(--minimal-chat-success-muted, #e4f2e7); }
+.minimal-chat .syntax-diff-remove { background: var(--minimal-chat-danger-muted, #fbe8e8); }
+.minimal-chat .syntax-diff-change { background: var(--minimal-chat-warning-muted, #fff1ce); }
+.minimal-chat .empty-hint, .minimal-chat__empty { padding: 20px 10px; color: var(--minimal-chat-muted, #596574); }
+}
+
+[data-theme-id="minimal"] .message-navigation {
+  --message-controls-radius: 18px;
+  --message-index-radius: 14px;
+  --message-row-height: 34px;
+  --message-shadow: 0 2px 8px rgb(0 0 0 / 5%);
+}
+
+/* Workspace chrome shares the host's unlayered geometry stylesheet. */
+[data-theme-id="minimal"] [data-workspace] {
+  --ws-chrome: var(--ws-surface);
+  background: var(--ws-surface);
+}
+
+/* Override viewport-based StyleX gutters only inside a narrow split. */
+[data-theme-id="minimal"] [data-view-type="conversation"][data-display-mode="small"] [data-region="conversation-sheet"] > header,
+[data-theme-id="minimal"] [data-view-type="conversation"][data-display-mode="small"] :is(.chat-scroll, [data-composer-root]) {
+  padding-inline: 16px !important;
+}
+
+[data-theme-id="minimal"] [data-content][data-display-mode="small"] .workspace-changes {
+  padding-inline: 6px;
+}
+
+[data-theme-id="minimal"] [data-content][data-display-mode="small"] .workspace-change-number {
+  width: auto;
+  min-width: 4ch;
+  padding-inline-end: .5ch;
+}
+
+[data-theme-id="minimal"] [data-content][data-display-mode="small"] [data-region="workspace-music"] [data-action^="music/source-"] {
+  padding-inline: 6px !important;
+}
+
+[data-theme-id="minimal"] [data-content][data-display-mode="small"] [data-region="workspace-epub"] footer button {
+  padding-inline: 4px !important;
+}
+
+[data-theme-id="minimal"] [data-content][data-display-mode="small"] [data-region="workspace-markdown"] {
+  padding-inline: 12px !important;
+}
+
+[data-theme-id="minimal"] [data-content][data-display-mode="small"] [data-region="workspace-markdown"] :is(th, td) {
+  padding-inline: 5px !important;
+}
+
+[data-theme-id="minimal"] [data-workspace] > :is([data-panel], [data-content], [data-content][data-titleless]) {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Cap each column at its title and controls, sharing scarce space among longer tabs. */
+[data-theme-id="minimal"] [data-workspace] > [data-panel] > [role="tablist"] {
+  display: grid !important;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, max-content);
+  justify-content: start;
+}
+
+[data-theme-id="minimal"] [data-workspace] .workspace-tab:has([aria-selected="true"]) {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* WebKit otherwise measures only the 14px icon, not the close button's flex basis. */
+[data-theme-id="minimal"] [data-workspace] .workspace-tab > .workspace-action {
+  width: 24px;
+}
+
+[data-theme-id="minimal"] [data-workspace] [data-view-tab] {
+  flex-basis: auto;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+[data-theme-id="minimal"] [data-workspace] [data-view-tab][aria-selected="true"] {
+  font-weight: 600;
+}
+
+[data-theme-id="minimal"] [data-workspace] .workspace-tab-title {
+  order: -1;
+}
+
+[data-theme-id="minimal"] [data-workspace] > [data-content][data-highlighted]::after {
+  content: none;
+}
+
+[data-theme-id="minimal"] [data-workspace] [data-tab-type="conversation"][aria-selected="true"]:not([data-highlighted]) {
+  color: var(--ws-muted);
+}
+
+[data-theme-id="minimal"] [data-workspace] [data-tab-type="conversation"][data-highlighted] {
+  position: relative;
+  color: var(--ws-ink);
+}
+
+/* Only another visible Conversation makes the Thread List destination ambiguous. */
+[data-theme-id="minimal"] [data-workspace]:has(> [data-content][data-view-type="conversation"][aria-hidden="false"]:not([data-highlighted]))
+  [data-tab-type="conversation"][data-highlighted][aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 8px;
+  bottom: 0;
+  width: min(24px, 50%);
+  height: 2px;
+  background: currentColor;
+}
+
+[data-theme-id="minimal"] [data-workspace] .workspace-tab:hover {
+  background: var(--web-ui-color-surface-muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-theme-id="minimal"] [data-workspace] .workspace-tab:not(:hover, :focus-within):has([aria-selected="false"]) .workspace-action {
+    opacity: 0;
+  }
+}
+
+/* Keep the entire gutter draggable even when only its center is visible. */
+[data-theme-id="minimal"] [data-workspace] > [data-divider]::before {
+  background: var(--ws-line);
+  inset: 0 auto 0 50%;
+  width: 1px;
+}
+
+[data-theme-id="minimal"] [data-workspace] > [data-divider][aria-orientation="horizontal"]::before {
+  inset: 50% 0 auto;
+  width: auto;
+  height: 1px;
+}
+
+[data-theme-id="minimal"] [data-workspace] > [data-divider]:is(:hover, :active)::before {
+  background: var(--ws-muted);
+}
+
+[data-theme-id="minimal"] [data-workspace] > [data-drop-slot] {
+  border: none;
+  border-radius: 4px;
+  background: var(--web-ui-color-accent-muted);
+  color: var(--ws-muted);
+  font-weight: 500;
+}
+
+[data-theme-id="minimal"] [data-workspace] > [data-lifted-tab] {
+  border-radius: 4px;
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--ws-ink) 12%, transparent);
+}
+
+[data-theme-id="minimal"] [data-workspace] > [data-lifted-tab] > div {
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 600;
+}

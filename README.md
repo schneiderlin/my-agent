@@ -1,0 +1,84 @@
+# My Agent
+
+My Agent Desktop runs a local Clojure server, a Jolt Runner and a browser UI.
+The same Runner can connect to a remote server. This checkout builds without
+Synapse. It contains no user database, credentials, update channel or signing key.
+
+## Build locally on Apple Silicon
+
+Use Corretto 21.0.12.1, Clojure CLI 1.12.6.1673, clj-kondo 2026.08.04,
+Jolt 0.8.34, Node.js 22 with npm, Python 3.11+, Rust/Cargo 1.98.0, Xcode command line tools,
+CMake and Homebrew OpenSSL 3. The code intelligence packager checks the exact
+Java and clj-kondo versions. Run the commands below at the repository root.
+
+The model bridge needs the public BAML fork. For a fresh checkout:
+
+```sh
+git clone --branch synapse-baml-0.26 --single-branch https://github.com/schneiderlin/baml.git .runtime/baml
+git -C .runtime/baml checkout --detach e75eaacb4ebbdb4618cdd1411b4c6132b4a1e4bd
+```
+
+Set the fork path in each new shell. An existing checkout at the same revision
+also works. Without this variable the scripts use `../baml`.
+
+```sh
+export SYNAPSE_BAML_FORK_ROOT="$PWD/.runtime/baml"
+export RUSTUP_TOOLCHAIN=1.98.0
+npm ci
+npm audit
+npm run assets
+bash projects/my-agent-missionary/build-baml.sh
+bash projects/my-agent-runner-macos/build-app.sh --desktop
+```
+
+The local build writes `My Agent Runner.app` and an ad hoc signed ZIP under
+`projects/my-agent-runner-macos/dist/desktop/`. Leave `DEVELOPER_ID_APPLICATION`,
+`DESKTOP_SOURCE` and `DESKTOP_PUBLIC_KEY` unset for a local build. Building does
+not install the application. The installed app and this bundle share a bundle ID;
+do not launch the bundle against an existing profile for an isolated test.
+See the [isolated desktop probe](projects/my-agent-runner-macos/README.md#dual-mode-desktop-on-apple-silicon).
+Desktop uses a local workspace by default. Standalone Runner starts without a
+remote endpoint. Use Settings or `--server` to select one. Existing saved
+servers remain available. Keep personal configuration outside the checkout.
+
+## Develop and verify
+
+After building the bridge and assets, run `npm run watch` in one terminal. Wait
+for the Web build, then run `bash projects/my-agent-runner-macos/start-dev.sh`
+in another. This uses `.runtime/my-agent-desktop/data` and builds the standalone
+Runner dependencies on first launch. Use `npm run my-agent:style-assets:watch`
+when changing StyleX recipes. Older project notes that refer to Synapse `bb`
+tasks or devctl do not describe this standalone workflow.
+
+```sh
+bin/test-one project:my-agent-missionary ns:com.zihao.my-agent-missionary.candidate-product-test var:product-roundtrip
+bin/test-one project:my-agent-missionary ns:com.zihao.my-agent-missionary.chatgpt-auth-test
+bin/test-one project:my-agent-missionary ns:com.zihao.agent-model.chatgpt-responses-test
+(cd components/my-agent-runner && jolt -M:test -m my-agent-runner.resources-test)
+bash projects/my-agent-runner-macos/test-native.sh
+```
+
+Fresh Desktop data starts with the legacy SQLite store. Migrated data requires
+the matching Datalevin program and admission records. Never copy a live database
+or a migration marker into a fresh checkout. The product test uses a disposable
+Datalevin store. The ChatGPT tests use simulated credentials and responses.
+ChatGPT plan access is separate from My Agent login and off by default.
+
+## License and source provenance
+
+My Agent's own code uses the [MIT License](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md)
+for included sources, license terms and the notices assembled during packaging.
+
+This is a source snapshot, not a mirror of the original repository history.
+The baseline is Synapse `ca17c3ccc6d8ab2b1a951eff63ed00015e3d0494` with the
+local ChatGPT model isolation fixes for Spaces and graph extraction. This checkout
+replaces the original graph processing and region rendering, and removes the
+external graph importer. Existing My Agent account files remain readable. The two
+MIT-licensed UI dependencies are included as source with their licenses:
+
+- [re-frame-component](https://github.com/schneiderlin/re-frame-component/tree/d4d1106e2fe081438843e1861cf1f18f59916a66)
+- [re-frame-playbook](https://github.com/schneiderlin/re-frame-playbook/tree/38a96fb3b83cfc06ee768d0cd3c2f56629579fde)
+
+Windows packaging sources are included but have not been verified on Windows.
+Review third-party notices, bundled assets, fixtures and service endpoints before
+any public release.

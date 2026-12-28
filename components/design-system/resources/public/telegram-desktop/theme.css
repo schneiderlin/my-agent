@@ -1,0 +1,20 @@
+[data-web-ui-system="telegram-desktop"] {
+  --web-ui-color-canvas: #edf4f8;
+  --web-ui-color-surface: #fff;
+  --web-ui-color-text: #172c3d;
+  --web-ui-color-text-muted: #395871;
+  --web-ui-color-brand: #30526a;
+  --web-ui-color-border: #bacdd9;
+  --web-ui-color-border-control: #8ba8bb;
+  --web-ui-color-accent: #154e77;
+  --web-ui-color-accent-hover: #103d5e;
+  --web-ui-color-on-accent: #fff;
+  --web-ui-color-focus: #176399;
+  --web-ui-color-danger: #8b242d;
+  --web-ui-font-body: 16px/1.55 "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  --web-ui-radius-control: .4rem;
+
+  font: var(--web-ui-font-body);
+  color: var(--web-ui-color-text);
+  background: var(--web-ui-color-canvas);
+}

@@ -1,0 +1,8 @@
+[package]
+name = "baml-relay"
+
+# For a JVM caller, enable the Java client generator:
+# [generator.java_client]
+# output_type = "java"
+# output_dir = "../../target/baml-relay/java-sdk"
+# naming_convention = "preserve-case"

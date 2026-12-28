@@ -1,0 +1,45 @@
+;; Local development configuration for the missionary product host.
+;; Paths are relative to this project directory, which is the service working
+;; directory (`bb devctl app my-agent-missionary` sets :cwd to projects/my-agent-missionary).
+;; Run it through com.zihao.my-agent-missionary.dev so the magic-link mailer prints the sign-in URL
+;; into the devctl log instead of sending mail:
+;;   bb devctl app my-agent-missionary restart
+;;   bb devctl app my-agent-missionary logs
+;; This service supports both coding and learning threads. New Thread's learning
+;; selection uses the built-in tutor built from the host's own agent definition,
+;; which lives in code (`com.zihao.my-agent-missionary.agent-definition`) and is
+;; not configured here: this file supplies the environment only.
+{:data-dir "../../.runtime/my-agent-missionary/server-data"
+ :dev-mail-file "../../.runtime/my-agent-missionary/dev-mail.log"
+ ;; Enabled external execution runtimes alongside the built-in loop.
+ :external-runtimes #{:dsh :agy}
+ :origin "http://127.0.0.1:3465"
+ :host "127.0.0.1"
+ :port 3465
+ ;; Network conditions per remote link. Absent means direct, so nothing here
+ ;; changes a normal local run. Latency is one way: a WS link applies it once per
+ ;; direction, HTTP doubles it into a round trip. Use it to reproduce Server and
+ ;; Runner sitting on different machines:
+ ;;   :network {:browser {:latency-ms 60 :jitter-ms 20}
+ ;;             :runner  {:latency-ms 150}}
+ ;; The startup log prints one [network] line with the effective values.
+ ;; Same-origin browser app shell. The product host owns the origin, so it also
+ ;; serves the compiled my-agent-web frontend from these roots.
+ :article-content-root "../../content/my-agent/articles"
+ ;; The repository-root `dist` is the last root so the local dev Server can answer
+ ;; /runner-releases/manifest.json for the Runner update check. Publish a channel
+ ;; into dist/runner-releases with `bb my-agent-runner:manifest`; production serves
+ ;; the same layout from Caddy, never from the application.
+ :asset-roots ["../../.runtime/my-agent-missionary/articles-public"
+               "../../bases/my-agent-articles/resources/public"
+               "../../bases/my-agent-web/resources/public"
+               "../../components/my-agent-classic-ui/resources/public"
+               "../../components/my-agent-graphite-ui/resources/public"
+               "../../components/my-agent-minimal-ui/resources/public"
+               "../../components/re-frame-component/resources/public"
+               "../../components/re-frame-playbook/resources/public"
+               "../../components/re-frame-workspace/resources/public"
+               "../../components/math-rendering/resources/public"
+               "../../node_modules/mermaid/dist"
+               "../../dist"]
+}

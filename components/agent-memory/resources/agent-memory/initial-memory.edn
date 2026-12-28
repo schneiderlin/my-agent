@@ -1,0 +1,12 @@
+{:schema
+ {:memory.store/initialized? {:db/valueType :db.type/boolean}
+  :memory/id {:db/valueType :db.type/string :db/unique :db.unique/identity}
+  :memory/content {:db/valueType :db.type/string :db/fulltext true}
+  :memory/pinned? {:db/valueType :db.type/boolean}
+  :memory/tags {:db/valueType :db.type/keyword :db/cardinality :db.cardinality/many}
+  ;; No valueType selects Datalevin's native Clojure data encoding.
+  :memory/sources {:db/cardinality :db.cardinality/many}}
+ :seed
+ [{:memory/id "memory-guide"
+   :memory/pinned? true
+   :memory/content "Memory is shared across projects in this account. Keep pinned notes brief. Record durable facts with their scope and sources, and verify stale or conflicting claims against the current conversation."}]}

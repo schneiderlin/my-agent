@@ -1,0 +1,7 @@
+- insert:
+    - id: myagent-stream-bridge
+      name: ./stream-bridge.mjs
+      config:
+        sessionId: !!js process.env.MY_AGENT_DSH_SESSION_ID
+    - id: myagent-preset-bridge
+      name: ./preset-bridge.mjs

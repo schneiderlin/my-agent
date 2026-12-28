@@ -1,0 +1,12 @@
+{:deps {poly/my-agent-runner {:local/root "../../components/my-agent-runner"}}
+ :jolt/min-version "0.8.23"
+ :jolt/native [{:name "webview"
+                :darwin ["libwebview.dylib"
+                         ".runtime/native/libwebview.dylib"]}
+               {:name "desktop_shell"
+                :darwin ["libdesktop_shell.dylib"
+                         ".runtime/native/libdesktop_shell.dylib"]}]
+ ;; The Runner's own state model is pure data and runs on the JVM as well as in
+ ;; Jolt, so this project is where its tests run: the host that applies the
+ ;; transitions is the only caller.
+ :aliases {:test {:extra-paths ["../../components/my-agent-runner-state/test"]}}}

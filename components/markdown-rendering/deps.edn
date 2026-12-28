@@ -1,0 +1,3 @@
+{:paths ["src"]
+ :deps {poly/math-rendering {:local/root "../math-rendering"}}
+ :aliases {:test {:extra-paths ["test"]}}}

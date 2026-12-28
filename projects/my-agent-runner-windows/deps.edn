@@ -1,0 +1,21 @@
+{:deps {poly/my-agent-runner {:local/root "../../components/my-agent-runner"}}
+ :jolt/min-version "0.8.34"
+ :jolt/native [{:name "webview" :windows ["webview.dll" ".runtime/native/webview.dll"]}
+               {:name "desktop_shell" :windows ["desktop_shell.dll" ".runtime/native/desktop_shell.dll"]}]
+ :aliases
+ {:ui {:replace-paths ["../../components/my-agent-runner-ui/src"]
+       :override-deps {day8/re-frame2 {:git/url "https://github.com/day8/re-frame2.git"
+                                       :git/sha "e1a72a31d1f05e56c99ac5a9f55697a14c884b83"
+                                       :deps/root "implementation/core"}}
+       :replace-deps {org.clojure/clojure {:mvn/version "1.12.3"}
+                      org.clojure/clojurescript {:mvn/version "1.12.42"}
+                      poly/re-frame-component {:local/root "../../components/re-frame-component"}
+                      poly/my-agent-runner-state
+                      {:local/root "../../components/my-agent-runner-state"}
+                      poly/re-frame-i18n
+                      {:local/root "../../components/re-frame-i18n"}
+                      thheller/shadow-cljs {:mvn/version "3.2.1"}
+                      day8/re-frame2-reagent
+                      {:git/url "https://github.com/day8/re-frame2.git"
+                       :git/sha "e1a72a31d1f05e56c99ac5a9f55697a14c884b83"
+                       :deps/root "implementation/adapters/reagent"}}}}}

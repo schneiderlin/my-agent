@@ -1,0 +1,1 @@
+{"id":"arg_lamp","premises":["n_power","n_closed"],"conclusion":"n_light","createdAt":"2000-01-01T00:00:04Z","provenance":[{"chatId":"src_circuit","messageId":""}]}

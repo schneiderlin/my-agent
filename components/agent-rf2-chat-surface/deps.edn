@@ -1,0 +1,7 @@
+{:paths ["src" "resources"]
+ :deps {poly/markdown-rendering {:local/root "../markdown-rendering"}
+        poly/re-frame-component {:local/root "../re-frame-component"}
+        poly/re-frame-workspace {:local/root "../re-frame-workspace"}
+        poly/re-frame-runtime {:local/root "../re-frame-runtime"}}
+ :aliases {:test {:extra-paths ["test"]
+                  :extra-deps {}}}}

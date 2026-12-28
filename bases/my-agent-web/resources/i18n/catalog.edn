@@ -1,0 +1,4 @@
+{:default-locale :zh
+ :locales [:zh :en]
+ :locale-metadata {:zh {:label "中文" :html-lang "zh-CN"}
+                   :en {:label "English" :html-lang "en"}}}

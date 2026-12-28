@@ -1,0 +1,16 @@
+{:deps {org.clojure/clojure {:mvn/version "1.12.3"}
+        poly/my-agent-articles {:local/root "../../bases/my-agent-articles"}
+        poly/my-agent-classic-ui {:local/root "../../components/my-agent-classic-ui"}
+        poly/re-frame-runtime {:local/root "../../components/re-frame-runtime"}
+        poly/agent-rf2-chat-surface {:local/root "../../components/agent-rf2-chat-surface"}
+        poly/agent-session-state {:local/root "../../components/agent-session-state"}
+        poly/design-system {:local/root "../../components/design-system"}
+        poly/math-rendering {:local/root "../../components/math-rendering"}
+        poly/re-frame-component {:local/root "../../components/re-frame-component"}}
+ ;; This project is the server-rendered article surface built on the shared chat
+ ;; surface, whose pure render modules (Markdown projection, math scanning) use
+ ;; the same CLJC/JVM test pattern as the rest of the workspace.
+ :aliases {:test {:extra-paths ["../../bases/my-agent-articles/test"
+                                "../../components/my-agent-classic-ui/test"
+                                "../../components/re-frame-runtime/test"
+                                "../../components/agent-rf2-chat-surface/test"]}}}

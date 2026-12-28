@@ -1,0 +1,35 @@
+/* A specialized chip with its own data-component can opt into the shared
+   paint per surface, without changing existing themes elsewhere. */
+[data-reference-chip]:is([data-component="re-frame-reference-chip"], [data-reference-chips] *) {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 9px;
+  border: 1px solid var(--reference-chip-border, #dce1e7);
+  border-radius: 999px;
+  background: var(--reference-chip-bg, #fff);
+  color: var(--reference-chip-color, #596574);
+  font: 600 11px/1.9 var(--reference-chip-font, system-ui, sans-serif);
+  &:is(button) { cursor: pointer; }
+  &:is(:hover, :focus-visible, [data-open]) {
+    border-color: var(--reference-chip-accent, #355fb2);
+    color: var(--reference-chip-accent, #355fb2);
+  }
+}
+
+[data-component="re-frame-hover-card"],
+[data-component="re-frame-hover-card"] > ui-hover-card-trigger { display: contents; }
+[data-component="re-frame-hover-card"] > ui-hover-card-content {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  white-space: normal;
+  overflow: visible;
+  max-width: var(--available-width, calc(100vw - 24px));
+  --preview-max-height: var(--available-height, calc(100vh - 24px));
+}

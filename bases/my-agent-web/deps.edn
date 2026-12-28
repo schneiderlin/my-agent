@@ -1,0 +1,25 @@
+{:paths ["src" "resources"]
+ :deps {poly/markdown-rendering {:local/root "../../components/markdown-rendering"}
+        poly/re-frame-playbook {:local/root "../../components/re-frame-playbook"}
+        com.taoensso/sente {:mvn/version "1.21.0"
+                            :exclusions [com.taoensso/encore]}
+        ;; Story supplies the pinned checkout's managed HTTP artefact. Keep the
+        ;; optional resources artefact explicit below so this base owns its
+        ;; server-state runtime without introducing a second HTTP coordinate.
+        day8/re-frame2-story
+        {:git/url "https://github.com/day8/re-frame2.git"
+         :git/sha "e1a72a31d1f05e56c99ac5a9f55697a14c884b83"
+         :deps/root "tools/story"
+         :exclusions [day8/re-frame2
+                      day8/re-frame2-reagent
+                      day8/re-frame2-machines
+                      day8/re-frame2-epoch
+                      day8/re-frame2-resources
+                      day8/re-frame2-ssr]}
+        day8/re-frame2-resources
+        {:git/url "https://github.com/day8/re-frame2.git"
+         :git/sha "e1a72a31d1f05e56c99ac5a9f55697a14c884b83"
+         :deps/root "implementation/resources"
+         :exclusions [day8/re-frame2]}
+        metosin/malli {:mvn/version "0.16.4"}}
+ :aliases {:test {:extra-paths ["test"]}}}

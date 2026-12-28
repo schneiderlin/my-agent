@@ -1,0 +1,86 @@
+{:deps {;; Keep Ring's Jetty entry points on one patch level, and override
+        ;; the legacy Netty and Guava versions pulled in by JRaft/Bolt.
+        org.eclipse.jetty/jetty-server {:mvn/version "12.1.16"}
+        org.eclipse.jetty/jetty-unixdomain-server {:mvn/version "12.1.16"}
+        org.eclipse.jetty.ee9/jetty-ee9-servlet {:mvn/version "12.1.16"}
+        org.eclipse.jetty.ee9.websocket/jetty-ee9-websocket-jetty-server {:mvn/version "12.1.16"}
+        io.netty/netty-all {:mvn/version "4.1.142.Final"}
+        com.google.guava/guava {:mvn/version "33.8.0-jre"}
+        poly/my-agent-missionary {:local/root "../../bases/my-agent-missionary"}
+        poly/cell {:local/root "../../components/cell"}
+        poly/cell-missionary {:local/root "../../components/cell-missionary"}
+        poly/agent-async {:local/root "../../components/agent-async"}
+        poly/agent-db {:local/root "../../components/agent-db"}
+        poly/agent-sqlite {:local/root "../../components/agent-sqlite"}
+        poly/agent-memory {:local/root "../../components/agent-memory"}
+        poly/agent-memory-client {:local/root "../../components/agent-memory-client"}
+        poly/agent-definition {:local/root "../../components/agent-definition"}
+        poly/agent-session-state {:local/root "../../components/agent-session-state"}
+        poly/agent-learning {:local/root "../../components/agent-learning"}
+        poly/agent-graph {:local/root "../../components/agent-graph"}
+        poly/agent-session-index {:local/root "../../components/agent-session-index"}
+        poly/agent-skill {:local/root "../../components/agent-skill"}
+        poly/agent-session {:local/root "../../components/agent-session"}
+        poly/agent-inbox {:local/root "../../components/agent-inbox"}
+        poly/agent-runner-wire {:local/root "../../components/agent-runner-wire"}
+        poly/agent-runner-execution {:local/root "../../components/agent-runner-execution"}
+        poly/agent-runner-server {:local/root "../../components/agent-runner-server"}
+        poly/agent-account {:local/root "../../components/agent-account"}
+        poly/agent-model {:local/root "../../components/agent-model"}
+        poly/agent-flow {:local/root "../../components/agent-flow"}
+        poly/agent-net {:local/root "../../components/agent-net"}
+        poly/missionary-test-support {:local/root "../../components/missionary-test-support"}}
+ :aliases
+ {;; Generated, gitignored, host-specific BAML Java bridge classes.
+  :baml {:extra-paths ["../../.runtime/baml-relay/classes"
+                       "../../.runtime/baml-relay/sdk"]
+         :extra-deps {org.jspecify/jspecify {:mvn/version "1.0.0"}}}
+
+  :articles-dev {:extra-deps {poly/my-agent-articles-dev {:local/root "../my-agent-articles"}}}
+
+  :myc {:extra-paths ["../../bases/my-agent-web/src"]
+        :extra-deps {poly/re-frame-workspace {:local/root "../../components/re-frame-workspace"}
+                     ;; Only the standalone manifest CLI needs this dependency.
+                     io.github.mycelium-clj/mycelium
+                     {:git/url "https://github.com/mycelium-clj/mycelium"
+                      :git/sha "0d826da956ea4c601cb7c0b1c2f937f7c5fa1939"}}}
+
+  ;; tools.deps aliases cannot inherit another alias's paths, and both
+  ;; `bin/test-one` and `bin/polyc test` run `-M:test` alone, so the
+  ;; generated BAML classpath is repeated here instead of left to the
+  ;; caller to remember.
+  :test {:jvm-opts ["--add-opens=java.base/java.nio=ALL-UNNAMED"]
+         :extra-paths ["../../bases/my-agent-missionary/test"
+                       "../../components/cell/test"
+                       "../../components/cell-missionary/test"
+                       "../../components/agent-async/test"
+                       "../../components/agent-db/test"
+                       "../../components/agent-memory/test"
+                       "../../bases/my-agent-web/src"
+                       "../../bases/my-agent-web/test"
+                       "../../components/re-frame-workspace/test"
+                       "../../components/agent-session-state/test"
+                       "../../components/agent-learning/test"
+                       "../../components/agent-graph/test"
+                       "../../components/agent-graph/test-resources"
+                       "../../components/agent-session-index/test"
+                       "../../components/agent-skill/test"
+                       "../../components/agent-session/test"
+                       "../../components/agent-inbox/test"
+                       "../../components/agent-runner-wire/test"
+                       "../../components/agent-runner-execution/test"
+                       "../../components/agent-runner-server/test"
+                       "../../components/agent-account/test"
+                       "../../components/agent-model/test"
+                       "../../components/agent-flow/test"
+                       "../../components/agent-net/test"
+                       "../../.runtime/baml-relay/classes"
+                       "../../.runtime/baml-relay/sdk"]
+         :extra-deps {org.jspecify/jspecify {:mvn/version "1.0.0"}
+                      dev.hegel/hegel-jna {:mvn/version "0.14.6"}
+                      poly/re-frame-component {:local/root "../../components/re-frame-component"}
+                      poly/re-frame-runtime {:local/root "../../components/re-frame-runtime"}
+                      poly/agent-rf2-chat-surface {:local/root "../../components/agent-rf2-chat-surface"}
+                      poly/my-agent-runner-state {:local/root "../../components/my-agent-runner-state"}
+                      poly/re-frame-workspace {:local/root "../../components/re-frame-workspace"}
+                      org.clojure/test.check {:mvn/version "1.1.3"}}}}}

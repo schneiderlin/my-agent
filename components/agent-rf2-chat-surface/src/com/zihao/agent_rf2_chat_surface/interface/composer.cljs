@@ -1,0 +1,67 @@
+(ns com.zihao.agent-rf2-chat-surface.interface.composer
+  "Scoped RF2 queries, events and draft operations for chat inputs."
+  (:require [com.zihao.agent-rf2-chat-surface.command :as command]
+            [com.zihao.agent-rf2-chat-surface.scope :as scope]
+            [com.zihao.agent-rf2-chat-surface.ui.composer.event :as event]
+            [com.zihao.agent-rf2-chat-surface.ui.composer.model :as model]
+            [com.zihao.agent-rf2-chat-surface.ui.conversation.sub :as conversation]
+            [com.zihao.agent-rf2-chat-surface.ui.composer.sub :as sub]))
+
+(def context scope/context)
+(def state sub/render-model-id)
+(def peeks ::conversation/peeks)
+(def checkpoint event/checkpoint-draft-id)
+(def submit event/submit-requested-id)
+(def cancel event/cancel-requested-id)
+(def upload event/upload-images-selected-id)
+(def remove-attachment event/remove-attachment-requested-id)
+(def execute command/execute-id)
+
+(def can-submit? model/can-submit?)
+(def has-content? model/has-content?)
+(def box-content model/box-content)
+(def token-text model/token-text)
+(def draft-from-js model/draft-from-js)
+
+(defn reference-attrs [handle {:keys [on-open-thread thread-peeks peek-host]}]
+  ;; Tokens are cloned from an inert template. Resolve their editor identity,
+  ;; not the visible title, which can belong to more than one Thread.
+  (letfn [(token [event]
+            (some-> (.-target event) (.closest "[data-token-type=thread][data-token-id]")))
+          (address [node]
+            (let [id (.getAttribute node "data-token-id")]
+              (some #(when (= id (.-id %)) (.-value %)) (.getValue ^js (:api @handle)))))]
+    {:on-pointer-over (fn [e]
+                        (when-let [node (token e)]
+                          (when-let [snapshot (get thread-peeks (address node))]
+                            ((:on-enter peek-host) snapshot node))))
+     :on-pointer-out (fn [e] (when (token e) ((:on-leave peek-host))))
+     :on-click-capture (fn [e]
+                         (when-let [node (token e)]
+                           (when (and on-open-thread (not (.closest (.-target e) "ui-token-input-token-remove")))
+                             (when-let [thread (address node)]
+                               ((:on-dismiss peek-host))
+                               (on-open-thread {:thread thread})))))}))
+
+(defn- insert-thread [^js item _context]
+  ;; The menu distinguishes duplicate titles by handle; only the title goes
+  ;; on the chip. Never copy the UUID search keyword into the draft.
+  (.-token item))
+
+(defn suggestion-props [state]
+  (update (model/suggestion-props state) :completion-triggers
+          #(mapv (fn [trigger]
+                   (cond-> trigger
+                     (= :thread (:source trigger)) (assoc :insert insert-thread))) %)))
+
+(defn paste-reference! [state handle e]
+  ;; Capture before the editor handles plain text. Leave ordinary text, token
+  ;; input's own rich clipboard format and image pastes to their normal paths.
+  (when-let [data (.-clipboardData e)]
+    (when (and (zero? (.-length (.-files data)))
+               (empty? (.getData data "text/html")))
+      (when-let [token (model/pasted-reference (:thread-items state) (.getData data "text/plain"))]
+        (when-let [^js api (:api @handle)]
+          (.preventDefault e)
+          (.stopPropagation e)
+          (.insert api (clj->js token) #js {:reason "paste" :event (.-nativeEvent e)}))))))

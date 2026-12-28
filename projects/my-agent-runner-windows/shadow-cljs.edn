@@ -1,0 +1,6 @@
+{:deps true
+ :js-options {:js-package-dirs [".runtime/node_modules"]}
+ :builds {:runner-desktop
+          {:target :browser
+           :modules {:main {:init-fn com.zihao.my-agent-runner-ui.desktop/main}}
+           :output-dir ".runtime/ui"}}}

@@ -1,0 +1,109 @@
+[data-region="command-panel"] ui-command-list {
+  contain: inline-size;
+  margin-block-start: 6px;
+}
+
+[data-region="command-panel"] [data-command-group]:not([hidden]) ~ [data-command-group]:not([hidden]) {
+  border-block-start: 1px solid var(--web-ui-color-border);
+  margin-block-start: 6px;
+  padding-block-start: 6px;
+}
+
+[data-region="command-panel"] [data-command-group-label] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px 3px;
+  color: var(--web-ui-color-text-muted);
+  font-size: var(--web-ui-type-label-size);
+  font-weight: 600;
+}
+
+[data-region="command-panel"] [data-command-group-label] kbd {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.25em;
+  border: 1px solid var(--web-ui-color-border);
+  border-radius: 3px;
+  line-height: 1.2;
+}
+
+[data-region="command-panel"] ui-command-item:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+[data-region="command-panel"] [data-command-kind-icon] {
+  flex: none;
+  color: var(--web-ui-color-text-muted);
+}
+
+[data-region="command-panel"] [data-command-label] {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-region="global-search"] {
+  container-type: inline-size;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  height: 100%;
+  box-sizing: border-box;
+  padding: 16px;
+  gap: 10px;
+  min-width: 0;
+}
+article[data-region="global-search"] { display: block; overflow-wrap: anywhere; line-height: 1.55; }
+article[data-region="global-search"] section { padding: 10px 12px; border-radius: 6px; }
+article[data-region="global-search"] section[data-landed] { background: color-mix(in srgb, currentColor 7%, transparent); }
+article[data-region="global-search"] small { color: var(--web-ui-color-text-muted); font-weight: 600; }
+article[data-region="global-search"] p { margin: 4px 0; }
+[data-region="global-search"] input {
+  border: 1px solid var(--web-ui-color-border);
+  border-radius: 6px;
+  padding: 9px 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  min-width: 0;
+}
+.search-filters { display: flex; gap: 4px; flex-wrap: wrap; }
+.search-body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; min-height: 0; }
+.search-body article, .search-results { overflow: auto; overflow-wrap: anywhere; }
+.search-body article p { white-space: pre-wrap; line-height: 1.6; }
+.search-preview-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 14px; }
+.search-preview-heading h3 { flex: 1 1 18rem; margin: 0; font-size: 1.25rem; line-height: 1.35; font-weight: 650; }
+.search-knowledge { max-width: 72ch; margin-bottom: 18px; }
+.search-knowledge section:not([data-field="statement"]) {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--web-ui-color-border);
+  font-size: 0.9rem;
+}
+.search-knowledge h4 { margin: 0 0 8px; color: var(--web-ui-color-text-muted); font-size: 0.8125rem; font-weight: 600; }
+.search-knowledge p { margin: 0; }
+.search-knowledge p + p { margin-top: 8px; }
+.search-derivation { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.search-derivation button {
+  max-width: 100%;
+  height: auto;
+  min-height: 24px;
+  padding: 3px 10px;
+  border-radius: 16px;
+  border-color: var(--web-ui-color-border);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.search-body .search-knowledge [data-field="statement"] p { line-height: 1.75; }
+.search-results button { height: auto; width: 100%; padding: 10px; }
+.search-results button > span { width: 100%; min-width: 0; white-space: normal; text-align: start; }
+.search-results button[aria-pressed="true"] { background: color-mix(in srgb, currentColor 9%, transparent); }
+.search-results .search-hit { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; align-items: start; }
+.search-hit > svg { margin-top: calc(0.5lh - 8px); color: var(--web-ui-color-text-muted); }
+@container (max-width: 540px) {
+  .search-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr 1fr; }
+}

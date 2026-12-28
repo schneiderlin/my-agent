@@ -1,0 +1,19 @@
+{:paths ["src"]
+ :deps {poly/agent-flow {:local/root "../agent-flow"}
+        day8/re-frame2-reagent
+        {:git/url "https://github.com/day8/re-frame2.git"
+         :git/sha "e1a72a31d1f05e56c99ac5a9f55697a14c884b83"
+         :deps/root "implementation/adapters/reagent"
+         :exclusions [day8/re-frame2]}
+        day8/re-frame2-machines
+        {:git/url "https://github.com/day8/re-frame2.git"
+         :git/sha "e1a72a31d1f05e56c99ac5a9f55697a14c884b83"
+         :deps/root "implementation/machines"
+         :exclusions [day8/re-frame2]}
+        day8/re-frame2-epoch
+        {:git/url "https://github.com/day8/re-frame2.git"
+         :git/sha "e1a72a31d1f05e56c99ac5a9f55697a14c884b83"
+         :deps/root "implementation/epoch"
+         :exclusions [day8/re-frame2]}}
+ :aliases {:test {:extra-paths ["test"]
+                  :extra-deps {}}}}

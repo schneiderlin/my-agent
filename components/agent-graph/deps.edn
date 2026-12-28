@@ -1,0 +1,8 @@
+{:paths ["src"]
+ :deps {org.clojure/data.json {:mvn/version "2.5.1"}
+        ;; The extraction contract (`schema.cljc`) is malli, and it is shared
+        ;; with the browser, so it is pinned at the version the web base already
+        ;; builds against rather than resolved from whatever arrives transitively.
+        metosin/malli {:mvn/version "0.16.4"}}
+ :aliases {:test {:extra-paths ["test" "test-resources"]
+                  :extra-deps {}}}}

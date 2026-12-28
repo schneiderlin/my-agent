@@ -1,0 +1,80 @@
+.md-copy-block {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.md-copy-block[data-kind="table"] {
+  width: fit-content;
+  padding-inline-end: 36px;
+}
+.md-copy-block > pre { padding-inline-end: 42px; }
+.md-diagram {
+  display: block;
+  width: 100%;
+  border: 0;
+  pointer-events: none;
+}
+.md-copy-block:not([data-diagram="diagram"]) > .md-diagram {
+  position: absolute;
+  top: 0;
+  visibility: hidden;
+}
+.md-copy-block[data-diagram="diagram"] {
+  padding: 36px 8px 12px;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 6px;
+  color: #252525;
+  background: white;
+}
+/* Reserve a toolbar row even when the theme sets block padding on pre. */
+.md-copy-block[data-diagram="source"] > pre { padding-block-start: 36px !important; }
+.md-copy-control [data-action="toggle-mermaid"] { padding-inline: 8px; }
+.md-copy-control {
+  position: absolute;
+  inset-inline-end: 4px;
+  top: 4px;
+  display: flex;
+  align-items: center;
+  user-select: none;
+  color: inherit;
+  font: 13px/1.4 system-ui, sans-serif;
+}
+.md-copy-control button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  min-height: 28px;
+  min-width: 28px;
+}
+.md-copy-control button:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.md-copy-control button:focus-visible { outline: 2px solid currentColor; }
+.md-copy-options, .md-copy-control [role="status"]:not(:empty) {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 0;
+  top: 100%;
+  width: max-content;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  background: var(--web-ui-color-surface, Canvas);
+  color: var(--web-ui-color-text, CanvasText);
+  border-radius: 6px;
+  padding: 4px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 12%);
+}
+.md-copy-options button { width: 100%; padding: 4px 10px; justify-content: start; }
+@media (hover: hover) and (pointer: fine) {
+  .md-copy-block:not([data-diagram], :hover, :focus-within) .md-copy-control {
+    opacity: 0;
+    pointer-events: none;
+  }
+}

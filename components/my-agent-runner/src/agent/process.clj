@@ -1,0 +1,6 @@
+(ns agent.process (:require [my-agent-runner.kernel.bridge :as bridge]))
+(defn start! [args] (bridge/request! :process/start args))
+(defn status [args] (bridge/request! :process/status args))
+(defn read-output [args] (bridge/request! :process/read-output args))
+(defn wait! [args] (bridge/request! :process/wait args))
+(defn kill! [args] (bridge/request! :process/kill args))

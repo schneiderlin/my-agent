@@ -1,0 +1,527 @@
+@layer agent-chat-default {
+/* My Agent drawer and chat layout. Keep the layer below the StyleX recipes. */
+
+/* Chat text follows the host's font in this order: an explicit `--agent-chat-font`,
+   then the design-system body token, then the stack from
+   docs/decisions/typography-font-stacks.md. `system-ui` alone is not a choice: on a
+   zh-CN Windows it resolves to Microsoft YaHei for Latin text too. */
+:where(:root) {
+  --agent-chat-font-default: var(--web-ui-font-family-sans, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "WenQuanYi Micro Hei", system-ui, ui-sans-serif, sans-serif);
+}
+body.agent-drawer-open { overflow: hidden; }
+.agent-drawer__launcher,
+.agent-drawer__panel,
+.agent-drawer__panel *,
+.agent-drawer__panel *::before,
+.agent-drawer__panel *::after { box-sizing: border-box; }
+.agent-drawer__launcher {
+  position: fixed;
+  z-index: 1090;
+  right: 22px;
+  bottom: 22px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--agent-chat-accent, #355fb2);
+  border-radius: 999px;
+  padding: 0 16px;
+  color: var(--agent-chat-accent-contrast, #fff);
+  background: var(--agent-chat-accent, #355fb2);
+  box-shadow: var(--agent-chat-elevation-panel, 0 10px 28px rgb(18 48 75 / 24%));
+  font: 650 14px/1 var(--agent-chat-font, var(--agent-chat-font-default));
+  cursor: pointer;
+}
+.agent-drawer__launcher:hover { filter: brightness(.92); }
+.agent-drawer__launcher:focus-visible,
+.agent-drawer__panel :focus-visible {
+  outline: 2px solid var(--agent-chat-accent, #355fb2);
+  outline-offset: 2px;
+}
+.agent-drawer__dialog {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  overflow: hidden;
+  color: var(--agent-chat-fg, #20252b);
+  background: transparent;
+}
+.agent-drawer__dialog::backdrop {
+  background: rgb(13 28 42 / 22%);
+  backdrop-filter: blur(2px);
+}
+.agent-drawer__panel {
+  position: relative;
+  width: min(760px, calc(100vw - 48px));
+  height: 100%;
+  min-height: 0;
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--agent-chat-fg, #20252b);
+  background: var(--agent-chat-bg, #fff);
+  border-left: 1px solid var(--agent-chat-border, #dce1e7);
+  box-shadow: -18px 0 54px rgb(15 38 57 / 20%);
+  font: 14px/1.55 var(--agent-chat-font, var(--agent-chat-font-default));
+  animation: agent-drawer-enter 180ms cubic-bezier(.16, 1, .3, 1);
+}
+@keyframes agent-drawer-enter {
+  from { transform: translateX(22px); opacity: .7; }
+  to { transform: translateX(0); opacity: 1; }
+}
+.agent-drawer__header {
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--agent-chat-border, #dce1e7);
+  padding: 12px 16px 11px 20px;
+}
+.agent-drawer__header-copy { min-width: 0; }
+.agent-drawer__heading { margin: 0; font-size: 20px; letter-spacing: -.02em; }
+.agent-drawer__eyebrow {
+  margin: 0;
+  color: var(--agent-chat-muted, #596574);
+  font-size: 10px;
+  font-weight: 760;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.agent-drawer__header-actions { display: flex; align-items: center; gap: 8px; }
+.agent-drawer__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--agent-chat-muted, #596574);
+  font-size: 12px;
+}
+.agent-drawer__status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--agent-chat-muted, #80909d); }
+.agent-drawer__status[data-status="open"] .agent-drawer__status-dot { background: var(--agent-chat-success, #318668); }
+.agent-drawer__status[data-status="connecting"] .agent-drawer__status-dot { background: var(--agent-chat-warning, #c58a2e); }
+.agent-drawer__status[data-status="error"] .agent-drawer__status-dot { background: var(--agent-chat-danger, #b55757); }
+.agent-drawer__close {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  padding: 0;
+  color: var(--agent-chat-muted, #596574);
+  background: transparent;
+  font: 24px/1 var(--agent-chat-font, var(--agent-chat-font-default));
+  cursor: pointer;
+}
+.agent-drawer__close:hover { background: var(--agent-chat-soft, #f1f4f7); }
+.agent-drawer__unavailable {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--agent-chat-danger, #e7d4c8);
+  padding: 10px 18px;
+  color: var(--agent-chat-danger, #704632);
+  background: var(--agent-chat-danger-muted, #fff8f1);
+  font-size: 12px;
+}
+.agent-drawer__unavailable-copy { display: grid; gap: 2px; }
+.agent-drawer__retry {
+  border: 1px solid var(--agent-chat-border, #dce1e7);
+  border-radius: 7px;
+  padding: 6px 10px;
+  color: var(--agent-chat-accent, #355fb2);
+  background: var(--agent-chat-bg, #fff);
+  font: 700 12px/1.2 var(--agent-chat-font, var(--agent-chat-font-default));
+  cursor: pointer;
+}
+.agent-drawer__workspace {
+  min-height: 0;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+}
+.agent-drawer__threads {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-right: 1px solid var(--agent-chat-border, #dce1e7);
+  background: var(--agent-chat-soft, #f1f4f7);
+}
+.agent-drawer__chat { min-width: 0; min-height: 0; height: 100%; }
+@media (max-width: 680px) {
+  .agent-drawer__launcher { right: 16px; bottom: 16px; width: 48px; padding: 0; }
+  .agent-drawer__launcher-label { display: none; }
+  .agent-drawer__panel { width: 100vw; border-left: 0; }
+  .agent-drawer__workspace {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(210px, 38vh) minmax(0, 1fr);
+  }
+  .agent-drawer__threads {
+    border-right: 0;
+    border-bottom: 1px solid var(--agent-chat-border, #dce1e7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-drawer__panel { animation: none; }
+}
+
+.agent-chat {
+  box-sizing: border-box;
+  min-width: 0;
+  color: var(--agent-chat-fg, #20252b);
+  background: var(--agent-chat-bg, #fff);
+  font: 14px/1.55 var(--agent-chat-font, var(--agent-chat-font-default));
+}
+.agent-chat *, .agent-chat *::before, .agent-chat *::after { box-sizing: border-box; }
+.agent-chat :where(button, input, select, textarea, summary) { font: inherit; }
+.agent-chat :where(button, input, select, textarea) {
+  color: inherit;
+  border: 1px solid var(--agent-chat-border, #dce1e7);
+  border-radius: 6px;
+  background: var(--agent-chat-bg, #fff);
+  padding: 6px 9px;
+}
+.agent-chat :where(button, summary) { cursor: pointer; }
+.agent-chat button:hover:not(:disabled) { background: var(--agent-chat-soft, #f1f4f7); }
+.agent-chat :disabled { opacity: .5; cursor: default; }
+.agent-chat :focus-visible {
+  outline: 2px solid var(--agent-chat-accent, #355fb2);
+  outline-offset: 2px;
+}
+.agent-chat .ui-icon { flex-shrink: 0; }
+.agent-chat [role="alert"], .agent-chat .tool-result-error-message,
+.agent-chat .input-error, .agent-chat .user-error {
+  color: var(--agent-chat-danger, #a12a2a);
+  overflow-wrap: anywhere;
+}
+.agent-chat[data-module="chat-surface"] {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+.agent-chat__idle-status { display: none; }
+.agent-chat__running-status {
+  padding: 4px 14px;
+  font-size: 12px;
+  color: var(--agent-chat-muted, #596574);
+}
+.agent-chat[data-module="thread-title"] {
+  flex-shrink: 0;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--agent-chat-border, #dce1e7);
+}
+.agent-chat__title-view, .agent-chat__title-row, .agent-chat__edit-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.agent-chat[data-module="thread-title"] .agent-chat__title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.agent-chat__edit-form { width: 100%; }
+.agent-chat__title-input { flex: 1; min-width: 0; }
+.agent-chat__meta, .agent-chat__count, .agent-chat .message-status,
+.agent-chat .step-token-info, .agent-chat .tool-token-info {
+  color: var(--agent-chat-muted, #596574);
+  font-size: 12px;
+}
+.agent-chat__icon-button, .agent-chat__action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 5px;
+  border-color: transparent;
+  background: transparent;
+}
+.agent-chat__behavior-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.agent-chat__behavior-chip { background: var(--agent-chat-soft, #f1f4f7); padding: 1px 5px; }
+.agent-chat[data-module="thread-selector"] {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.agent-chat[data-module="thread-selector"] > .agent-chat__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.agent-chat__count { margin: 0; }
+.agent-chat__create-form { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: auto; padding: 4px 10px 12px; }
+.agent-chat__create-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.agent-chat__create-field select { width: 100%; min-width: 0; }
+.agent-chat__create-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.agent-chat__filters { display: flex; flex-shrink: 0; gap: 6px; padding: 0 10px 10px; }
+.agent-chat__filters > * { min-width: 0; width: 50%; }
+.agent-chat__list { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: auto; padding: 4px; }
+.agent-chat__group { flex-shrink: 0; min-width: 0; }
+.agent-chat__group-toggle { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 34px; padding: 7px 9px; border: 0; background: transparent; color: var(--agent-chat-muted, #596574); text-align: left; }
+.agent-chat__group-toggle-icon { width: 12px; height: 12px; flex: 0 0 auto; transition: transform 140ms ease-out; }
+.agent-chat__group-toggle[aria-expanded="true"] .agent-chat__group-toggle-icon { transform: rotate(90deg); }
+.agent-chat__group-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-chat__group-items { min-width: 0; }
+.agent-chat__item { display: block; position: relative; flex-shrink: 0; min-width: 0; border-bottom: 1px solid var(--agent-chat-border, #dce1e7); }
+.agent-chat__select { display: block; min-width: 0; text-align: left; padding: 9px 44px 9px 9px; border: 0; background: transparent; }
+.agent-chat__select[data-selected] { background: var(--agent-chat-soft, #f1f4f7); box-shadow: inset 2px 0 var(--agent-chat-accent, #355fb2); }
+/* One tree per folder group: rows nest in a branch's group, so depth is the
+   group's business and a row never measures itself. */
+.agent-chat__branch-children { margin-left: 11px; border-left: 1px solid var(--agent-chat-border, #dce1e7); }
+.agent-chat__branch-toggle { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: -3px; flex: 0 0 auto; border: 0; background: transparent; color: var(--agent-chat-muted, #596574); cursor: pointer; transition: transform 120ms ease-out; }
+.agent-chat__branch-toggle[data-expanded] { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .agent-chat__branch-toggle { transition-duration: 0s; } }
+.agent-chat__branch-attention { opacity: 0.72; }
+.agent-chat[data-module="thread-selector"] .agent-chat__title-row { flex-wrap: nowrap; }
+.agent-chat__thread-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-chat[data-module="thread-selector"] .agent-chat__meta { display: flex; flex-wrap: wrap; gap: 2px 7px; }
+.agent-chat__workdir { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-chat__thread-menu { width: 0; height: 0; min-width: 0; }
+.agent-chat__thread-menu-trigger { position: absolute; top: 8px; right: 6px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; color: inherit; cursor: pointer; border-radius: 6px; user-select: none; -webkit-user-select: none; touch-action: manipulation; transition: opacity 120ms ease-out; }
+.agent-chat__thread-menu-trigger:hover { background: var(--agent-chat-soft, #f1f4f7); }
+/* Hover-revealed row actions (`data-row-actions="hover"`): the `⋯` trigger is
+   invisible until its row is hovered, keeps showing while its popup is open or
+   when it holds keyboard focus, and stays permanently visible on pointers that
+   cannot hover (touch, penless tablets) or that lack fine positioning. */
+@media (hover: hover) and (pointer: fine) {
+  .agent-chat[data-module="thread-selector"][data-row-actions="hover"] .agent-chat__thread-menu-trigger { opacity: 0; }
+  /* The child combinator keeps a nested row's menu out of its parent's hover:
+     hovering a row deep in a branch is not hovering the rows above it. */
+  .agent-chat[data-module="thread-selector"][data-row-actions="hover"] .agent-chat__item:hover > .agent-chat__thread-menu > ui-menu-trigger > .agent-chat__thread-menu-trigger,
+  .agent-chat[data-module="thread-selector"][data-row-actions="hover"] .agent-chat__thread-menu .agent-chat__thread-menu-trigger[aria-expanded="true"] { opacity: 1; }
+}
+.agent-chat[data-module="thread-selector"][data-row-actions="hover"] .agent-chat__thread-menu-trigger:focus-visible { opacity: 1; }
+/* Hover-revealed tool-row actions (`data-row-actions="hover"` on the
+   conversation root): what can be done to one tool call appears while its row is
+   being read, so a log of forty calls reads as forty lines of what happened.
+   The reveal is CSS on purpose: see docs/review/hover-state.md. */
+@media (hover: hover) and (pointer: fine) {
+  .agent-chat[data-module="conversation"][data-row-actions="hover"] .agent-chat__tool-actions { opacity: 0; }
+  .agent-chat[data-module="conversation"][data-row-actions="hover"] .agent-chat__compact-tool:hover .agent-chat__tool-actions,
+  .agent-chat[data-module="conversation"][data-row-actions="hover"] .agent-chat__compact-tool:focus-within .agent-chat__tool-actions { opacity: 1; }
+}
+.agent-chat[data-module="conversation"][data-row-actions="hover"] .agent-chat__tool-actions { transition: opacity 120ms ease-out; }
+.agent-chat[data-module="conversation"][data-row-actions="hover"] .agent-chat__tool-actions:focus-visible { opacity: 1; }
+/* Hover-revealed group action (`data-group-create="hover"`): the `+` reads the
+   same hover the group header already paints, so the two cannot disagree, and
+   it follows the pointer into the group's rows as well as its title.
+   Reveals stay in CSS on purpose: see docs/review/hover-state.md. */
+@media (hover: hover) and (pointer: fine) {
+  .agent-chat[data-module="thread-selector"][data-group-create="hover"] .agent-chat__group-create { opacity: 0; }
+  .agent-chat[data-module="thread-selector"][data-group-create="hover"] [data-thread-group]:hover .agent-chat__group-create,
+  .agent-chat[data-module="thread-selector"][data-group-create="hover"] [data-thread-group]:focus-within .agent-chat__group-create { opacity: 1; }
+}
+.agent-chat[data-module="thread-selector"][data-group-create="hover"] .agent-chat__group-create:focus-visible { opacity: 1; }
+.agent-chat__thread-menu-panel { margin: 0; width: max-content; min-width: min(188px, var(--available-width)); max-width: var(--available-width); max-height: var(--available-height); overflow: auto; color: inherit; display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--agent-chat-border, #dce1e7); border-radius: 6px; padding: 5px; background: var(--agent-chat-bg, #fff); box-shadow: var(--agent-chat-elevation-menu, 0 8px 24px rgb(15 38 57 / 18%)); }
+.agent-chat__thread-menu-panel button { width: 100%; text-align: left; user-select: none; -webkit-user-select: none; }
+.agent-chat__thread-menu-panel .agent-chat__delete { color: var(--agent-chat-danger, #a12a2a); }
+.agent-chat__running-indicator { display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: var(--agent-chat-accent, #355fb2); }
+.agent-chat__confirm-overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: var(--agent-chat-overlay, rgb(15 23 42 / 45%)); }
+.agent-chat__confirm-panel { min-width: 320px; max-width: 420px; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--agent-chat-border, #dce1e7); border-radius: 10px; padding: 18px 20px; background: var(--agent-chat-bg, #fff); box-shadow: var(--agent-chat-elevation-dialog, 0 16px 48px rgb(15 38 57 / 24%)); }
+.agent-chat__confirm-title { margin: 0; font-size: 15px; font-weight: 600; }
+.agent-chat__confirm-message { margin: 0; font-size: 13px; color: var(--agent-chat-ink-soft, #5b6472); }
+.agent-chat__confirm-footer { display: flex; justify-content: flex-end; gap: 8px; }
+.agent-chat__confirm-footer button { min-height: 34px; padding: 6px 14px; border-radius: 6px; font-size: 13px; }
+.agent-chat__confirm-footer button:last-child { background: var(--agent-chat-danger, #a12a2a); color: var(--agent-chat-accent-contrast, #fff); }
+.agent-chat__confirm-footer button:disabled { opacity: 0.55; cursor: default; }
+.agent-chat[data-module="conversation"] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+}
+.agent-chat .message { min-width: 0; overflow-wrap: anywhere; }
+.agent-chat .message.user {
+  /* The sender chip paints above the bubble but anchors to it, so the bubble is
+     the chip's containing block. */
+  position: relative;
+  align-self: flex-end;
+  max-width: 90%;
+  border-radius: 8px;
+  background: var(--agent-chat-soft, #f1f4f7);
+  padding: 10px 12px;
+}
+/* A message that came from another Thread names its sender above the bubble,
+   left-aligned to it. The chip is a child of the bubble and positioned by CSS
+   alone, so it lines up with the bubble's own left edge whatever width,
+   max-width or alignment the host gives the bubble. The wrapper only reserves
+   the room the chip paints in. */
+.agent-chat .message-stack { padding-top: 30px; }
+.agent-chat .message-sender {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.agent-chat .message-sender [data-component="re-frame-thread-ref"] {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid var(--agent-chat-border, #dce1e7);
+  border-radius: 999px;
+  background: var(--agent-chat-bg, #fff);
+  color: var(--agent-chat-muted, #596574);
+  font: 600 12px/1.6 var(--agent-chat-font, var(--agent-chat-font-default));
+  cursor: pointer;
+}
+.agent-chat .message-sender [data-component="re-frame-thread-ref"]:hover {
+  border-color: var(--agent-chat-accent, #355fb2);
+  color: var(--agent-chat-accent, #355fb2);
+}
+.agent-chat .message.assistant { width: 100%; padding-bottom: 12px; border-bottom: 1px solid var(--agent-chat-border, #dce1e7); }
+/* An annotation marker rests quiet: the tint already says the passage is
+   annotated, so its icon only has to be findable, not loud — a paragraph with
+   ten notes then reads as ten tinted lines instead of ten buttons sitting over
+   the text. Hovering, focusing or opening it paints the whole control. A
+   selection just made keeps full weight: it has no tint yet to announce itself,
+   and it is the reader's next press. Reveals stay in CSS on purpose (see
+   docs/review/hover-state.md): the host paints the chrome, this file owns when
+   it shows. */
+.agent-chat [data-review-note] { transition: opacity 120ms ease-out; }
+@media (hover: hover) and (pointer: fine) {
+  .agent-chat [data-review-note]:not([data-review-note-action="add"]) { opacity: 0.5; }
+  .agent-chat [data-review-note]:not([data-review-note-action="add"]):hover,
+  .agent-chat [data-review-note][aria-expanded="true"] { opacity: 1; }
+}
+.agent-chat [data-review-note]:focus-visible { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .agent-chat [data-review-note] { transition-duration: 0s; }
+}
+.agent-chat .message-content { white-space: pre-wrap; }
+.agent-chat .message-content[data-markdown="server"] { white-space: normal; }
+.agent-chat .message-content :where(p, ul, ol, blockquote, pre, table) { margin: 0 0 12px; }
+.agent-chat .message-content :where(h1, h2, h3, h4) { margin: 20px 0 8px; line-height: 1.3; }
+.agent-chat .message-content h1 { font-size: 1.5em; }
+.agent-chat .message-content h2 { font-size: 1.3em; }
+.agent-chat .message-content h3, .agent-chat .message-content h4 { font-size: 1.1em; }
+.agent-chat .message-content :where(ul, ol) { padding-left: 24px; }
+/* Unordered and ordered lists must keep their markers when a host reset
+   normalizes list styling. Products that supply a design system override this
+   with their own list slot recipes. */
+.agent-chat .message-content ul { list-style-type: disc; }
+.agent-chat .message-content ol { list-style-type: decimal; }
+.agent-chat .message-content blockquote { padding-left: 12px; border-left: 1px solid var(--agent-chat-border, #dce1e7); color: var(--agent-chat-muted, #596574); }
+.agent-chat a { color: var(--agent-chat-accent, #355fb2); }
+.agent-chat pre { max-width: 100%; overflow: auto; padding: 10px; background: var(--agent-chat-soft, #f1f4f7); white-space: pre; }
+.agent-chat code { font-family: ui-monospace, monospace; font-size: .9em; }
+.agent-chat table { display: block; max-width: 100%; overflow: auto; border-collapse: collapse; }
+.agent-chat :where(th, td) { border: 1px solid var(--agent-chat-border, #dce1e7); padding: 6px 8px; text-align: left; }
+.agent-chat__thinking-toggle .thinking-preview { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-transform: none; letter-spacing: normal; font-weight: 400; }
+.agent-chat__thinking-toggle .thinking-label,
+[data-item-type="thinking"][data-open] .agent-chat__thinking-toggle .thinking-preview { display: none; }
+[data-item-type="thinking"][data-open] .agent-chat__thinking-toggle .thinking-label { display: inline; }
+.agent-chat .message-thinking { margin-bottom: 10px; padding: 8px 10px; background: var(--agent-chat-soft, #f1f4f7); color: var(--agent-chat-muted, #596574); font-size: 12px; white-space: pre-wrap; }
+.agent-chat .message-actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 6px; }
+.agent-chat .message-action-menu { position: relative; }
+.agent-chat .message-action-menu-trigger { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; list-style: none; border-radius: 6px; }
+.agent-chat .message-action-menu-trigger::-webkit-details-marker { display: none; }
+.agent-chat .message-action-menu-panel { position: absolute; z-index: 2; right: 0; top: 100%; min-width: 145px; padding: 4px; background: var(--agent-chat-bg, #fff); border: 1px solid var(--agent-chat-border, #dce1e7); border-radius: 6px; box-shadow: 0 5px 15px #0002; }
+.agent-chat .fork-btn { width: 100%; text-align: left; border: 0; }
+.agent-chat .tool-compact, .agent-chat__aux-record { background: var(--agent-chat-soft, #f1f4f7); padding: 8px 10px; font-size: 12px; }
+.agent-chat .tool-compact-top { display: flex; align-items: baseline; gap: 8px; }
+.agent-chat .tool-compact-summary { flex: 1; min-width: 0; }
+.agent-chat .tool-compact-meta { color: var(--agent-chat-muted, #596574); margin-left: 5px; }
+/* A row that reports an event — a Thread created or written to, an artifact
+   produced — is not one log line among many, so it leaves the log's box: no
+   panel, a quiet accent rule where it starts, a glyph and a verb in place of
+   "Tool <name>". The paint stays light because the row's own reference chip and
+   any produced media carry the weight. */
+.agent-chat .tool-event { display: block; padding: 5px 10px 5px 8px; border-left: 2px solid var(--agent-chat-accent, #355fb2); border-radius: 6px; font-size: 12px; }
+.agent-chat .tool-event[data-error="true"] { border-left-color: var(--agent-chat-danger, #b42318); }
+@media (hover: hover) and (pointer: fine) {
+  .agent-chat .tool-event:hover { background: var(--agent-chat-soft, #f1f4f7); }
+}
+.agent-chat .tool-event .tool-compact-top { align-items: center; gap: 7px; flex-wrap: nowrap; }
+.agent-chat .tool-event-glyph { display: inline-flex; flex-shrink: 0; color: var(--agent-chat-accent, #355fb2); }
+.agent-chat .tool-event-glyph svg { display: block; }
+/* The verb, the reference and the trailing markers are one line with real gaps:
+   as inline text they run together ("Spawnedparser_scan") and their baselines
+   drift apart, because a chip and a glyph are taller than a word. The line never
+   wraps — a long artifact path ellipsizes instead, because a row that breaks into
+   three lines stops reading as one event. */
+.agent-chat .tool-event .tool-compact-summary { display: flex; flex-wrap: nowrap; align-items: center; gap: 7px; min-width: 0; }
+.agent-chat .tool-event-verb { flex: 0 0 auto; font-weight: 600; color: inherit; }
+.agent-chat .tool-event-object { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--agent-chat-muted, #596574); }
+/* A Thread named inside a row is the same reference a message's sender paints:
+   one pill, and the chip's handle and title sit apart inside it. */
+.agent-chat .tool-thread-ref { display: inline-flex; align-items: baseline; gap: 6px; flex: 0 0 auto; }
+.agent-chat .tool-thread-ref [data-component="re-frame-thread-ref"] { display: inline-flex; align-items: baseline; gap: 6px; padding: 0 9px; border: 1px solid var(--agent-chat-border, #dce1e7); border-radius: 999px; background: var(--agent-chat-bg, #fff); color: var(--agent-chat-muted, #596574); font: 600 11px/1.9 var(--agent-chat-font, var(--agent-chat-font-default)); }
+.agent-chat .tool-thread-ref [data-component="re-frame-thread-ref"]:hover { border-color: var(--agent-chat-accent, #355fb2); color: var(--agent-chat-accent, #355fb2); }
+/* A chip carries the named Thread's state dot. The dot is a mark, not text, so it
+   centers on the chip's line instead of sitting on the text baseline. Geometry
+   only: what the mark looks like is the host's paint. */
+.agent-chat .tool-thread-ref > [data-attention],
+.agent-chat .message-sender > [data-attention] { align-self: center; flex: 0 0 auto; }
+/* Prose a call carried, in Details: wrapped at the panel's width, line breaks
+   kept, and set in the reading font rather than in code. */
+.agent-chat .tool-arg-text { white-space: pre-wrap; font-family: var(--agent-chat-font, var(--agent-chat-font-default)); font-size: 13px; }
+.agent-chat .tool-toggle { flex-shrink: 0; border: 0; background: transparent; font-size: 12px; }
+.agent-chat .tool-embedded-trigger { display: flex; align-items: baseline; gap: 8px; width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; }
+.agent-chat .tool-embedded-trigger:disabled { cursor: default; opacity: 1; }
+.agent-chat .tool-embedded-trigger .tool-compact-label, .agent-chat .tool-embedded-trigger .tool-compact-meta { flex-shrink: 0; white-space: nowrap; }
+.agent-chat .tool-embedded-preview { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--agent-chat-muted, #596574); }
+.agent-chat .tool-embedded-open { flex-shrink: 0; }
+.agent-chat .tool-content { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--agent-chat-border, #dce1e7); }
+.agent-chat .learner-answer-content { margin-top: 0; padding-top: 0; border-top: 0; }
+.agent-chat .learner-answer-content [data-task-list="true"] { display: grid; gap: 6px; margin: 6px 0 10px; padding: 0; list-style: none; }
+.agent-chat .learner-answer-content [data-task-list-item="true"] { position: relative; padding: 7px 9px; border: 1px solid var(--agent-chat-border, #dce1e7); border-radius: 6px; background: var(--agent-chat-bg, #fff); }
+.agent-chat .learner-answer-content [data-task-state="selected-correct"],
+.agent-chat .learner-answer-content [data-task-state="selected-incorrect"],
+.agent-chat .learner-answer-content [data-task-state="correct"],
+.agent-chat .learner-answer-content [data-task-state="selected"] { padding-left: 32px; }
+.agent-chat .learner-answer-content [data-task-state="selected-correct"] { border-color: var(--agent-chat-success, #39734d); background: var(--agent-chat-success-muted, #e4f2e7); }
+.agent-chat .learner-answer-content [data-task-state="selected-incorrect"] { border-color: var(--agent-chat-danger, #a12a2a); background: var(--agent-chat-danger-muted, #fbe8e8); }
+.agent-chat .learner-answer-content [data-task-state="selected"] { border-color: var(--agent-chat-accent, #355fb2); background: var(--agent-chat-accent-muted, #eef3ff); }
+.agent-chat .learner-answer-content [data-task-state="selected-correct"]::after,
+.agent-chat .learner-answer-content [data-task-state="correct"]::after { content: ""; position: absolute; left: 13px; top: 9px; width: 6px; height: 11px; border-right: 2px solid var(--agent-chat-success, #39734d); border-bottom: 2px solid var(--agent-chat-success, #39734d); transform: rotate(45deg); }
+.agent-chat .learner-answer-content [data-task-state="selected-incorrect"]::before,
+.agent-chat .learner-answer-content [data-task-state="selected-incorrect"]::after { content: ""; position: absolute; left: 16px; top: 10px; width: 2px; height: 13px; border-radius: 1px; background: var(--agent-chat-danger, #a12a2a); }
+.agent-chat .learner-answer-content [data-task-state="selected-incorrect"]::before { transform: rotate(45deg); }
+.agent-chat .learner-answer-content [data-task-state="selected-incorrect"]::after { transform: rotate(-45deg); }
+.agent-chat .learner-answer-content [data-task-state="selected"]::before { content: ""; position: absolute; left: 13px; top: 12px; width: 9px; height: 9px; border-radius: 50%; background: var(--agent-chat-accent, #355fb2); }
+.agent-chat .syntax-diff { overflow: auto; }
+.agent-chat .syntax-diff-head, .agent-chat .syntax-diff-row, .agent-chat .diff-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.agent-chat .syntax-diff-cell { margin: 0; white-space: pre-wrap; }
+.agent-chat .syntax-diff-add { background: var(--agent-chat-success-muted, #e4f2e7); }
+.agent-chat .syntax-diff-remove { background: var(--agent-chat-danger-muted, #fbe8e8); }
+.agent-chat .syntax-diff-change { background: var(--agent-chat-warning-muted, #fff1ce); }
+.agent-chat .empty-hint, .agent-chat__empty { padding: 20px 10px; color: var(--agent-chat-muted, #596574); }
+}
+
+[data-theme-id="classic"] .message-navigation {
+  --message-controls-radius: 16px;
+  --message-index-radius: 10px;
+  --message-row-height: 36px;
+  --message-shadow: 0 3px 12px rgb(38 56 47 / 10%);
+}

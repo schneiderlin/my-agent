@@ -1,0 +1,68 @@
+.learning-roadmap-control { flex: none; }
+.learning-roadmap-dialog {
+  box-sizing: border-box;
+  width: min(760px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: clamp(14px, 3vw, 24px);
+  border: 1px solid var(--web-ui-color-border, #d6ddd8);
+  border-radius: 14px;
+  background: var(--web-ui-color-surface, #fff);
+  color: var(--agent-chat-fg, #20252b);
+  overflow: auto;
+}
+.learning-roadmap-dialog::backdrop { background: rgb(10 25 17 / 32%); }
+.learning-roadmap-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.learning-roadmap-header h2 { margin: 0; font-size: 18px; }
+.learning-roadmap-header p, .learning-roadmap-review p { margin: 4px 0 0; font-size: 13px; }
+.learning-roadmap-header button { white-space: nowrap; }
+.learning-roadmap-graph {
+  margin: 16px 0;
+  overflow: auto;
+  max-height: min(42dvh, 340px);
+  border: 1px solid var(--web-ui-color-border, #d6ddd8);
+  border-radius: 10px;
+  background: var(--agent-chat-soft, #f4f6f4);
+}
+.learning-roadmap-canvas { position: relative; margin-inline: auto; }
+.learning-roadmap-canvas svg { display: block; color: var(--agent-chat-muted, #617167); }
+.learning-roadmap-node, .learning-roadmap-question {
+  display: grid;
+  gap: 4px;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+  background: var(--web-ui-color-surface, #fff);
+  border: 1px solid var(--web-ui-color-border, #d6ddd8);
+  border-radius: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.learning-roadmap-node { position: absolute; align-content: center; }
+.learning-roadmap-node span, .learning-roadmap-question span { font-size: 13px; }
+.learning-roadmap-focus { color: var(--agent-chat-accent, #276145); font-weight: 600; }
+.learning-roadmap-node[aria-pressed=true] { outline: 2px solid var(--agent-chat-accent, #276145); outline-offset: -2px; }
+.learning-roadmap-node:hover, .learning-roadmap-question:hover { background: var(--agent-chat-accent-muted, #edf6ef); }
+/* A landed card is focused, and its landed ring is what shows that. It has no tab
+   stop — only a landing focuses it — so a `:focus` outline here would draw a
+   second ring around the one the landing already paints. */
+.learning-roadmap-node:focus-visible, .learning-roadmap-question:focus-visible {
+  outline: 2px solid var(--agent-chat-accent, #276145);
+  outline-offset: 2px;
+}
+.learning-roadmap-review h3 { margin: 0 0 8px; font-size: 15px; }
+.learning-roadmap-question { width: 100%; margin-top: 6px; }
+.learning-original-question { margin-block: 8px; border-radius: 10px; }
+.learning-original-question [data-learning-surface] footer {
+  /* The same card's footer is sticky in the legacy answer dock only. */
+  position: static !important;
+}
+/* A roadmap jump identifies the original question card. */
+.learning-original-question[data-landed] [data-learning-surface] > section {
+  box-shadow: inset 0 0 0 2px var(--agent-chat-accent, #276145) !important;
+}
+
+@media (max-width: 520px) {
+  .learning-roadmap-graph { max-height: min(52dvh, 440px); }
+}

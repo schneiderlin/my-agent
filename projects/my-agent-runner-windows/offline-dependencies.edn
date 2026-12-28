@@ -1,0 +1,12 @@
+{:ripgrep
+ {:version "15.1.0"
+  :url "https://github.com/BurntSushi/ripgrep/releases/download/15.1.0/ripgrep-15.1.0-x86_64-pc-windows-msvc.zip"
+  :sha256 "124510b94b6baa3380d051fdf4650eaa80a302c876d611e9dba0b2e18d87493a"}
+ :webview2
+ {:version "155.0.4283.62"
+  :url "https://msedge.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/35871e19-d11b-432d-9d1e-7be0ff286540/MicrosoftEdgeWebView2RuntimeInstallerX64.exe"
+  :sha256 "0625fb5c1e75be58a164e14f95aa58a3e5badb859b3d17c952385f3e4a9ff3e8"}
+ :openssl
+ {:version "3.5.9"
+  :url "https://slproweb.com/download/Win64OpenSSL_Light-3_5_9.exe"
+  :sha256 "9f4773a32d8a5da770f57ff5ef2dfa7f6c28e9eef2f5bc2e25ac54e6ee1581dc"}}

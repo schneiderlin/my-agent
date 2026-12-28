@@ -1,0 +1,25 @@
+{:paths ["src"]
+ :jolt/min-version "0.8.23"
+ ;; Native boot loading in Jolt 0.8.23 cannot recover from a missing first DLL.
+ ;; Windows 10+ provides this SQLite library; inherit POSIX candidates from db.
+ :jolt/native [{:name "sqlite3" :windows ["winsqlite3.dll"]}]
+ :deps {babashka/fs {:mvn/version "0.5.30"}
+        ;; Named shapes only (my-agent-runner.schema): no runtime validation gate.
+        metosin/malli {:mvn/version "0.16.4"}
+        poly/my-agent-runner-state
+        {:local/root "../my-agent-runner-state"}
+        ;; This directory is also a Jolt project root: `jolt -M:test` and the
+        ;; kernel build run from here, and the my-agent-runner-* packaging
+        ;; projects inherit the dep transitively. The lib name is not `poly/`
+        ;; because Polylith error 112 rejects brick deps declared in a brick's
+        ;; deps.edn; the Jolt projects are the only consumers.
+        synapse/agent-runner-wire {:local/root "../agent-runner-wire"}
+        io.github.jolt-lang/db
+        {:git/url "https://github.com/jolt-lang/db.git"
+         :git/sha "de769b677eaec6be25dfb8c9a4f334e1bd57a574"}
+        io.github.jolt-lang/http-client
+        {:git/url "https://github.com/jolt-lang/http-client.git"
+         :git/sha "5a9706e093d09d480c1d8ad70d8b64dfa505398d"}
+        org.babashka/http-client {:mvn/version "0.4.24"}
+        org.clojure/data.json {:mvn/version "2.5.1"}}
+ :aliases {:test {:extra-paths ["test"]}}}

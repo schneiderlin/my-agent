@@ -1,0 +1,14 @@
+{:paths ["src" "classes"]
+ :mvn/repos {"central" {:url "https://repo.maven.apache.org/maven2/"}}
+ :deps {org.clojure/clojure {:mvn/version "1.12.6"}
+        org.clojure/data.json {:mvn/version "2.5.1"}
+        ;; This worker runs on the JVM only. Do not distribute the transitive
+        ;; browser compiler or the retired LZ4 implementation with it.
+        io.replikativ/datahike {:mvn/version "0.7.1624"
+                                :exclusions [org.clojure/clojurescript com.cognitect/transit-cljs
+                                             com.github.pkpkpk/cljs-cache com.github.pkpkpk/cljs-node-io
+                                             org.lz4/lz4-java]}
+        at.yawk.lz4/lz4-java {:mvn/version "1.17.0"}
+        metosin/jsonista {:mvn/version "1.0.2"}
+        com.cognitect/transit-clj {:mvn/version "1.2.372"}}
+ :aliases {:test {:extra-paths ["test"]}}}

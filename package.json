@@ -1,0 +1,40 @@
+{
+  "overrides": {
+    "epubjs": {
+      "@xmldom/xmldom": "0.9.12"
+    }
+  },
+  "devDependencies": {
+    "@stylexjs/unplugin": "^0.19.0",
+    "esbuild": "0.28.2"
+  },
+  "name": "my-agent",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "my-agent:style-assets": "node scripts/build-my-agent-style.mjs",
+    "my-agent:style-assets:watch": "node scripts/build-my-agent-style.mjs --watch",
+    "re-frame-component:ui-sdk-assets": "node scripts/build-ui-sdk-web.mjs",
+    "watch": "clojure -M:dev -m shadow.cljs.devtools.cli watch my-agent-web-rf2",
+    "assets": "npm run my-agent:style-assets && npm run re-frame-component:ui-sdk-assets"
+  },
+  "dependencies": {
+    "@stylexjs/stylex": "0.19.0",
+    "@ui-sdk/core": "0.1.0-beta.10",
+    "@ui-sdk/web": "0.1.0-beta.10",
+    "d3-force": "^3.0.0",
+    "d3-selection": "^3.0.0",
+    "d3-zoom": "^3.0.0",
+    "epubjs": "0.3.93",
+    "markdown-it": "14.4.1",
+    "markdown-it-block-image": "0.0.3",
+    "markdown-it-footnote": "3.0.3",
+    "markdown-it-texmath": "1.0.0",
+    "markdown-it-toc-done-right": "4.2.0",
+    "mermaid": "13.0.0",
+    "process": "^0.11.10",
+    "punycode": "2.1.1",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  }
+}

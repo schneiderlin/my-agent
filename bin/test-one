@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+import pathlib
+import re
+import subprocess
+import sys
+
+
+USAGE = """Usage:
+  bin/test-one project:PROJECT ns:TEST_NS
+  bin/test-one project:PROJECT ns:TEST_NS var:TEST_VAR
+
+Runs one Clojure test namespace or var in a fresh JVM using the selected
+project's deps.edn and :test alias. This command does not use polyc.
+"""
+
+PROJECT_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
+SYMBOL_RE = re.compile(r"^[A-Za-z0-9_.?!*+<>=/-]+$")
+
+
+def repo_root() -> pathlib.Path:
+    return pathlib.Path(__file__).resolve().parent.parent
+
+
+def parse_args(args: list[str]) -> dict[str, str]:
+    parsed: dict[str, str] = {}
+    for arg in args:
+        key, separator, value = arg.partition(":")
+        if not separator or key not in {"project", "ns", "var"} or not value:
+            raise ValueError(f"Unknown argument: {arg}")
+        if key in parsed:
+            raise ValueError(f"Duplicate argument: {key}")
+        parsed[key] = value
+
+    for required in ("project", "ns"):
+        if required not in parsed:
+            raise ValueError(f"Missing {required}:{required.upper()}")
+
+    if not PROJECT_RE.fullmatch(parsed["project"]):
+        raise ValueError(f"Invalid project name: {parsed['project']}")
+    for key in ("ns", "var"):
+        if key in parsed and not SYMBOL_RE.fullmatch(parsed[key]):
+            raise ValueError(f"Invalid Clojure symbol: {parsed[key]}")
+
+    var_name = parsed.get("var")
+    if var_name and "/" in var_name:
+        var_namespace, var_name = var_name.split("/", 1)
+        if var_namespace != parsed["ns"]:
+            raise ValueError(
+                f"ns:{parsed['ns']} does not match qualified var:{parsed['var']}"
+            )
+        parsed["var"] = var_name
+
+    return parsed
+
+
+def test_form(namespace: str, var_name: str | None) -> str:
+    if var_name:
+        run_form = f"""
+        (let [test-var (ns-resolve '{namespace} '{var_name})]
+          (when-not test-var
+            (throw (ex-info "Could not find test var: {namespace}/{var_name}" {{}})))
+          (binding [clojure.test/*report-counters*
+                    (ref clojure.test/*initial-report-counters*)]
+            (clojure.test/test-vars [test-var])
+            (let [summary (assoc @clojure.test/*report-counters* :type :summary)]
+              (clojure.test/do-report summary)
+              summary)))
+        """
+    else:
+        run_form = f"(clojure.test/run-tests '{namespace})"
+
+    return f"""
+    (do
+      (require 'clojure.test '{namespace})
+      (let [result {run_form}]
+        (shutdown-agents)
+        (when (pos? (+ (:fail result) (:error result)))
+          (System/exit 1))))
+    """
+
+
+def main(args: list[str]) -> int:
+    if not args or args[0] in {"-h", "--help"}:
+        print(USAGE, end="")
+        return 0
+
+    try:
+        parsed = parse_args(args)
+    except ValueError as error:
+        print(f"test-one: {error}\n", file=sys.stderr)
+        print(USAGE, file=sys.stderr, end="")
+        return 64
+
+    project_dir = repo_root() / "projects" / parsed["project"]
+    if not (project_dir / "deps.edn").is_file():
+        print(
+            f"test-one: project has no project deps.edn: {project_dir / 'deps.edn'}",
+            file=sys.stderr,
+        )
+        return 64
+
+    command = [
+        "clojure",
+        "-M:test",
+        "-e",
+        test_form(parsed["ns"], parsed.get("var")),
+    ]
+    return subprocess.run(command, cwd=project_dir).returncode
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
