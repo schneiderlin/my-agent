@@ -4,8 +4,6 @@ set -euo pipefail
 project_root="$(cd "$(dirname "$0")" && pwd)"
 repo_root="$(cd "$project_root/../.." && pwd)"
 runtime="$project_root/.runtime"
-native="$runtime/native"
-iconset="$runtime/AppIcon.iconset"
 webview_source="${WEBVIEW_SOURCE:-$runtime/webview}"
 webview_commit="3ab4b5d722438fc8a13e6ca830c5e2372d19a01d"
 # The shipped version has one source: the Clojure namespace the runtime reads.
@@ -15,7 +13,17 @@ app_version="${APP_VERSION:-${source_version:?Cannot read the Runner version fro
 bundle_identifier="com.zihao.my-agent-runner"
 app="$project_root/dist/My Agent Runner.app"
 server_modules=""
-if [[ $# == 1 && $1 == --desktop ]]; then
+if [[ $# == 2 && $1 == --carte-host ]]; then
+  # Only the native shell and bundle metadata. Never reuse the live checkout.
+  runtime="$2/host-build"
+  mkdir "$runtime"
+  if [[ -d "$webview_source/.git" ]]; then
+    git clone --quiet --no-checkout --shared "$webview_source" "$runtime/webview"
+  fi
+  webview_source="$runtime/webview"
+  app="$runtime/host"
+  app_version="${source_version:?Missing Runner version}"
+elif [[ $# == 1 && $1 == --desktop ]]; then
   server_modules="jdk.crypto.ec,jdk.management,java.instrument,java.sql.rowset,java.management.rmi,jdk.charsets"
   [[ $app_version == "$source_version" ]] || { echo 'Use the compiled version for Desktop' >&2; exit 2; }
   bash "$project_root/build-desktop-server.sh"
@@ -26,7 +34,9 @@ elif [[ $# != 0 ]]; then
 fi
 openssl_prefix="${OPENSSL_PREFIX:-$(brew --prefix openssl@3)}"
 
-mkdir -p "$runtime" "$native" "$project_root/dist"
+native="$runtime/native"
+iconset="$runtime/AppIcon.iconset"
+mkdir -p "$runtime" "$native"
 
 if [[ ! -d "$webview_source/.git" ]]; then
   git clone --filter=blob:none https://github.com/webview/webview.git "$webview_source"
@@ -58,10 +68,12 @@ clang -dynamiclib -fobjc-arc -O2 -mmacosx-version-min=13.0 \
   "$project_root/native/music_player.m" \
   -o "$native/libdesktop_shell.dylib"
 
-(
-  cd "$repo_root"
-  clojure -M:dev -m shadow.cljs.devtools.cli --force-spawn release my-agent-runner-desktop
-)
+if [[ ${1:-} != --carte-host ]]; then
+  (
+    cd "$repo_root"
+    clojure -M:dev -m shadow.cljs.devtools.cli --force-spawn release my-agent-runner-desktop
+  )
+fi
 
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Frameworks" "$app/Contents/Resources"
@@ -78,15 +90,19 @@ install_name_tool -id '@rpath/libcrypto.3.dylib' \
 install_name_tool -id '@rpath/libssl.3.dylib' \
   -change "$ssl_crypto_path" '@loader_path/libcrypto.3.dylib' \
   "$app/Contents/Frameworks/libssl.3.dylib"
-cp "$repo_root/.runtime/my-agent-runner-macos/ui/main.js" "$app/Contents/Resources/runner-ui.js"
 licenses="$app/Contents/Resources/licenses"
-(
-  cd "$repo_root/projects/code-intelligence"
-  rm -rf classes
-  mkdir classes
-  clojure -Srepro -M package.clj "$app/Contents/Resources/intelligence" "$(command -v clj-kondo)" "$server_modules"
-)
-python3 "$repo_root/scripts/package-notices.py" "$licenses" "$app/Contents/Resources/runner-ui.js"
+if [[ ${1:-} == --carte-host ]]; then
+  mkdir "$licenses"
+else
+  cp "$repo_root/.runtime/my-agent-runner-macos/ui/main.js" "$app/Contents/Resources/runner-ui.js"
+  (
+    cd "$repo_root/projects/code-intelligence"
+    rm -rf classes
+    mkdir classes
+    clojure -Srepro -M package.clj "$app/Contents/Resources/intelligence" "$(command -v clj-kondo)" "$server_modules"
+  )
+  python3 "$repo_root/scripts/package-notices.py" "$licenses" "$app/Contents/Resources/runner-ui.js"
+fi
 cp "$webview_source/LICENSE" "$licenses/webview-LICENSE"
 cp "$openssl_prefix/LICENSE.txt" "$licenses/OpenSSL-LICENSE"
 cp "$repo_root/components/my-agent-runner-ui/resources/public/my-agent-runner-ui/styles.css" \
@@ -128,7 +144,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>NSHighResolutionCapable</key><true/>
 PLIST
-if [[ -n ${server_modules:-} ]]; then
+if [[ -n ${server_modules:-} || ${1:-} == --carte-host ]]; then
   cat >> "$app/Contents/Info.plist" <<'PLIST'
   <key>CFBundleDocumentTypes</key><array><dict>
     <key>CFBundleTypeName</key><string>My Agent backup</string>
@@ -150,6 +166,11 @@ cat >> "$app/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
+clang -O2 -mmacosx-version-min=13.0 \
+  "$project_root/native/launcher.c" \
+  -o "$app/Contents/MacOS/my-agent-runner"
+if [[ ${1:-} == --carte-host ]]; then exit 0; fi
+
 (
   cd "$project_root"
   jolt build --signable -m my-agent-runner.desktop -o "$app/Contents/MacOS/my-agent-runner-core"
@@ -161,10 +182,6 @@ PLIST
 )
 rm -rf "$app/Contents/MacOS/my-agent-kernel.build"
 rm -rf "$app/Contents/MacOS/my-agent-runner-core.build"
-
-clang -O2 -mmacosx-version-min=13.0 \
-  "$project_root/native/launcher.c" \
-  -o "$app/Contents/MacOS/my-agent-runner"
 
 chmod +x "$app/Contents/MacOS/my-agent-runner" "$app/Contents/MacOS/my-agent-runner-core" \
   "$app/Contents/MacOS/my-agent-kernel"

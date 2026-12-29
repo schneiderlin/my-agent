@@ -77,6 +77,27 @@ or a migration marker into a fresh checkout. The product test uses a disposable
 Datalevin store. The ChatGPT tests use simulated credentials and responses.
 ChatGPT plan access is separate from My Agent login and off by default.
 
+### Keep a test JVM warm
+
+With `../build-a-la-carte` checked out, run these from the repository root.
+`bin/carte` uses the `my-agent-missionary` test classpath. It leaves the
+Desktop and Shadow watch processes alone.
+
+```sh
+bin/carte daemon start
+bin/carte test ns:com.zihao.agent-flow.window-delivery-test var:offscreen-revisit-resumes-until-the-baseline-is-evicted
+bin/carte test ns:com.zihao.agent-flow.window-delivery-test
+bin/carte status
+bin/carte build desktop
+bin/carte daemon stop
+```
+
+Tests execute on every request. Source edits reload local namespaces. Add
+`--fresh` to replace the test JVM, or use `bin/test-one` above as an independent
+check. `build desktop` uses the same [isolated app and cache](projects/my-agent-runner-macos/README.md)
+as `bb desktop:app`. Restart after changing build scripts or `carte.edn`.
+If a local supervisor runs `bin/carte daemon serve`, use it for start and stop.
+
 ### Inspect a local Datalevin store
 
 With Babashka installed, run `bb my-agent:db --help` or `bb my-agent:db:test`.

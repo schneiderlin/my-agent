@@ -1,7 +1,28 @@
 {:tasks
- {server:libs
+ {desktop:app
+  {:doc "Build an isolated ad hoc macOS Desktop app with Carte [--jobs N]"
+   :task (apply shell "bb -cp ../build-a-la-carte/src:bb -m desktop-app" *command-line-args*)}
+  server:desktop
+  {:doc "Assemble the complete isolated macOS Desktop server and arm64 bridge"
+   :task (shell "bb -cp ../build-a-la-carte/src:bb -m server-build desktop")}
+  server:assets
+  {:doc "Assemble isolated Desktop public assets, articles and license notices"
+   :task (shell "bb -cp ../build-a-la-carte/src:bb -m server-build assets")}
+  server:cljs
+  {:doc "Build both Desktop Shadow releases or one named build in the Carte workspace"
+   :task (apply shell "bb -cp ../build-a-la-carte/src:bb -m server-build cljs" *command-line-args*)}
+  server:aot
+  {:doc "Compile and cache the isolated Desktop server desktop.jar"
+   :task (shell "bb -cp ../build-a-la-carte/src:bb -m server-build aot")}
+  server:jars
+  {:doc "Assemble Desktop AOT and numbered libraries from the shared Carte workspace"
+   :task (shell "bb -cp ../build-a-la-carte/src:bb -m server-build jars")}
+  server:aot:test
+  {:doc "Check Desktop AOT caching with a temporary entry namespace"
+   :task (shell "bb -cp ../build-a-la-carte/src:bb bb/server_aot_test.clj")}
+  server:libs
   {:doc "Build isolated Desktop server libraries with ../build-a-la-carte"
-   :task (shell "bb -cp ../build-a-la-carte/src:bb -m server-libs")}
+   :task (shell "bb -cp ../build-a-la-carte/src:bb -m server-build libs")}
   server:libs:test
   {:doc "Check incremental server packaging in a temporary directory"
    :task (shell "bb -cp ../build-a-la-carte/src:bb bb/server_libs_test.clj")}

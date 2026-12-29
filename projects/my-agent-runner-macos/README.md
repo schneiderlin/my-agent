@@ -3,6 +3,86 @@
 This project packages the Jolt Runner runtime, the shared ClojureScript Runner
 UI, a Cocoa/WebKit window, and a menu-bar item into one macOS application.
 
+For an isolated Desktop server build, check out `../build-a-la-carte` and the
+BAML fork (`../baml` or `SYNAPSE_BAML_FORK_ROOT`), put JDK 21 on PATH and
+install the fork's Rust prerequisites (default toolchain 1.98.0). From the repository root run
+`bb server:aot` for `.runtime/carte/out/aot/lib/desktop.jar`, `bb server:libs`
+for the numbered classpath JARs in `.runtime/carte/out/libs`, or `bb server:jars`
+for both plus the inventory in `.runtime/carte/out/jars`. The three targets share
+one `.runtime/carte` cache. They do not change the app build or reuse the old
+per-target workspaces. To populate only the cache, call `carte.runtime/build!`
+with `(server-build/project work paths)` and a target key, omitting `:output`.
+The AOT target uses the original ordered classpath, not the numbered JARs.
+It recompiles the entire entry namespace and its dependencies on a cache miss.
+Run `bb server:aot:test` to exercise recovery and source edits in a temporary directory.
+
+Cargo checks both `baml_cli` and `bridge_java` with `--locked --release` in
+`.runtime/carte/cargo` once per build that requests either artifact. Cargo owns
+Rust dependency discovery. The first run can take several minutes even if the
+fork already has a `target` directory. `:cargo-ms` is included in `:build-ms`
+and in Desktop's `:evaluate` phase. The Cargo node reports fresh and compiled
+artifact counts. A change to the bridge alone does not regenerate the SDK.
+Carte tracks the CLI, relay sources and generator
+configuration for SDK generation, and the generated SDK, Java bridge sources,
+JDK and JSpecify for `javac`. AOT and Desktop share a patched and signed private
+copy of the native library. Neither uses the dev SDK in `.runtime/baml-relay`.
+
+After `npm ci`, run `bb server:cljs` to build the two Desktop browser releases
+without BAML. Each `.runtime/carte/out/cljs/<build>` contains `main.js` and
+`manifest.edn`. Pass `my-agent-web-rf2` or `my-agent-articles` to build just one
+into `.runtime/carte/out/<build>`. Both forms reuse the same release rules.
+Carte tracks the shared `:dev` classpath (excluding `resources/public`), project
+and npm lock files, and the installed JS files Shadow resolved. For plain `.cljs`
+under `src`, each release tracks the bodies Shadow resolved, including its cache
+hits. The source index also checks file names and namespace declarations. Uncertain
+declarations, `.clj`, `.cljc` and resources still use full content checks. Macros
+that read unrelated `.cljs` files directly need explicit dependencies. A missing
+source manifest forces rechecking. Shadow reports compile, optimize and flush
+times under `:subbuild :metrics`. On a miss Shadow runs in a separate JVM with
+its own persistent `.runtime/carte/shadow` cache, independent of the dev watcher.
+
+Run `bb server:assets` after `npm run assets` with the fork's Cargo dependencies
+available locally for offline license collection.
+It assembles `public/`, `licenses/` and `BAML-LICENSE` in `.runtime/carte/out/assets`.
+The notices script validates the JVM inventory and strips local paths from private
+copies of the release bundles. Markdown-only edits rerun the article exporter,
+not Shadow or the notices script. The npm and Cargo package caches are assumed
+to match their lock files.
+
+With those prerequisites, run `bb server:desktop` to assemble the complete macOS
+arm64 server in `.runtime/carte/out/desktop`. It contains `server/` (including
+`server.args`, JARs and assets) and `libbridge_java.dylib` alongside it, matching
+the inputs consumed by `seal-desktop.sh`. Run this target directly; it resolves
+the dependencies above without requiring their output directories. It does
+not package the JRE, sign an app or change
+the existing `build-app.sh --desktop` workflow. The report's `:self-ns` values
+exclude child rules; `:total-ms` includes resolution and writing the output.
+
+Run `bb desktop:app` from the repository root for a local, ad hoc signed
+`.runtime/carte/out/app/My Agent Runner.app`. It reuses the Server graph and
+caches the native host, Jolt core and kernel, Swift updater, Runner UI and
+code intelligence worker with its shared jlink runtime. Signing runs on a
+private copy. This target ignores release credentials and channel settings;
+it does not make a ZIP, notarize, install or update `dist`. Use the no-window
+probe below with the Carte app path and a disposable profile. Do not launch a
+second copy against your live Desktop profile.
+
+Desktop defaults to four active Carte jobs. Use `bb desktop:app --jobs 1` for
+serial execution or `bb desktop:app --jobs 2` to reduce contention. Both modes
+share the same cache. The native host, Jolt binaries, code intelligence, Swift
+updater and Server can overlap. Jolt Core waits for the host libraries. Runner
+UI waits for Server to avoid concurrent writes to Shadow's manifest cache.
+Compare elapsed times on equivalent rebuilds: `:work-ns` sums overlapping work.
+
+`bb desktop:app` prints phase times and the five slowest nodes to stderr. The
+last successful build's [EDN](https://github.com/edn-format/edn) report is in
+`.runtime/carte/desktop-profile.edn`. `:phases-ns` sums to `:total-ns`, from
+entry into `-main` through output sync and snapshot persistence, excluding
+printing and writing the report. `:other` covers remaining setup and bookkeeping.
+Follow `:nodes` from `:target` through `:deps` to inspect rebuild reasons.
+Hashing is already included in phase times. A fully verified build can still
+hash new CAS objects or restore missing output files without rerunning rules.
+
 Use the [root prerequisites](../../README.md#build-locally-on-apple-silicon), including Jolt 0.8.34.
 After `npm ci` and `npm run assets`, build standalone Runner with:
 

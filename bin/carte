@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+if [ "${1:-}" = daemon ] && [ "${2:-}" != stop ] && ! command -v clojure >/dev/null; then
+  CARTE_CLOJURE=${CARTE_CLOJURE:-$(mise which clojure)}
+  export CARTE_CLOJURE
+fi
+exec ../build-a-la-carte/bin/carte "$@"
