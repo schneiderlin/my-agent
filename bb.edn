@@ -1,5 +1,11 @@
 {:tasks
- {my-agent:db
+ {server:libs
+  {:doc "Build isolated Desktop server libraries with ../build-a-la-carte"
+   :task (shell "bb -cp ../build-a-la-carte/src:bb -m server-libs")}
+  server:libs:test
+  {:doc "Check incremental server packaging in a temporary directory"
+   :task (shell "bb -cp ../build-a-la-carte/src:bb bb/server_libs_test.clj")}
+  my-agent:db
   {:doc "Inspect a local Datalevin snapshot: sessions, session, rounds, tools, schema"
    :task (apply shell "bb" "bb/my_agent_db.clj" *command-line-args*)}
   my-agent:db:test

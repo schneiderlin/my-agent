@@ -41,6 +41,19 @@ Desktop uses a local workspace by default. Standalone Runner starts without a
 remote endpoint. Use Settings or `--server` to select one. Existing saved
 servers remain available. Keep personal configuration outside the checkout.
 
+### Incremental server libraries (experimental)
+
+With the matching BAML SDK already generated, Babashka installed and a sibling
+`../build-a-la-carte` checkout, run `bb server:libs` from the repository root.
+It resolves the Desktop classpath with Clojure CLI, borrows Maven dependencies
+and caches one deterministic JAR per local classpath directory. Inspect
+`:rebuilt`, `:total-ms` and `:storage` on repeat runs. `bb server:libs:test`
+checks edits, output recovery and classpath changes in a temporary directory.
+
+The target owns `.runtime/carte/server-libs/`. Its `server/lib/` and
+`server/jvm-libraries.txt` use the Desktop numbering. It does not build the AOT
+`desktop.jar`, replace the release script or touch the running dev server.
+
 ## Develop and verify
 
 After building the bridge and assets, run `npm run watch` in one terminal. Wait
