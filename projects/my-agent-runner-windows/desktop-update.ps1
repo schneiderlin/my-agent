@@ -2,6 +2,7 @@ param(
   [Parameter(Position=0)][int]$RunnerPid,
   [Parameter(Position=1)][string]$InstallDirectory,
   [Parameter(Position=2)][string]$Payload,
+  [string]$Handoff,
   [switch]$Check, [switch]$Recover,
   [ValidateSet('install','remove')][string]$Intelligence,
   [string]$DataDirectory
@@ -319,12 +320,55 @@ function Test-Candidate {
   } finally { $process.Dispose() }
 }
 
+function Read-InstalledChannel {
+  Assert-Plain $install
+  $installed = Read-Channel "$install\resources"
+  if ([version]$version -le [version]$installed.version -or
+      (Get-FileHash -LiteralPath "$install\resources\desktop-channel.json").Hash -ne (Get-FileHash -LiteralPath "$PSScriptRoot\desktop-channel.json").Hash -or
+      (Get-FileHash -LiteralPath "$install\resources\desktop-update.ps1").Hash -ne (Get-FileHash -LiteralPath $PSCommandPath).Hash) { throw 'Stale Desktop helper or version.' }
+  $installed
+}
+
+function Wait-RunnerExit {
+  # The host is still alive and waiting for us. Pin its handle before Ready;
+  # never look up the PID or the executable path again after signalling it.
+  $runner = Get-Process -Id $RunnerPid -ErrorAction SilentlyContinue
+  if (!$runner) { throw 'Runner exited before handoff.' }
+  $ready = $commit = $null
+  try {
+    if (!$runner.Handle) { throw 'Cannot open Runner process handle.' }
+    if ($runner.Path -ne "$install\my-agent-runner.exe") { throw 'Runner identity mismatch.' }
+    $name = "Local\MyAgent-$Handoff"
+    $ready = [Threading.EventWaitHandle]::OpenExisting("$name-ready")
+    $commit = [Threading.EventWaitHandle]::new($false,'ManualReset',"$name-commit")
+    if (!$ready.Set() -or !$commit.WaitOne(10000)) { throw 'Handoff not committed.' }
+    if (!$runner.WaitForExit(180000)) { throw 'Runner exit timed out after 180 seconds.' }
+  } finally {
+    if ($ready) { $ready.Dispose() }
+    if ($commit) { $commit.Dispose() }
+    $runner.Dispose()
+  }
+}
+
 function Start-Desktop {
   $info = [Diagnostics.ProcessStartInfo]::new("$install\my-agent-runner.exe")
   $info.UseShellExecute = $false
   $info.WorkingDirectory = $install
   $info.Arguments = "--data-dir `"$data`""
-  [Diagnostics.Process]::Start($info).Dispose()
+  $info.EnvironmentVariables['MY_AGENT_UPDATE_START'] = $id
+  $started = [Threading.EventWaitHandle]::new($false,'ManualReset',"Local\MyAgent-$id-started")
+  $child = $null
+  try {
+    $child = [Diagnostics.Process]::Start($info)
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    while (!$started.WaitOne(250)) {
+      if ($child.HasExited) { throw "Desktop exited before startup: $($child.ExitCode)" }
+      if ($timer.Elapsed.TotalSeconds -ge 120) { throw 'Desktop startup timed out.' }
+    }
+  } finally {
+    if ($child) { $child.Dispose() }
+    $started.Dispose()
+  }
 }
 
 $install = [IO.Path]::GetFullPath($InstallDirectory).TrimEnd('\')
@@ -335,7 +379,8 @@ $cache = Split-Path $PSScriptRoot -Parent
 $data = Split-Path $cache -Parent
 $local = "$data\local\server"
 if ($version -notmatch $versionPattern -or (Split-Path $cache -Leaf) -ne 'desktop-updates' -or
-    (!$Recover -and ($RunnerPid -le 0 -or $Payload -ne "$PSScriptRoot\payload.zip"))) { throw 'Invalid Desktop helper invocation.' }
+    (!$Recover -and ($RunnerPid -le 0 -or $Payload -ne "$PSScriptRoot\payload.zip" -or
+      $Handoff -cnotmatch '\A[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\z'))) { throw 'Invalid Desktop helper invocation.' }
 $id = [guid]::NewGuid().ToString('N')
 $candidate = "$state\candidate-$id"
 $trial = "$cache\probe-$id"
@@ -347,13 +392,19 @@ Assert-Plain $cache
 Assert-Plain $PSScriptRoot
 [void][IO.Directory]::CreateDirectory($state)
 Assert-Plain $state
-$guard = [IO.File]::Open("$state\helper.lock",'OpenOrCreate','ReadWrite','None')
+$guard = $null
 try {
+  $guard = [IO.File]::Open("$state\helper.lock",'OpenOrCreate','ReadWrite','None')
   if (!$Recover) {
     if ([IO.File]::Exists($pending)) { throw 'Recover interrupted Desktop installation first.' }
-    Assert-Plain $install
-    $runner = Get-Process -Id $RunnerPid -ErrorAction SilentlyContinue
-    if ($runner -and ($runner.Path -ne "$install\my-agent-runner.exe" -or !$runner.WaitForExit(180000))) { throw 'Runner still running or wrong PID.' }
+    Assert-Plain $Payload
+    Assert-LegacyStore
+    $config = Read-InstalledChannel
+    $key = Open-Key $config.publicKey
+    Wait-RunnerExit
+    # A separate installer might have changed the installation during shutdown.
+    $null = Read-InstalledChannel
+    $restart = $true
   }
   Assert-LegacyStore
   if ([IO.Directory]::Exists($local)) {
@@ -361,12 +412,6 @@ try {
     $lock = [IO.File]::Open("$local\desktop.lock",'OpenOrCreate','ReadWrite','None')
   }
   if ($Recover) { Restore-Desktop; return }
-  $restart = $true
-  $config = Read-Channel "$install\resources"
-  if ([version]$version -le [version]$config.version -or
-      (Get-FileHash -LiteralPath "$install\resources\desktop-channel.json").Hash -ne (Get-FileHash -LiteralPath "$PSScriptRoot\desktop-channel.json").Hash -or
-      (Get-FileHash -LiteralPath "$install\resources\desktop-update.ps1").Hash -ne (Get-FileHash -LiteralPath $PSCommandPath).Hash) { throw 'Stale Desktop helper or version.' }
-  $key = Open-Key $config.publicKey
   Set-Phase 'prepare'
   $own = $true
   Assert-Plain $Payload
@@ -413,15 +458,18 @@ try {
     }
   }
 } catch {
+  Add-Content -LiteralPath "$PSScriptRoot\install.log" -Value "$(Get-Date -Format o) [$id] $($_.Exception.Message)" -ErrorAction SilentlyContinue
   if ($own) { Restore-Desktop }
-  Add-Content -LiteralPath "$PSScriptRoot\install.log" -Value $_.Exception.Message -ErrorAction SilentlyContinue
   throw
 } finally {
   if ($lock) { $lock.Dispose() }
   try {
     if ($restart -and ![IO.File]::Exists($pending)) { Assert-LegacyStore; Start-Desktop }
+  } catch {
+    Add-Content -LiteralPath "$PSScriptRoot\install.log" -Value "$(Get-Date -Format o) [$id] restart: $($_.Exception.Message)" -ErrorAction SilentlyContinue
+    throw
   } finally {
-    $guard.Dispose()
+    if ($guard) { $guard.Dispose() }
     Remove-Tree $trial
     Remove-Tree $candidate
   }

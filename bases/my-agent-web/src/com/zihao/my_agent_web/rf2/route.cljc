@@ -14,6 +14,9 @@
 (def admin-threads-page-id :pages/admin-threads)
 (def knowledge-graph-page-id :pages/knowledge-graph)
 
+(defn settings-page? [page-id]
+  (contains? #{settings-page-id providers-page-id agent-config-page-id} page-id))
+
 (def general-settings-section-id :settings/general)
 (def knowledge-settings-section-id :settings/knowledge)
 (def account-settings-section-id :settings/account)

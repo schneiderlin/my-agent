@@ -289,7 +289,8 @@ or tool. At a batch boundary execution checks for queued input, then requests
 the next turn's journal. The receiver moves the entire current queue into that
 journal and clears the queue in **one SQLite transaction**, before the next model
 starts. Messages accepted after this transfer wait for the following boundary.
-Model failure pauses the Turn; infrastructure failure stops the loop.
+Model failure pauses the Turn. Execution failure closes just that Turn unless
+the runtime can no longer trust its checkpoint (for example a failed commit).
 Whole-loop cancellation cancels both branches.
 
 The inbox holds up to 100 accepted messages, excluding the active turn. Overflow
@@ -410,8 +411,12 @@ skipped and missing tool results are requested again, serially. Remote requests
 reuse durable execution keys; Runner deduplication prevents reexecution.
 Pending input still waits
 for every tool in that batch; a saved final answer still completes its old turn.
-Waiting sessions restore history and await input. Recorded stopped, cancelled,
-or failed sessions remain terminal. This does not restore an arbitrary suspended
+Waiting sessions restore history and await input. Stopped and cancelled sessions
+remain terminal. A failed runtime with a safe checkpoint can be replaced on the
+next lookup. `:loop/recovered` advances past a closed failed Turn without running
+its tools. Old failed Turns with no dispatch record project missing results as
+unknown. Unsafe checkpoints reject new commands with `:session_recovery_required`.
+This does not restore an arbitrary suspended
 coroutine, model stream, or an internal position inside a tool.
 
 `:shutdown!` cancels the current runtime without recording business cancellation,
@@ -552,8 +557,8 @@ Execution survives losing session observers independently of index demand.
 
 Hard delete checks durable status and pending input: waiting/stopped/cancelled/
 failed without pending inputs may delete; running, paused or pending work rejects with
-`:session_busy`. Loop cancellation/infrastructure failure clears abandoned queued inputs and the
-stopping flag; shutdown preserves recovery data. Deletion atomically erases the
+`:session_busy`. Explicit cancellation clears queued inputs. Failure preserves
+accepted inputs; shutdown preserves recovery data. Deletion atomically erases the
 summary and execution rows, then stops/evicts the runtime. The commit gate serializes
 delete with submit, so either accepted input prevents deletion or deletion
 prevents acceptance. Persistent deleted-id tombstones prohibit ID reuse and late
@@ -611,9 +616,10 @@ pending input. Graceful stop still drains work: a paused Turn waits for explicit
 retry/cancel. Ordinary tool business errors become committed outputs for the
 model, including an explicit unknown-outcome description for Runner
 `:execution_interrupted`; they never cause reexecution. Offline delivery waits.
-Storage, delivery protocol and explicitly marked `:session/infrastructure`
-failures stop the runtime. The model error boundary never catches a failed
-result commit and turns it into a pause.
+A rejected image becomes a tool failure after durable Runner delivery. A delivery
+protocol error bypasses the model and tool error handlers. `:turn/failed` closes
+the batch with `:unknown` or `:skipped` for missing calls, preserving real receipts.
+SQL errors, failed commits and conflicting tool results stop execution instead.
 
 ### Service Fork (stage 4)
 

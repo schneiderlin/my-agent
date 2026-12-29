@@ -14,6 +14,7 @@
             [com.zihao.my-agent-web.rf2.ui.desktop.workspace-model :as workspace]
             [com.zihao.my-agent-web.rf2.ui.details.model :as details]
             [com.zihao.my-agent-web.rf2.ui.details.sub :as details-sub]
+            [com.zihao.my-agent-web.rf2.ui.items.model :as items]
             [com.zihao.my-agent-web.rf2.ui.mobile.event :as mobile]
             [com.zihao.my-agent-web.rf2.ui.spaces.event :as space-event]
             [com.zihao.my-agent-web.rf2.ui.spaces.live :as spaces]
@@ -82,10 +83,23 @@
           directory {:kind :snapshot :user-id "u" :spaces [{:id "s" :members ["u"]}]
                      :bots [{:id "b"}] :threads [{:id "p" :kind "private" :bot "b"}]}]
       (visit! "/")
-      (rf/dispatch-sync [connection/start-id {:user-id "u"} thread-id ::turn-ended {:spaces true :chat-window 2}]
+      (rf/dispatch-sync [connection/start-id {:user-id "u"} thread-id ::turn-ended {:spaces true :items true :chat-window 2}]
                         (assoc opts :rf.cofx {connection/flow-url-cofx-id url}))
       (is (every? (:resources (db)) [thread-key spaces/directory-key]))
       (receive! spaces/directory-key directory)
+      (testing "desktop settings keep the rail live without keeping the hidden conversation open"
+        (let [rail-leases #(mapv (fn [key] (get-in (db) [:resources key :lease]))
+                                 [spaces/directory-key items/count-key])
+              before (rail-leases)]
+          (is (every? some? before))
+          (doseq [path ["/settings" "/settings/appearance" "/providers" "/agent-config"]]
+            (visit! path)
+            (is (= before (rail-leases)))
+            (is (nil? (get-in (db) [:resources thread-key]))))
+          (send! [connection/select-id thread-id])
+          (is (= route/chat-page-id (:page-id (route/route (db)))))
+          (is (= before (rail-leases)))
+          (is (get-in (db) [:resources thread-key]))))
       (is (nil? (get-in (db) [:resources posts])))
       (send! [route-event/navigate-id "/spaces?space=s"])
       (is (nil? (get-in (db) [:resources thread-key])))
@@ -149,7 +163,7 @@
       (is (get-in (db) [:resources posts]))
       (is (nil? (get-in (db) [:resources private-key])))
       (visit! "/settings")
-      (is (not-any? (:resources (db)) [spaces/directory-key posts private-key])))))
+      (is (not-any? (:resources (db)) [spaces/directory-key items/count-key posts private-key])))))
 
 (deftest group-receipts-and-drafts-stay-with-the-originating-view
   (rf/with-new-frame [frame (rf/make-frame {})]
@@ -250,7 +264,7 @@
       (is (= #{b c} (set (keys (:resources (db))))))
       (reset! changes [])
       (send! [:rf/set-db (update-in (db) workspace/workspace-path
-                                    #(-> (workspace/command-result % {:op :focus :node-id :conversation-panel}) :state))])
+                                    #(-> (workspace/command-result % {:op :focus :node-id (:id (panes/active-panel %))}) :state))])
       (send! [connection/sync-id])
       (is (= [{:key b}] @changes))
       (send! [:rf/set-db (assoc-in (db) workspace/workspace-path workspace/initial)])
@@ -291,6 +305,17 @@
       (is (empty? (keys-held)))
       (send! [mobile/set-layout-mode-id :desktop])
       (is (= #{(session/session-key "a") (session/session-key "b")} (keys-held))))))
+
+(deftest switching-accounts-without-stop-drops-the-previous-workspace
+  (rf/with-new-frame [frame (rf/make-frame {})]
+    (rf/dispatch-sync [:rf/set-db (assoc split-db :server-session {:user-id "u1"})])
+    (rf/dispatch-sync [connection/start-id {:user-id "u2"} nil ::turn-ended]
+                      (assoc (capture-starts (atom [])) :rf.cofx {connection/flow-url-cofx-id url}))
+    (let [db (rf/app-db-value frame)]
+      (is (= "u2" (get-in db [:server-session :user-id])))
+      (is (nil? (:active-thread-id db)))
+      (is (empty? (panes/visible-panels (get-in db workspace/workspace-path))))
+      (is (not-any? (:resources db) [(session/session-key "a") (session/session-key "b")])))))
 
 (deftest stop-releases-every-owner-and-clears-connection-state
   (rf/with-new-frame [frame (rf/make-frame {})]
@@ -335,7 +360,8 @@
   (rf/with-new-frame
     [frame (rf/make-frame
             {:initial-events
-             [[:rf/set-db {:ui {:route (route/route-state
+             [[:rf/set-db {:server-session {:user-id "u1"}
+                           :ui {:route (route/route-state
                                         (route/admin-threads-path other-user other-thread))
                                 :desktop (get-in split-db [:ui :desktop])
                                 :admin-thread-workspace (admin-workspace)}}]]})]

@@ -104,7 +104,7 @@
           (report-session-error! {:code :memory_assertion_failed :session-id session-id
                                   :turn turn :round round :tool-id id} error)
           (throw (ex-info "Memory evaluation failed an assertion. Try a narrower query."
-                          {:code :memory_assertion_failed} error)))))))
+                          {:code :memory_assertion_failed :session/isolated true} error)))))))
 
 (defn- report-round-failure!
   "One structured line per failed Round.

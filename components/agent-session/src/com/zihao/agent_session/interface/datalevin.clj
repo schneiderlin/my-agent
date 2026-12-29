@@ -248,29 +248,36 @@
                             :compaction/cut-turn (get-in record [:cut :turn-id])
                             :compaction/cut-round (get-in record [:cut :round-id]) :compaction/record record}])
           (assoc c :compaction-sequence (:sequence record)))
-      (:turn/completed :turn/interrupted :turn/cancelled)
+      (:turn/completed :turn/interrupted :turn/cancelled :turn/failed)
       (let [status (keyword (name kind))]
         (check! (and (:active? c) tid) :stale_turn)
-        (when-not (= status :cancelled)
+        (when-not (#{:cancelled :failed} status)
           (check! (and (= :completed (:round/status r))
                        (every? #(d/entid db [:result/call (:db/id %)]) (history/children db :call/round rid))) :incomplete_round))
         (d/transact! tx (cond-> [(present {:db/id tid :turn/status status :turn/ended-at now
                                           :turn/cancellation (get-in event [:turn-state :cancellation])})]
                           (and (= status :completed) (nil? (:answer event)))
                           (conj [:db/add tid :turn/execution-state (assoc (:turn/execution-state t) :answer nil)])
-                          (= :running (:round/status r)) (conj {:db/id rid :round/status :cancelled :round/ended-at now})))
+                          (= :running (:round/status r)) (conj {:db/id rid :round/status status :round/ended-at now})))
         (cond-> (assoc c :active? false :turn (inc turn) :round 0)
-          (= status :cancelled) (assoc-in [:state :status] :waiting)))
+          (#{:cancelled :failed} status) (assoc-in [:state :status] :waiting)))
       (:execution/held :execution/resumed)
       (let [held (= :execution/held kind)] (-> c (assoc :held? held) (assoc-in [:state :execution-held?] held)))
       :annotation/drafts-changed c
       :loop/waiting (assoc-in c [:state :status] :waiting)
+      :loop/recovered
+      (do (check! (and (= :failed (get-in c [:state :status])) (or (nil? tid) (= :failed (:turn/status t)))
+                       (not (:active? c)) (not (:recovery-required? c))) :session_recovery_required)
+          (-> c (assoc :turn (:next-turn event) :round 0) (dissoc :recovery-required?)
+              (update :state #(-> % (dissoc :error) (assoc :status :waiting)))))
       :loop/ended
       (do (when (:active? c)
             (d/transact! tx (cond-> [{:db/id tid :turn/status (:status event) :turn/ended-at now}]
                               (= :running (:round/status r)) (conj {:db/id rid :round/status (:status event) :round/ended-at now}))))
-          (when-let [batch (seq (inbox/pending db sid))] (inbox/consume-prefix! tx sid batch))
-          (assoc c :active? false :stopping? false :state (assoc (select-keys (:state c) [:annotation-drafts])
+          (when-not (= :failed (:status event))
+            (when-let [batch (seq (inbox/pending db sid))] (inbox/consume-prefix! tx sid batch)))
+          (assoc c :active? false :stopping? false :recovery-required? (:recovery-required? event)
+                 :state (assoc (select-keys (:state c) [:annotation-drafts])
                                                                 :status (:status event) :stopping? false)))
       (throw (ex-info "Unsupported durable event" {:kind kind})))))
 
@@ -299,7 +306,7 @@
                           (:waiting-for-answer? old-summary)))
           fields (cond-> {:status status :waiting-for-answer? (boolean waiting?) :stopping? (boolean (:stopping? c))}
                    (contains? c :held?) (assoc :execution-held? (:held? c))
-                   (#{:input/queued :turn/started :round/completed :tool/completed :turn/cancelled
+                   (#{:input/queued :turn/started :round/completed :tool/completed :turn/cancelled :turn/failed
                       :external/started :external/item :external/ended} kind) (assoc :activity-at now))
           delta (summary-delta old-summary fields)]
       (when execution-snapshot
@@ -308,7 +315,7 @@
                            {:execution/id n :execution/turn (:db/id t) :execution/round-number (or round 0)
                             :execution/started-at now :execution/snapshot execution-snapshot}])))
       (d/transact! tx [(into {:db/id eid :thread/control c} (for [[k v] delta] [(summary-fields k) v]))])
-      [actor (when-not (= :conversation (:thread/kind thread)) delta) (when (#{:turn/completed :turn/interrupted :turn/cancelled} kind)
+      [actor (when-not (= :conversation (:thread/kind thread)) delta) (when (#{:turn/completed :turn/interrupted :turn/cancelled :turn/failed} kind)
                                 (present {:session-id sid :turn-id turn :status (:turn/status t) :summary (:answer event)}))])))
 
 (defn- erase-history! [conn uid sid first-removed options]

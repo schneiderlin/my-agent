@@ -1,5 +1,8 @@
 (ns com.zihao.agent-session.loop-test
   (:require [com.zihao.agent-session.loop.runtime :as agent]
+            [com.zihao.agent-session.loop :as loop]
+            [com.zihao.agent-session.context-revision :as revision]
+            [com.zihao.agent-session-state.interface.chat :as chat]
             [com.zihao.agent-session-state.interface :as state]
             [com.zihao.agent-model.interface :as model]
             [clojure.pprint :as pprint]
@@ -255,7 +258,107 @@
              (get-in (await-state session #(= :failed (:status %))) [1 :error :message])))
       (finally ((:cancel! session))))))
 
-(deftest graceful-stop-finishes-the-turn-and-infrastructure-failure-stops-the-loop
+(defspec closing-a-partial-batch-preserves-receipts-and-pairs-every-call 250
+  (prop/for-all [facts (gen/vector (gen/elements [:ok :error :sent :unsent]) 0 16)
+                 status (gen/elements [:failed :cancelled])]
+    (let [ids (mapv #(str "call-" %) (range (count facts)))
+          calls (mapv #(hash-map :id % :name "inspect") ids)
+          result {:content (mapv #(hash-map "id" %) ids) :tool-calls calls}
+          receipts (into {} (keep (fn [[id fact]]
+                                    (case fact :ok [id (state/tool-result-succeeded id)]
+                                               :error [id (state/tool-result-failed id)] nil)))
+                         (map vector ids facts))
+          skipped (set (keep-indexed #(when (= :unsent %2) (ids %1)) facts))
+          cursor {:turn 3 :round 2 :journal [] :batch {:result result :outputs receipts}}
+          node {:status :running :rounds {2 {:status :completed :result result
+                                            :tools (state/round-tools result receipts {} :running)}}}
+          {:keys [turn-state journal]} (revision/finalize-turn cursor node status skipped)
+          delta {:turns {3 turn-state}}
+          live (state/combine-session {:turns {3 node}} delta)
+          rows (rest (chat/turn-items "s" 3 (get-in live [:turns 3])))
+          reasons (get-in turn-state [:cancellation :unresolved-tools])]
+      (and (= live (state/combine-session live delta))
+           (= ids (mapv :id (rest journal)) (mapv :tool-use-id rows))
+           (= (mapv #(if (#{:ok :error} %) :completed status) facts) (mapv :status rows))
+           (= (get-in live [:turns 3 :rounds 2 :tools]) (state/round-tools result receipts reasons status))
+           (every? true? (map (fn [id fact entry]
+                                (case fact
+                                  :ok (= id (:text entry))
+                                  :error (and (.contains (:text entry) id) (not= id (:text entry)))
+                                  :sent (and (seq (:text entry)) (= (if (= status :failed) :unknown :dispatched) (reasons id)))
+                                  :unsent (and (seq (:text entry)) (= (if (= status :failed) :skipped :not-dispatched) (reasons id)))))
+                              ids facts (rest journal)))))))
+
+(defspec isolated-faults-never-hide-unsafe-causes 250
+  (prop/for-all [kind (gen/elements [:codec :sql :vm :commit :conflict :unknown])
+                 wrappers (gen/vector gen/boolean 0 5)]
+    (let [cause (case kind
+                  :codec (NoSuchMethodError. "Toolkit.getDefaultToolkit")
+                  :sql (java.sql.SQLException. "storage")
+                  :vm (OutOfMemoryError. "VM")
+                  :commit (ex-info "commit" {:session/commit-failed true})
+                  :conflict (ex-info "conflict" {:code :tool_result_conflict})
+                  :unknown (Error. "unsafe"))
+          isolated (ex-info "adapter" {:session/isolated true} cause)
+          wrapped (reduce #(ex-info "delivery" {:session/infrastructure %2} %1) isolated wrappers)]
+      (and (= :session (loop/failure-scope cause))
+           (= (if (= kind :codec) (if (some true? wrappers) :turn :local) :session)
+              (loop/failure-scope wrapped))))))
+
+(defspec retrying-image-preparation-never-replays-tools 60
+  (prop/for-all [failures (gen/choose 1 4) cancel? gen/boolean]
+    (let [attempts (atom 0) tools (atom [])
+          session (agent/start!
+                    {:round-task (fn [_ _]
+                                   (m/sp
+                                     (let [n (swap! attempts inc)]
+                                       (cond
+                                         (= n 1) tool-round
+                                         (<= n (inc failures))
+                                         (throw (ex-info "Image unavailable" {:session/isolated true}
+                                                         (NoSuchMethodError. "Toolkit.getDefaultToolkit")))
+                                         :else final-round))))
+                     :tool-task (fn [_ call] (m/sp (swap! tools conj (:id call)) "ok"))})]
+      (try
+        (await-task ((:submit! session) "Inspect"))
+        (and (every? (fn [n]
+                       (and (= :ok (first (await-state session #(= :paused (:status %)))))
+                            (= :ok (first (await-task (if (and cancel? (= n failures))
+                                                       ((:cancel-turn! session) 0)
+                                                       ((:retry-round! session) 0 1)))))))
+                     (range 1 (inc failures)))
+             (= :ok (first (await-task ((:submit! session) "Next"))))
+             (= :ok (first (await-state session #(= :completed (get-in % [:turns 1 :status])))))
+             (= (mapv :id (:tool-calls tool-round)) @tools))
+        (finally ((:shutdown! session)))))))
+
+(defspec resumed-tools-run-at-most-once-and-failure-allows-another-turn 100
+  (prop/for-all [prefix (gen/choose 0 5) before (gen/choose 0 5) after (gen/choose 0 5)
+                 abort? gen/boolean]
+    (let [boundary (+ prefix before)
+          ids (mapv str (range (+ boundary 1 after)))
+          calls (mapv #(hash-map :id % :name "inspect") ids)
+          result (assoc tool-round :tool-calls calls :content (mapv #(hash-map "id" %) ids))
+          outputs (into {} (map (fn [id] [id (state/tool-result-succeeded id)])) (take prefix ids))
+          runs (atom []) histories (atom [])
+          session (agent/start!
+                    {:persistence {:initial-state {:status :running :turns {0 {:status :running :rounds
+                                                                              {0 {:status :completed :result result}}}}}
+                                   :resume {:turn 0 :round 0 :active? true :batch {:result result :outputs outputs}}}
+                     :tool-task (fn [_ {:keys [id]}]
+                                  (m/sp (swap! runs conj id)
+                                        (if (= id (ids boundary))
+                                          (throw (ex-info "failure" {:session/infrastructure abort?})) id)))
+                     :round-task (fn [journal _] (m/sp (swap! histories conj journal) final-round))})]
+      (try
+        (and (= :ok (first (await-task ((:submit! session) "next") 500)))
+             (= (subvec ids prefix (if abort? (inc boundary) (count ids))) @runs)
+             (= (if abort? 1 2) (count @histories))
+             (= "next" (:text (peek (peek @histories))))
+             (= ids (mapv :id (filter #(= :tool (:role %)) (peek @histories)))))
+        (finally ((:shutdown! session)))))))
+
+(deftest graceful-stop-finishes-the-turn-and-execution-failure-preserves-the-queue
   (doseq [mode [:stop :failure]]
     (testing mode
       (let [{:keys [session rounds tools]} (controlled-session)
@@ -286,14 +389,17 @@
               (is (= :ok (first (await-task (:result session))))))
             (do
               (finish-tool! tools 1 (ex-info "Tool failed" {:session/infrastructure true}))
-              (let [[outcome error] (await-task (:result session))]
-                (is (= :error outcome))
-                (is (= "Tool failed" (ex-message error))))
-              (is (= 1 (count @rounds)))))
+              (let [journal (:journal (nth @rounds 1))]
+                (is (= ["a" "b"] (mapv :id (filter #(= :tool (:role %)) journal))))
+                (is (= "Next" (:text (peek journal)))))
+              (finish-round! rounds 1 final-round)
+              (is (= :ok (first (await-task ((:submit! session) "Still here")))))
+              (finish-round! rounds 2 final-round)
+              (is (= 2 (count @tools)))))
           (let [source ((:signal session) (fn []) (fn []))]
             (try
               (let [snapshot @source]
-                (is (= (if (= :stop mode) :stopped :failed) (:status snapshot)))
+                (is (= (if (= :stop mode) :stopped :waiting) (:status snapshot)))
                 (is (= (if (= :stop mode) :completed :failed)
                        (get-in snapshot [:turns 0 :status]))))
               (finally (source))))

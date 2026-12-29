@@ -28,7 +28,7 @@
 (defn- fail! [status code]
   (throw (ex-info (name code) {:status status :code code})))
 
-(defn- decode
+(defn decode
   "The bytes of one upload, or a refusal for anything the Server will not store."
   [{:keys [name media_type data_base64]}]
   (when-not (and (string? name) (seq name)

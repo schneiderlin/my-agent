@@ -14,14 +14,25 @@
             [missionary.core :as m])
   (:import [missionary Cancelled]))
 
-(defn infrastructure?
-  "Whether a failure ends the runtime instead of being answered to a caller.
-   Everything else is a business error: it becomes a :round/failed event or a
-   reply, and the session stays usable."
+(defn failure-scope
+  "A local failure stays at its caller (tool or round). An uncertain delivery
+   ends this turn. Never continue across a failed commit or unsafe runtime."
   [error]
-  (or (:session/infrastructure (ex-data error))
-      (instance? Error error)
-      (instance? java.sql.SQLException error)))
+  (loop [e error scope :local isolated? false]
+    (if-not e scope
+      (let [data (ex-data e)]
+        (cond
+          ;; Only an adapter can vouch for its immediate cause. Still inspect
+          ;; the rest of the chain for storage failures and VM errors.
+          (and isolated? (or (instance? LinkageError e) (instance? AssertionError e)))
+          (recur (ex-cause e) scope false)
+          (or (instance? Error e) (instance? Cancelled e) (instance? java.sql.SQLException e)
+              (:session/commit-failed data) (= :tool_result_conflict (:code data))) :session
+          :else (recur (ex-cause e) (if (:session/infrastructure data) :turn scope)
+                       (:session/isolated data)))))))
+
+(defn infrastructure? [error]
+  (not= :local (failure-scope error)))
 
 (defn prepare-context-task
   "Ask the summarizer for a cumulative summary when the plan says one is due, and
@@ -226,7 +237,7 @@
           {:journal journal}
           (let [task (turn-task ctx next-journal (assoc active :turn turn))
                 result (m/? (if run-turn-task (run-turn-task turn task) task))]
-            (when-not (= :cancelled (:status result))
+            (when-not (#{:cancelled :failed} (:status result))
               (emit! {:kind (if (= :interrupted (:status result))
                              :turn/interrupted :turn/completed)
                       :turn turn :answer (:answer result) :journal (:journal result)}))
@@ -289,9 +300,10 @@
                           (assoc :learning-roadmap (:session/learning-roadmap output)))
         :turn/completed (assoc-in {} turn-path {:status :completed :answer answer})
         :turn/interrupted (assoc-in {} turn-path {:status :interrupted})
-        :turn/cancelled (assoc-in {:status :waiting} turn-path (:turn-state value))
-        :loop/ended (cond-> (assoc (select-keys value [:status])
-                              :pending-inputs [] :stopping? false)
+        (:turn/cancelled :turn/failed) (assoc-in {:status :waiting} turn-path (:turn-state value))
+        :loop/recovered {:status :waiting :error nil}
+        :loop/ended (cond-> (assoc (select-keys value [:status]) :stopping? false)
+                      (not= :failed (:status value)) (assoc :pending-inputs [])
                       (:error value) (assoc :error (state/public-error (:error value))))))))
 
 (defn- compaction-cancelled?
@@ -337,7 +349,7 @@
     :tool/completed (-> control
                         (dissoc :tool :tool-id)
                         (assoc-in [:batch :outputs (:id event)] (:output event)))
-    :turn/cancelled (dissoc control :tool :tool-id)
+    (:turn/cancelled :turn/failed) (dissoc control :tool :tool-id)
     control))
 
 (defn- wake-after!
@@ -351,7 +363,7 @@
     :execution/resumed (let [waiting @resume-cell]
                          (reset! resume-cell (m/dfv))
                          (waiting true))
-    (:turn/completed :turn/interrupted) (retire-turn! (:turn event))
+    (:turn/completed :turn/interrupted :turn/failed) (retire-turn! (:turn event))
     nil))
 
 (defn- publish-event!
@@ -365,7 +377,8 @@
   [{:keys [gate commit! view control withdrawn? shutting-down? ended? store wake!]} event]
   (locking gate
     (let [turn (:turn event)
-          turn-cancelled? (= :cancelled (get-in @view [:turns turn :status]))
+          turn-cancelled? (and (not= :loop/recovered (:kind event))
+                               (#{:cancelled :failed} (get-in @view [:turns turn :status])))
           turn-cancelling? (withdrawn? turn)]
       (when (compaction-cancelled? (:kind event) @shutting-down? @ended?
                                    turn-cancelling? turn-cancelled?)
@@ -376,7 +389,7 @@
             (try (commit! event delta)
                  (catch Throwable error
                    (throw (ex-info "Session commit failed"
-                                   {:session/infrastructure true} error)))))
+                                   {:session/infrastructure true :session/commit-failed true} error)))))
           (swap! view state/combine-session delta)
           (swap! control control-after event)
           (wake! event)

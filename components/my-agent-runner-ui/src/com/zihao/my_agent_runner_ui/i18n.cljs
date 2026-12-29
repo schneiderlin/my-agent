@@ -141,6 +141,8 @@
    :auto-updates ["自动检查并下载更新" "Check for and download updates automatically"]
    :desktop-install-note ["下载后由你决定何时安装并重启。" "You choose when to install and restart."]
    :update-busy ["任务仍在运行。请等任务结束后再安装。" "Work is still running. Wait for it to finish, then try installing again."]
+   :update-helper-timeout ["等待更新程序超时。当前版本仍可使用，请稍后重试。" "The updater timed out. You can keep working and retry later."]
+   :update-helper-failed ["更新程序未能就绪，当前版本仍可使用。请重试或使用安装包更新。" "The updater could not start. You can keep working, retry, or use the installer."]
    :update-unverified ["无法确认此版本仍可安装。请重新检查更新。" "Could not verify that this update is still available. Check again."]
    :current-version ["当前版本 {1}。" "Current version {1}."]
    :check-for-updates ["检查更新" "Check for updates"]

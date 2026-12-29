@@ -34,6 +34,7 @@
             [my-agent-runner.update-download :as update-download]
             [my-agent-runner.update-install :as update-install]
             [my-agent-runner.version :as version]
+            [my-agent-runner.windows :as windows]
             [my-agent-runner.workspace-changes :as workspace-changes]))
 
 (def webview-native-handle-browser-controller 2)
@@ -512,7 +513,9 @@
               (transition! model/startup-retrying)
               (reset! startup-diagnostic* nil)
               (locking identity-gate
-                (when-not @shutting-down?* (start-selected-server!)))
+                (when-not @shutting-down?*
+                  (start-selected-server!)
+                  (when platform/windows? (windows/update-started!))))
               (reset! startup-worker* nil)
               (when (and @pending-backup* @alive?*)
                 (webview-dispatch @view* backup-callback ffi/null))
@@ -683,7 +686,10 @@
 (defn- handoff-update! [payload]
   (locking identity-gate
     (let [server @local-server* rt @runtime*
-          launch! #(update-install/start-desktop-helper! payload (locks/runner-lock-path))]
+          launch! #(try (update-install/start-desktop-helper! payload (locks/runner-lock-path))
+                        (catch Exception e
+                          (throw (ex-info "Desktop update handoff failed"
+                                          {:code (or (:code (ex-data e)) :handoff-failed)} e))))]
       (when (or @shutting-down?* @startup-worker* @server-switch-worker* @component-busy? @definition-job
                 (and (:local? @opts*) (not (and server rt)))
                 (and server (not (false? (:busy (local/request! server "prepare-update"))))))
@@ -712,8 +718,8 @@
                     (catch Throwable error
                       (let [code (or (:code (ex-data error)) :unreachable)]
                         (transition! model/update-result
-                                     (if (= :busy code)
-                                       (assoc offer :status :downloaded :code :busy)
+                                     (if (#{:busy :handoff-timeout :handoff-failed} code)
+                                       (assoc offer :status :downloaded :code code)
                                        {:status :error :code code}))))
                     (finally (reset! update-worker* nil)))))
         (deliver gate true)))))

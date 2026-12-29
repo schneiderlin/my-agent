@@ -25,6 +25,8 @@
 
 (def cancellation-explanations
   {:dispatched "Turn cancelled; no execution result obtained. The tool may still be running."
+   :unknown "Turn failed; execution outcome unknown. Verify side effects before retrying."
+   :skipped "Turn failed before this tool was dispatched."
    :not-dispatched "Turn cancelled; this tool was not executed."})
 
 ;; ---------------------------------------------------------------------------
@@ -54,7 +56,7 @@
     (keep (fn [{:keys [id] :as call}]
             (cond
               (contains? outputs id) [id {:status :completed :call call :output (get outputs id)}]
-              (contains? unresolved id) [id {:status :cancelled :call call}]
+              (contains? unresolved id) [id {:status (if (= :failed turn-status) :failed :cancelled) :call call}]
               (contains? #{:failed :cancelled} turn-status) [id {:status turn-status :call call}])))
     (:tool-calls result)))
 

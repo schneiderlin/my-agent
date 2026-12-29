@@ -1,6 +1,7 @@
 """Exercise the desktop control pipe, Web handoff and a simulated Runner on loopback."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+import base64
 import json
 import os
 from pathlib import Path
@@ -17,7 +18,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from websocket import create_connection
-from turn_fixture import ANSWER, TOOL, model_server
+from turn_fixture import ANSWER, TOOL, model_server, png
 
 if not __debug__:
     raise SystemExit('Desktop smoke requires Python assertions')
@@ -43,9 +44,9 @@ def turn(identity, cookie, port):
     post('/api/preferences', {'auto_thread_title': False}, 'PATCH')
     pid = post('/api/providers', {'name': 'Fixture', 'protocol': 'openai-chat-completions',
                'base_url': f'http://127.0.0.1:{port}/v1', 'api_key': 'fixture'})['id']
-    mid = post('/api/models', {'name': 'Probe', 'provider_id': pid, 'remote_model': 'probe-model',
+    mid = post('/api/models', {'name': 'Probe', 'provider_id': pid, 'remote_model': 'deepseek-v4.1-flash',
                'reasoning_replay': True,
-               'context_window': 128000, 'max_output_tokens': 4000, 'supports_images': False})['id']
+               'context_window': 512000, 'max_output_tokens': 4000, 'supports_images': True})['id']
     ws = origin.replace('http:', 'ws:')
     with closing(create_connection(ws + '/api/runner/ws', suppress_origin=True, timeout=30,
                  header=['Authorization: Bearer ' + identity['token']])) as runner, ThreadPoolExecutor(1) as pool:
@@ -72,17 +73,28 @@ def turn(identity, cookie, port):
                     break
                 runner.send(json.dumps({'kind': 'reply', 'request_id': rpc['request_id'], 'response': {'state': 'ok'}}))
             print('Runner:', rpc.get('op'), flush=True)
-            assert rpc['op'] == op, rpc.get('op')
-            if op == 'execute':
-                assert rpc['request']['call']['name'] == 'read_file'
+            assert rpc['op'] in (op if isinstance(op, tuple) else (op,)), rpc.get('op')
+            op = rpc['op']
             reply = {'context': {'state': 'ok', 'skills': []}, 'execute': {'state': 'completed',
                      'result': {'kind': 'succeeded', 'output': TOOL}}, 'ack': {'state': 'delivered'}}[op]
+            if op == 'execute':
+                call = rpc['request']['call']
+                if call['name'] == 'view_media':
+                    name = call['args']['path']
+                    raw = {'small.png': png(13, 7), 'tall.png': png(12, 9000),
+                           'wide.png': png(9216, 9), 'bad.png': png(12, 9000)[:33]}[name]
+                    reply['result'] = {'kind': 'succeeded', 'output': name, 'image': {
+                        'name': name, 'media_type': 'image/png', 'data_base64': base64.b64encode(raw).decode()}}
+                else:
+                    assert call['name'] == 'read_file'
             runner.send(json.dumps({'kind': 'reply', 'request_id': rpc['request_id'], 'response': reply}))
+            return op
 
         pending = pool.submit(submit, 'Read probe.txt and report the result.')
         deadline = time.monotonic() + (240 if sys.argv[3:] else 150)
-        for op in ('context', 'execute', 'ack'):
-            respond(op)
+        respond('context')
+        # Delivery ACKs are asynchronous and may arrive after the next execute.
+        assert sorted(respond(('execute', 'ack')) for _ in range(8)) == ['ack'] * 4 + ['execute'] * 4
         sid = pending.result()
         with closing(sqlite3.connect(data / 'server.sqlite')) as db:
             for _ in range(300):
@@ -91,7 +103,7 @@ def turn(identity, cookie, port):
                     break
                 time.sleep(.05)
             else:
-                raise AssertionError('no final answer')
+                raise AssertionError('no final answer', (data / 'Logs' / 'desktop-server.log').read_text(encoding='utf8')[:600])
             usage = re.search(r':usage\s+\{([^}]*)\}', rows[-1][0])
             assert usage and re.search(r':input-tokens\s+137\b', usage[1]) and re.search(
                 r':output-tokens\s+23\b', usage[1]), 'missing or incorrect persisted token counts'
@@ -99,6 +111,32 @@ def turn(identity, cookie, port):
             assert TOOL in results['call_probe']
             assert '记忆-371' in results['call_memory']
 
+        pending = pool.submit(submit, 'broken-371')
+        deadline = time.monotonic() + 60
+        for op in ('context', 'execute', 'ack'):
+            respond(op)
+        broken = pending.result()
+        path = f'/api/sessions/{broken}'
+        with closing(sqlite3.connect(data / 'server.sqlite')) as db:
+            for _ in range(800):
+                row = db.execute('select turn_id, turn_edn from turns where session_id=?', (broken,)).fetchone()
+                if row and ':status :paused' in row[1]:
+                    break
+                time.sleep(.05)
+            else:
+                raise AssertionError('codec failure did not pause the round')
+            assert 'image_processing_failed' in (data / 'Logs' / 'desktop-server.log').read_text(encoding='utf8')
+            post(path + '/cancel', {'turn_id': row[0]})
+            post(path + '/messages', {'text': 'continue-371'})
+            for _ in range(400):
+                if any('Continued 371.' in t and ':status :completed' in t for t, in db.execute(
+                        'select turn_edn from turns where session_id=?', (broken,))):
+                    break
+                time.sleep(.05)
+            else:
+                raise AssertionError('could not continue after failed image')
+            assert db.execute('select count(*) from tool_results where session_id=?', (broken,)).fetchone() == (1,)
+        print('Codec failure paused, cancelled, continued without replay', flush=True)
         pending = pool.submit(submit, 'reject-probe-371')
         deadline = time.monotonic() + 60
         respond('context')
@@ -152,7 +190,14 @@ def run(first, archive=None):
             cookie = response.headers['Set-Cookie'].split(';')[0]
             assert response.status == 200 and cookie.startswith('desktop-session=')
         print('pipe to session:', round(time.monotonic() - start, 3), flush=True)
-        assert not send(b'status')['busy'] and send(b'handoff')['handoff_ticket']
+        # The HTTP response can arrive before the server's finally releases the request.
+        deadline = time.monotonic() + 5
+        while send(b'status')['busy']:
+            print('Waiting for session request to finish', flush=True)
+            if time.monotonic() >= deadline:
+                raise AssertionError('Desktop stayed busy after session handoff')
+            time.sleep(.05)
+        assert send(b'handoff')['handoff_ticket']
         assert not send(b'prepare-update')['busy']
         try:
             with urlopen(origin + '/health', timeout=10):
@@ -171,7 +216,7 @@ def run(first, archive=None):
             fixture, calls = model_server()
             try:
                 turn(identity, cookie, fixture.server_port)
-                assert calls == ['tool_calls', 'stop']
+                assert calls == ['tool_calls', 'stop', 'tool_calls', 'stop']
                 print('BAML + Runner + memory schema/write/query passed', flush=True)
             finally:
                 fixture.shutdown()
@@ -215,7 +260,8 @@ try:
     snapshot.rename(data / 'import-pending')
     assert runner == run(False)
     with closing(sqlite3.connect(data / 'server.sqlite')) as db:
-        assert db.execute('select count(*) from sessions').fetchone() == (1,)
+        assert db.execute('select count(*) from sessions').fetchone() == (2,)
+        assert db.execute("select count(*) from turns where turn_edn like '%Continued 371.%'").fetchone() == (1,)
     with closing(sqlite3.connect(data / 'models.sqlite')) as db:
         assert db.execute('select count(*) from user_models').fetchone() == (1,)
     print('Desktop import and interrupted import recovery passed')

@@ -46,9 +46,10 @@
     (asset-id block)
     (let [media (when read-image (read-image (asset-id block)))
           parts (if (map? media) [media] media)]
-      (if (seq parts)
-        (mapv media-part parts)
-        (throw (ex-info "Image asset unavailable or unsupported" {:code :image_unavailable}))))
+      (cond
+        (:text media) [(Union2$Arm0. (Text. (:text media)))]
+        (seq parts) (mapv media-part parts)
+        :else (throw (ex-info "Image asset unavailable or unsupported" {:code :image_unavailable}))))
     :else (throw (ex-info "Unsupported journal content" {:code :unsupported_content}))))
 
 (defn- message-content [{:keys [text content images]}]
@@ -72,6 +73,18 @@
   [journal]
   (into [] (comp (remove #(= :assistant (:role %))) (mapcat message-content) (keep asset-id))
         journal))
+
+(defn- request-reader [reader journal]
+  ;; Never silently drop the image being inspected. After cancellation a later
+  ;; question can still proceed, without rewriting the original tool receipt.
+  (let [[tools users] (split-with #(not= :user (:role %)) (rseq (vec journal)))
+        required (set (journal-asset-ids (concat tools (take 1 users))))]
+    (fn [id]
+      (try (reader id)
+           (catch clojure.lang.ExceptionInfo e
+             (if (and (= :image_processing_failed (:code (ex-data e))) (not (required id)))
+               {:text (str "[Historical image unavailable: asset:" id "]")}
+               (throw e)))))))
 
 (defn- with-image-references [message]
   (let [parts (when (not= :assistant (:role message)) (message-content message))]
@@ -416,7 +429,7 @@
                (when (:over? report)
                  (throw (ex-info "This request's images exceed the model's image budget"
                                  {:code :image_budget_exceeded :image/budget report})))
-               (let [read-image (when images ((:reader images) report))
+               (let [read-image (when (and images (seq assets)) (request-reader ((:reader images) report) journal))
                      read-image (if (and record-request! read-image) (memoize read-image) read-image)
                      request-id (str (random-uuid))
                      ^RelayModel model (model-for)

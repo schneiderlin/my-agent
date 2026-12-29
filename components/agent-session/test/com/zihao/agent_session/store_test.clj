@@ -386,8 +386,24 @@
                (get-in saved [:state :turns 1 :rounds 0 :tools "a"])))
         (is (= status (get-in saved [:state :turns 1 :rounds 0 :tools "b" :status])))
         (is (not (contains? (get-in saved [:state :turns 1 :rounds 0 :tools "b"]) :output)))
-        (is (empty? (:pending saved)))
-        (is (= ["Actual A"] (mapv :text (filter #(= :tool (:role %)) (:journal saved)))))
+        (is (= (if (= :failed status) ["Queued"] []) (mapv :text (:pending saved))))
+        (let [entries (filter #(= :tool (:role %)) (:journal saved))]
+          (is (= "Actual A" (:text (first entries))))
+          (is (= (if (= :failed status) ["a" "b"] ["a"]) (mapv :id entries)))
+          (when (= :failed status)
+            (is (str/includes? (:text (last entries)) "unknown"))
+            (let [{:keys [models tools options]} (probe)
+                  runtime (binding [*session-id* id] (start-session options))]
+              (try
+                (let [next-call (take-call! models)]
+                  (is (= "Queued" (:text (peek (:journal next-call)))))
+                  (is (= (:journal saved) (pop (:journal next-call))))
+                  ((:finish! next-call) final-result))
+                (is (= :ok (first (await-task ((:submit! runtime) "Continue")))))
+                (is (= "Continue" (:text (peek (:journal (take-call! models))))))
+                (is (.isEmpty tools))
+                (is (= :completed (get-in (storage/load-display *db* id) [:turns 2 :status])))
+                (finally ((:shutdown! runtime)))))))
         (is (= ["a"] (mapv :tool_results/tool_id
                            (jdbc/execute! *db* ["SELECT tool_id FROM tool_results WHERE session_id = ?" id]))))))))
 
@@ -722,11 +738,11 @@
               :cancelled ((:cancel! session))
               :failed (do (await-task ((:submit! session) "Question"))
                           ((:finish! (take-call! models))
-                           (ex-info "Provider failed" {:session/infrastructure true}))))
+                           (java.sql.SQLException. "Storage failed"))))
             (await-task (:result session))
             (is (= outcome (get-in (storage/load-session *db* *session-id*) [:state :status])))
             (when (= :failed outcome)
-              (is (= {:message "Provider failed"}
+              (is (= {:message "Storage failed"}
                      (get-in (storage/load-session (storage/open! *path*) *session-id*)
                              [:state :turns 0 :rounds 0 :error]))))
             (let [restarted (start-session options)]

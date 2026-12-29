@@ -4,7 +4,8 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [my-agent-runner.bounded-text :as bounded]
-            [my-agent-runner.files :as files]))
+            [my-agent-runner.files :as files]
+            [my-agent-runner.platform :as platform]))
 
 (def ^:private begin-marker "*** Begin Patch")
 (def ^:private end-marker "*** End Patch")
@@ -282,9 +283,15 @@
    Preflight every edit before writing. IO failures during writes do not roll back."
   [workdir patch]
   (let [operations (mapv #(prepare workdir %) (parse! patch))
-        paths (mapcat (fn [{:keys [source target]}] (distinct [source target])) operations)]
-    (doseq [[path n] (frequencies paths) :when (> n 1)]
-      (throw (ex-info (str "Multiple operations target " path) {})))
+        ;; Keep both spellings of a move: deleting an alias would delete the new file.
+        paths (mapcat (fn [{:keys [source target]}] (distinct [source target])) operations)
+        path-key (fn [path]
+                   (cond
+                     (fs/exists? path) (str (fs/real-path path))
+                     platform/windows? (str/lower-case path)
+                     :else path))]
+    (doseq [[_ aliases] (group-by path-key paths) :when (next aliases)]
+      (throw (ex-info (str "Multiple operations target " (second aliases)) {})))
     (doseq [{:keys [source target text]} operations]
       (when (some? text)
         (fs/create-dirs (fs/parent target))

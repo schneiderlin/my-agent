@@ -480,7 +480,7 @@
       value records a durable hold, and reenabling alone never releases it.
     - `:tool-dispatched?` — optional `[context call]` predicate telling a subscribed
       local tool from one already handed to a Runner.
-    - `:report-loop-failure!` — optional `[context error]` observer for terminal
+    - `:report-loop-failure!` — optional `[context error]` observer for Turn and runtime
       failures, with the original Throwable and current turn, round and tool ids.
     - `:report-round-failure!` — optional `[{:turn :round :error}]` observer called
       before a failed Round is committed. `:error` still carries the trusted
@@ -591,7 +591,8 @@
       `:execution/held`, `:execution/resumed`, `:context/compacted`, `:input/queued`,
       `:loop/waiting`, `:turn/started`, `:round/started`, `:round/completed`,
       `:round/failed`, `:round/retried`, `:tool/completed`, `:turn/completed`,
-      `:turn/interrupted`, `:turn/cancelled` and `:loop/ended`; the transient kinds
+      `:turn/interrupted`, `:turn/cancelled`, `:turn/failed`, `:loop/recovered`
+      and `:loop/ended`; the transient kinds
       `:round/event`, `:tool/started` and `:context/prepared` do no IO at all, and
       any other kind throws.
     - `:turn`, `:round` — the turn and round id the transition applies to.
@@ -602,7 +603,8 @@
       summary usage when it carries `:usage`.
     - `:answer` — final answer text of `:turn/completed`.
     - `:id`, `:output` — tool call id and its committed output for `:tool/completed`.
-    - `:turn-state` — the closed turn node of `:turn/cancelled`.
+    - `:turn-state` — the closed turn node of `:turn/cancelled` or `:turn/failed`.
+    - `:next-turn` — first unused cursor after `:loop/recovered`.
     - `:record` — compaction record of `:context/compacted`.
     - `:status`, `:error` — terminal loop status and optional error for `:loop/ended`.
     - `:accepted-input?` — optional; marks input the loop actually admitted, which is

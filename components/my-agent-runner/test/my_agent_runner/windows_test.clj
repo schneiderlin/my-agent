@@ -17,7 +17,8 @@
             [my-agent-runner.runtime :as runtime]
             [my-agent-runner.shell :as shell]
             [my-agent-runner.tool-env :as tool-env]
-            [my-agent-runner.tools.execution :as tool-execution]))
+            [my-agent-runner.tools.execution :as tool-execution]
+            [my-agent-runner.windows :as windows]))
 
 (defn- with-root [f]
   (let [root (fs/create-temp-dir {:prefix "runner 空格-"})]
@@ -47,6 +48,25 @@
       (if-let [result (f)] result
         (if (> (System/nanoTime) deadline) (throw (ex-info "Windows test timed out" {}))
           (do (Thread/sleep 10) (recur)))))))
+
+(deftest update-launch-requires-a-live-helper-and-commits-only-after-ready
+  (with-root
+    (fn [root]
+      (let [ps (str (fs/path (System/getenv "SystemRoot") "System32/WindowsPowerShell/v1.0/powershell.exe"))
+            script (str (fs/path root "helper.ps1"))
+            receipt (str (fs/path root "committed"))
+            ;; The detached helper can still hold its cwd after sending the receipt.
+            launch #(windows/start-update-helper! ps script root receipt (str (fs/parent root)))]
+        (spit script "exit 1")
+        (is (= :handoff-failed (try (launch) nil (catch Exception e (:code (ex-data e))))))
+        (spit script (str "param($RunnerPid,$InstallDirectory,$Payload,$Handoff)\n"
+                          "$name = \"Local\\MyAgent-$Handoff\"\n"
+                          "$commit = [Threading.EventWaitHandle]::new($false,'ManualReset',\"$name-commit\")\n"
+                          "[Threading.EventWaitHandle]::OpenExisting(\"$name-ready\").Set()\n"
+                          "if ($commit.WaitOne(5000)) { [IO.File]::WriteAllText($Payload+'.tmp','ok'); "
+                          "[IO.File]::Move($Payload+'.tmp',$Payload) }"))
+        (launch)
+        (is (= "ok" (until #(when (fs/exists? receipt) (not-empty (slurp receipt))))))))))
 
 (defn- with-mise-fixture [root f]
   (let [home (str (fs/create-dirs (fs/path root "home")))

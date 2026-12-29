@@ -27,6 +27,10 @@
 (ffi/defcfn read-file "ReadFile" [:pointer :pointer :uint32 :pointer :pointer] :int {:blocking true :capture-native-error true})
 (ffi/defcfn write-file "WriteFile" [:pointer :pointer :uint32 :pointer :pointer] :int {:blocking true :capture-native-error true})
 (ffi/defcfn wait-handle "WaitForSingleObject" [:pointer :uint32] :uint32 {:blocking true :capture-native-error true})
+(ffi/defcfn wait-any "WaitForMultipleObjects" [:uint32 :pointer :int :uint32] :uint32 {:blocking true :capture-native-error true})
+(ffi/defcfn create-event "CreateEventW" [:pointer :int :int :pointer] :pointer {:capture-native-error true})
+(ffi/defcfn open-event "OpenEventW" [:uint32 :int :pointer] :pointer {:capture-native-error true})
+(ffi/defcfn set-event "SetEvent" [:pointer] :int {:capture-native-error true})
 (ffi/defcfn exit-code "GetExitCodeProcess" [:pointer :pointer] :int {:capture-native-error true})
 (ffi/defcfn init-attributes "InitializeProcThreadAttributeList" [:pointer :uint32 :uint32 :pointer] :int {:capture-native-error true})
 (ffi/defcfn update-attributes "UpdateProcThreadAttribute" [:pointer :uint32 :uptr :pointer :size_t :pointer :pointer] :int {:capture-native-error true})
@@ -57,19 +61,44 @@
         (throw (ex-info "Cannot inspect workspace entry" {:win32 error})))
       (bit-test attrs 10))))
 
+(defn- signal-update! [id suffix]
+  (with-open [a (ffi/confined-arena)]
+    (let [event (checked (open-event 2 0 (wide a (str "Local\\MyAgent-" id suffix))) "Open update event")]
+      (try (checked (set-event event) "Signal update event")
+           (finally (close-handle event))))))
+
+(defn update-started! []
+  (when-let [id (System/getenv "MY_AGENT_UPDATE_START")]
+    ;; The helper may have timed out. Never turn a late startup into a failure.
+    (when (re-matches #"[a-f0-9]{32}" id)
+      (try (signal-update! id "-started") (catch Exception _ nil)))))
+
 (defn start-update-helper! [powershell script directory payload workdir]
   (with-open [a (ffi/confined-arena)]
-    (let [si (ffi/alloc a 112) pi (ffi/alloc a 24)
-          ;; All arguments are normalized file paths or the numeric PID. No shell
-          ;; interprets them, and none of the file paths end in a backslash.
+    (let [id (str (random-uuid)) si (ffi/alloc a 112) pi (ffi/alloc a 24)
+          handles (ffi/alloc a 16)
           command (str "\"" powershell "\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "
-                       (str/join " " (map #(str "\"" % "\"") [script (current-process-id) directory payload])))]
-      (ffi/write si :uint32 112)
-      ;; CREATE_NO_WINDOW, no inherited handles, and no Runner-owned job.
-      (checked (create-process (wide a powershell) (wide a command) 0 0 0 0x08000000
-                               0 (wide a workdir) si pi) "Start update helper")
-      (close-handle (ffi/read pi :pointer 8))
-      (close-handle (ffi/read pi :pointer)))))
+                       (str/join " " (map #(str "\"" % "\"") [script (current-process-id) directory payload]))
+                       " -Handoff " id)
+          ready (checked (create-event 0 1 0 (wide a (str "Local\\MyAgent-" id "-ready"))) "Create update event")]
+      (try
+        (ffi/write si :uint32 112)
+        ;; CREATE_NO_WINDOW, no inherited handles, and no Runner-owned job.
+        (checked (create-process (wide a powershell) (wide a command) 0 0 0 0x08000000
+                                 0 (wide a workdir) si pi) "Start update helper")
+        (close-handle (ffi/read pi :pointer 8))
+        (let [helper (ffi/read pi :pointer)]
+          (try
+            (ffi/write handles :pointer helper)
+            (ffi/write handles :pointer ready 8)
+            ;; Prefer helper exit over simultaneous readiness. Without commit a
+            ;; late helper cannot install when the user eventually closes us.
+            (case (first (wait-any 2 handles 0 30000))
+              1 (signal-update! id "-commit")
+              258 (throw (ex-info "Update helper timed out" {:code :handoff-timeout}))
+              (throw (ex-info "Update helper did not prepare" {:code :handoff-failed})))
+            (finally (close-handle helper))))
+        (finally (close-handle ready))))))
 
 (defn acquire-lock! [path blocking?]
   (with-open [a (ffi/confined-arena)]

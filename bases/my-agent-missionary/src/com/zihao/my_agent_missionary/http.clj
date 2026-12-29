@@ -28,7 +28,7 @@
                       :invalid_credential :invalid_effort :user_required :invalid_tag
                       :invalid_steer :steer_unsupported) 422
                      (:retry_conflict :fork_conflict :session_deleted :execution_held
-                      :session_stopping :session_busy :session_exists :session_binding_conflict
+                      :session_stopping :session_recovery_required :session_busy :session_exists :session_binding_conflict
                       :fork_incomplete_round :fork_incomplete_tools :provider_credential_missing
                       :runner_offline :runner_directory_not_allowed :tool_result_conflict
                       :tag_exists :tag_limit_reached :steer_unavailable) 409

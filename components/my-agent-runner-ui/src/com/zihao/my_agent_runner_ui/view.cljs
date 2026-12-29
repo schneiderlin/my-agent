@@ -118,8 +118,11 @@
                        (str "v" version " · " (megabytes received) " / " (megabytes size) " MB")
                        (str (or percent 0)))]
       :downloaded [:span.runner-update-status {:role "status"}
-                   (if (#{:busy "busy"} code) (t :update-busy)
-                       (t :update-downloaded (str "v" version)))]
+                   (case code
+                     (:busy "busy") (t :update-busy)
+                     (:handoff-timeout "handoff-timeout") (t :update-helper-timeout)
+                     (:handoff-failed "handoff-failed") (t :update-helper-failed)
+                     (t :update-downloaded (str "v" version)))]
       :installing [:span.runner-update-status {:role "status"} (t :update-installing)]
       :up-to-date [:span.runner-update-status {:role "status"} (t :update-up-to-date)]
       :error [:span.runner-update-status {:role "alert"}

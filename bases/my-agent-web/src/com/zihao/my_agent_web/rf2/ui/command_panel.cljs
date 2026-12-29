@@ -5,7 +5,6 @@
             [com.zihao.my-agent-web.rf2.ui.design-system :as design-system]
             [com.zihao.my-agent-web.rf2.ui.global-search :as global]
             [com.zihao.my-agent-web.rf2.i18n :as i18n]
-            [com.zihao.my-agent-web.rf2.route-event :as route]
             [com.zihao.my-agent-web.rf2.sub :as sub]
             [com.zihao.my-agent-web.rf2.ui.command-panel.search :as search]
             [com.zihao.my-agent-web.rf2.ui.desktop.workspace :as workspace]
@@ -217,8 +216,7 @@
                                  (let [{:keys [action thread-id]} (some #(when (= value (:value %)) %) items)]
                                    (cond
                                      action (dispatch [::epub/adjust-font action])
-                                     thread-id (do (dispatch [chat/thread-select-id thread-id])
-                                                   (when settings? (dispatch [route/navigate-id "/"])))))))}]])))
+                                     thread-id (dispatch [chat/thread-select-id thread-id])))))}]])))
 
 (rf/reg-view ^{:rf/id ::preview} preview [{:keys [record? router-memory? locale preview-theme search? quick?] :or {locale :en}}]
   (r/with-let [value* (r/atom default-shortcut)]

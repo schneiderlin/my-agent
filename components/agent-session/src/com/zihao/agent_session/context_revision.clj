@@ -18,6 +18,29 @@
           (map #(tool-entry % (get outputs (:id %))))
           (subvec appended (inc (count journal))))))
 
+(defn finalize-turn
+  "Close a partial batch without manufacturing receipts. Only positive evidence
+   that a call never left the host allows us to say it was skipped."
+  [{:keys [journal batch turn round]} node status undispatched]
+  (let [{:keys [result outputs]} batch
+        round (or round 0)
+        unresolved (into {} (for [{:keys [id]} (:tool-calls result)
+                                  :when (not (contains? outputs id))]
+                              [id (if (= status :failed)
+                                    (if (contains? undispatched id) :skipped :unknown)
+                                    (if (contains? undispatched id) :not-dispatched :dispatched))]))
+        ;; Keep the existing storage slot so old cancellation records still replay.
+        record {:round-id round :unresolved-tools unresolved}
+        r (get-in node [:rounds round])]
+    {:kind (if (= :failed status) :turn/failed :turn/cancelled) :turn turn
+     :journal (if result
+                (append-round journal turn round result outputs unresolved (::compaction/context-epoch batch))
+                journal)
+     :turn-state {:status status :cancellation record
+                  :rounds (if r {round {:status (if (= :running (:status r)) status (:status r))
+                                        :tools (select-keys (state/round-tools result outputs unresolved status)
+                                                            (keys unresolved))}} {})}}))
+
 (defn- append-entry [groups entry]
   (if (and (= :tool (:role entry)) (seq groups))
     (update groups (dec (count groups)) conj entry)

@@ -166,8 +166,7 @@
   (let [{:keys [settings-available? admin-available? knowledge-graph-available?
                 new-thread-modal add-workdir-modal] :as render-model} @(subscribe [sub/render-model-id])
         native-state @(subscribe [native-sub/state-id])
-        page @(subscribe [route-event/page-id])
-        directory? (and @(subscribe [::spaces?]) (#{:pages/chat :pages/spaces :pages/items :pages/knowledge-graph} page))
+        directory? @(subscribe [::spaces?])
         bot-names (when directory? @(subscribe [spaces/bot-names]))
         t (i18n/translator @(subscribe (i18n/locale-query)))]
     [ds/thread-list

@@ -39,7 +39,7 @@ try {
     New-Item -ItemType Directory -Force "$build/project", $nativeDir | Out-Null
     Copy-Item "$project/baml-java.toml" "$build/project/baml.toml"
     Copy-Item -Recurse "$repo/components/baml-relay/baml_src" "$build/project/baml_src"
-    & "$repo/bin/baml.cmd" generate --project-dir "$build/project" --agent-skill-check off
+    & "$bamlRoot/baml_language/target/release/baml-cli.exe" generate --project-dir "$build/project" --agent-skill-check off
     if ($LASTEXITCODE -ne 0) { throw 'BAML Java SDK generation failed' }
 
     Push-Location $project

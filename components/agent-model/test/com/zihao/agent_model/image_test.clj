@@ -1,5 +1,8 @@
 (ns com.zihao.agent-model.image-test
   (:require [clojure.test :refer [deftest is testing]]
+            [clojure.test.check.clojure-test :refer [defspec]]
+            [clojure.test.check.generators :as gen]
+            [clojure.test.check.properties :as prop]
             [com.zihao.agent-model.image :as image])
   (:import [java.awt.image BufferedImage]
            [java.io ByteArrayInputStream ByteArrayOutputStream]
@@ -26,6 +29,29 @@
   (ImageIO/read (ByteArrayInputStream. bytes)))
 
 (defn- base64 ^String [^bytes bytes] (.encodeToString (Base64/getEncoder) bytes))
+
+(defspec image-plans-cover-the-source-within-provider-limits 400
+  (prop/for-all [side (gen/elements [4096 8192])
+                 w (gen/choose 1 10000) h (gen/choose 1 80000)]
+    (let [{:keys [action rows max-side]} (image/plan (assoc limits :max-side side) w h)]
+      (case action
+        :pass (<= (max w h) side)
+        :scale (and (> (max w h) side) (= side max-side))
+        :tile (and (<= w side) (> h side) (<= 2 (count rows) 8)
+                   (zero? (:y (first rows))) (= h (+ (:y (peek rows)) (:height (peek rows))))
+                   (every? #(<= 1 (:height %) side) rows)
+                   (every? (fn [[a b]] (< (:y a) (:y b) (+ (:y a) (:height a))))
+                           (partition 2 1 rows)))))))
+
+(deftest jpeg-header-and-scaling
+  (let [out (ByteArrayOutputStream.)
+        _ (ImageIO/write (BufferedImage. 129 33 BufferedImage/TYPE_INT_RGB) "jpeg" out)
+        bytes (.toByteArray out)
+        [part] (image/parts (assoc limits :max-side 64) {:media_type "image/jpeg" :bytes bytes})
+        scaled (decode (.decode (Base64/getDecoder) ^String (:data_base64 part)))]
+    (is (= [129 33] (image/dimensions bytes)))
+    (is (= "image/jpeg" (:media_type part)))
+    (is (= [64 16] [(.getWidth scaled) (.getHeight scaled)]))))
 
 (deftest only-declared-models-get-model-specific-images
   (is (= limits (image/limits-for {:remote-model "deepseek-v4.1-flash"})))

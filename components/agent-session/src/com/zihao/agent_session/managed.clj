@@ -40,5 +40,5 @@
   (pool/bind! pool id (if loaded-only? :loaded :any)
     (fn [runtime generation]
       (let [target (if loaded-only? generation :any)]
-        (into {} (for [k (keys (dissoc runtime :shutdown!))]
+        (into {} (for [k (keys (dissoc runtime :shutdown! :restartable?))]
                    [k (capability pool id target generation k)]))))))

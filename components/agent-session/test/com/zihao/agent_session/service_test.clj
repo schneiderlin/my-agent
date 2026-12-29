@@ -92,6 +92,8 @@
             [context commit-error] (deref reported 1000 ::timeout)]
         (is (= :error outcome))
         (is (= "Session commit failed" (ex-message failure)))
+        (is (= :session_recovery_required
+               (:code (ex-data (second (await-task ((:submit! runtime) "Do not replay")))))))
         (is (= {:code :session_commit_failed
                 :session-id "commit-failure"
                 :event-kind :round/completed
@@ -104,6 +106,27 @@
                (select-keys (get-in (store/load-session db "commit-failure")
                                     [:state :turns 0 :rounds 0])
                             [:status :error]))))
+      (finally ((:shutdown! service))))))
+
+(deftest failed-admission-replaces-the-runtime-without-replaying-accepted-input
+  (let [offline? (atom true) journals (LinkedBlockingQueue.)
+        service (sessions/service *path*
+                  (fn [_ _]
+                    {:execution-allowed? #(if @offline? (throw (ex-info "Unavailable" {})) true)
+                     :round-task (fn [journal _]
+                                   (m/sp (.add journals journal)
+                                         {:text "Done" :content [] :stop-reason "Complete" :tool-calls []}))}))]
+    (try
+      ((:create! service) "s" {:user-id "u" :agent-id "a"})
+      (let [handle ((:session-for! service) "s")]
+        (is (= [:ok :accepted] (await-task ((:submit! handle) "Queued"))))
+        (is (= :error (first (await-task (:result handle)))))
+        (is (.isEmpty journals))
+        (reset! offline? false)
+        (is (= [:ok :accepted] (await-task ((:submit! handle) "Next"))))
+        (is (= ["Queued"] (mapv :text (take! journals))))
+        (is (= ["Queued" "Next"] (mapv :text (filter #(= :user (:role %)) (take! journals)))))
+        (is (.isEmpty journals)))
       (finally ((:shutdown! service))))))
 
 (deftest startup-recovers-work-without-loading-idle-or-terminal-sessions
@@ -510,7 +533,7 @@
         (is (.isEmpty models))
         (finally ((:shutdown! restarted)))))))
 
-(deftest runner-unknown-outcome-continues-but-delivery-protocol-failure-stops
+(deftest runner-unknown-outcome-continues-but-delivery-protocol-failure-stops-only-this-turn
   (doseq [mode [:interrupted :protocol]]
     (let [path (str *path* (name mode)) db (store/open! path)
           models (LinkedBlockingQueue.) requests (atom [])
@@ -526,7 +549,7 @@
                     (fn [_ _]
                       {:round-task (fn [journal _]
                                      (m/sp
-                                       (if (= :tool (:role (peek journal)))
+                                       (if (or (= :tool (:role (peek journal))) (= "Continue" (:text (peek journal))))
                                          (do (.add models journal) (m/? (m/dfv)))
                                          {:stop-reason "ToolUse" :content [{"id" "a"}]
                                           :tool-calls [{:id "a" :name "inspect"}]})))})
@@ -542,8 +565,14 @@
               (is (= :running (get-in (store/summaries db "u") ["s" :status])))
               (is (= 1 (count @requests))))
             (do
-              (is (= :error (first (await-task (:result runtime)))))
-              (is (= :failed (get-in (store/summaries db "u") ["s" :status])))
+              (is (= :ok (first (await-task ((:submit! runtime) "Continue")))))
+              (let [journal (take! models)]
+                (is (= [:user :assistant :tool :user] (mapv :role journal)))
+                (is (= "a" (:id (nth journal 2))))
+                (is (= "Continue" (:text (peek journal))))
+                (is (= journal (:journal (store/load-context db "s")))))
+              (is (= 1 (count @requests)))
+              (is (= :failed (get-in (store/load-display db "s") [:turns 0 :status])))
               (is (nil? (get-in (store/load-session db "s") [:state :turns 0 :rounds 0 :tools "a" :output]))))))
         (finally ((:shutdown! service)))))))
 

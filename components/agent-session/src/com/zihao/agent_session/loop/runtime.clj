@@ -215,21 +215,8 @@
                         (recur (m/? (handler ctx state command)))
                         (throw (ex-info "Unknown inbox command" {:op op})))))))))))
 
-(defn- cancellation-record [{:keys [batch]} dispatched? turn round]
-  {:round-id round
-   :unresolved-tools
-   (into {}
-     (keep (fn [call]
-             (when-not (contains? (:outputs batch) (:id call))
-               [(:id call) (if (dispatched? {:turn turn :round round} call)
-                            :dispatched :not-dispatched)])))
-     (get-in batch [:result :tool-calls]))})
-
-(defn- cancellation-journal [{:keys [journal batch]} record turn]
-  (if-let [result (:result batch)]
-    (revision/append-round journal turn (:round-id record) result (:outputs batch)
-                           (:unresolved-tools record) (::compaction/context-epoch batch))
-    journal))
+(defn- fatal? [error]
+  (= :session (loop/failure-scope error)))
 
 (defn- resolve-snapshot [resolve!]
   (try
@@ -385,6 +372,27 @@
                                         :messages messages :inbox-batch inbox-batch :journal journal})
                                ((:ack waiting) [:ok journal])
                                true))))
+        finish! (fn [turn node status]
+                  (let [{:keys [round batch] :as cursor} @control
+                        evidence (:tool-dispatched? @active)
+                        skipped (into #{} (for [{:keys [id] :as call} (get-in batch [:result :tool-calls])
+                                                :when (not (contains? (:outputs batch) id))
+                                                :let [sent? (dispatched? turn round id)]
+                                                :when (not (if evidence
+                                                             (evidence {:turn turn :round round :subscribed? sent?} call)
+                                                             sent?))] id))
+                        event (revision/finalize-turn cursor node status skipped)]
+                    (emit! event)
+                    {:status status :journal (:journal event)}))
+        report! (fn [error]
+                  (when report-loop-failure!
+                    (try (report-loop-failure! (select-keys @control [:turn :round :tool :tool-id]) error)
+                         (catch Throwable logging-error (.addSuppressed ^Throwable error logging-error)))))
+        fail-turn! (fn [turn error]
+                     (locking gate
+                       (when (or @shutting-down? (withdrawn? turn) (fatal? error)) (throw error))
+                       (report! error)
+                       (finish! turn (turn-node turn) :failed)))
         cancel-turn! (fn [turn]
                        (let [[leave outcome status]
                              (locking gate
@@ -398,28 +406,8 @@
                                      ;; Independent delivery ownership is untouched.
                                      (withdraw! turn)
                                      (try
-                                       (let [round (or (:round @control) 0)
-                                             record (cancellation-record @control
-                                                       (fn [context call]
-                                                         (let [subscribed? (dispatched? (:turn context)
-                                                                                        (:round context)
-                                                                                        (:id call))]
-                                                           (if-let [tool-dispatched? (:tool-dispatched? @active)]
-                                                             (tool-dispatched? (assoc context :subscribed? subscribed?) call)
-                                                             subscribed?)))
-                                                       turn round)
-                                             journal (cancellation-journal @control record turn)
-                                             closed {:status :cancelled :cancellation record :rounds
-                                                     (update-vals (:rounds node)
-                                                       (fn [r]
-                                                         {:status (if (= :running (:status r)) :cancelled (:status r))
-                                                          :tools (into {}
-                                                                   (keep (fn [[id t]]
-                                                                           (when (= :running (:status t))
-                                                                             [id {:status :cancelled}])))
-                                                                   (:tools r))}))}]
-                                         (emit! {:kind :turn/cancelled :turn turn :journal journal :turn-state closed})
-                                         [leave (constantly {:journal journal :status :cancelled}) :cancelled])
+                                       (let [result (finish! turn node :cancelled)]
+                                         [leave (constantly result) :cancelled])
                                        (catch Throwable error
                                          [leave #(throw error) error]))))))]
                          ;; Winning the race cancels its child synchronously. Do not
@@ -472,10 +460,16 @@
                                      (dispatched! turn (:round context) (:id call))
                                      (((:tool-task @active) (vary-meta context assoc :runner/admit! (partial admit! turn)) call)
                                       success failure)))))))))
-        execution (case (:status initial-state)
+        restartable? (atom false)
+        failed-turn? (= :failed (get-in initial-state [:turns (:turn resume) :status]))
+        recover? (and (= :failed (:status initial-state)) (not (:active? resume))
+                      (not (:recovery-required? resume))
+                      (or failed-turn? (false? (:recovery-required? resume))))
+        blocked? (and (= :failed (:status initial-state)) (not recover?))
+        execution (case (if recover? :waiting (:status initial-state))
                     :stopped (m/sp {:journal (:journal resume)})
                     :cancelled (m/sp (throw (Cancelled. "Agent was cancelled")))
-                    :failed (m/sp (throw (ex-info (get-in initial-state [:error :message]) {})))
+                    :failed (m/sp (throw (ex-info "Thread requires recovery" {:code :session_recovery_required})))
                     (loop/agent-loop-task
                       {:emit! (fn [event]
                                 (if (and (:regenerate? resume) (nil? (:execution-snapshot resume))
@@ -522,9 +516,15 @@
                                                       ;; delays acknowledging observation cancellation.
                                                       (notify failure (Cancelled. "Turn wait cancelled"))))))]
                                           (m/sp
-                                            (let [cancelled (leave-cell turn)]
-                                              ((m/? (m/race cancelled (m/attempt guarded))))))))}
-                      resume))
+                                            (let [cancelled (leave-cell turn)
+                                                  outcome (m/? (m/race cancelled (m/attempt guarded)))]
+                                              (try (outcome)
+                                                   (catch Exception e (fail-turn! turn e)))))))}
+                      (if recover?
+                        (let [next-turn (cond-> (:turn resume) failed-turn? inc)]
+                          (emit! {:kind :loop/recovered :turn (:turn resume) :next-turn next-turn})
+                          (assoc resume :turn next-turn :round 0))
+                        resume)))
         ;; Execution and input reception share the session's lifetime. A failure
         ;; cancels both branches; graceful execution closes the receiver itself.
         process (m/join (fn [_ result] result)
@@ -550,16 +550,13 @@
                   (let [status-delta {:status (if (instance? Cancelled error) :cancelled :failed)
                                       :error {:message (or (not-empty (ex-message error))
                                                            (.getName (class error)))}}]
-                    (when (and report-loop-failure! (= :failed (:status status-delta))
-                               (not= :failed (:status initial-state)))
-                      (try
-                        (report-loop-failure! (select-keys @control [:turn :round :tool :tool-id]) error)
-                        (catch Throwable logging-error
-                          (.addSuppressed ^Throwable error logging-error))))
+                    (when (and (= :failed (:status status-delta)) (not blocked?))
+                      (report! error))
                     (try
-                      (if @shutting-down?
+                      (if (or @shutting-down? blocked?)
                         (do (swap! view state/combine-session status-delta) (publish! status-delta))
-                        (emit! (assoc status-delta :kind :loop/ended)))
+                        (do (emit! (assoc status-delta :kind :loop/ended :recovery-required? (boolean (fatal? error))))
+                            (when-not (fatal? error) (reset! restartable? true))))
                       (completed [:error error])
                       (catch Throwable storage-error (completed [:error storage-error]))
                       (finally (publish!))))))
@@ -569,10 +566,12 @@
                       ;; rejected input wins immediately instead of awaiting exit.
                       (let [result (m/? (m/race (m/attempt (request-task input command))
                                          (m/sp
-                                           (m/? completed)
-                                           #(throw (ex-info "Agent loop has ended" {})))))]
+                                           (let [[outcome _] (m/? completed)]
+                                             #(throw (ex-info "Agent loop has ended"
+                                                              {:code (if (= :error outcome)
+                                                                       :session_recovery_required :session_stopping)}))))))]
                         (result))))]
-    {:signal signal
+    {:signal signal :restartable? restartable?
      :submit! (fn [text] (send-task {:op :submit :message {:text text}}))
      :submit-message! (fn [message] (send-task {:op :submit :message message}))
      :submit-user-input! (fn [message] (send-task {:op :submit :message message :consume-annotations? true}))

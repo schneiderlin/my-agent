@@ -177,31 +177,34 @@
 (defn- desired-sessions
   [db]
   (let [page-id (:page-id (route/route db))
+        desktop (desktop-workspace db)
+        settings? (route/settings-page? page-id)
         key-for (if (windowed-chat? db) chat-surface/chat-key chat-surface/session-key)
         directory (if (chat-surface/capability? db :spaces)
                     #{{:owner ::spaces :key spaces/directory-key}} #{})]
     (cond
-      (or (#{:pages/chat :pages/spaces :pages/items} page-id)
-          (and (= route/knowledge-graph-page-id page-id) (desktop-workspace db)))
-      (let [tickets (when (chat-surface/capability? db :items)
-                      (let [pages (if-let [state (desktop-workspace db)]
-                                    (workspace-model/visible-items state)
-                                    (when-let [page (items/route-page db)] #{page}))]
-                        (items/leases db (cond-> pages (not (chat-surface/capability? db :triggers)) (disj :triggers)))))
-            queries (if-let [state (desktop-workspace db)]
-                      (workspace-model/visible-queries state)
-                      (when-let [query (space-source/route-query db)] [query]))
+      (= route/admin-threads-page-id page-id)
+      (if-let [session (inspected-session db)] #{session} #{})
+
+      (or (#{:pages/admin :pages/admin-thread-index} page-id)
+          (and (not desktop) (or settings? (= route/knowledge-graph-page-id page-id)))) #{}
+
+      ;; The rail owns the directory and item count even when settings covers the workspace.
+      :else
+      (let [pages (cond settings? #{}
+                        desktop (workspace-model/visible-items desktop)
+                        :else (when-let [page (items/route-page db)] #{page}))
+            tickets (when (chat-surface/capability? db :items)
+                      (items/leases db (cond-> pages (not (chat-surface/capability? db :triggers)) (disj :triggers))))
+            queries (when-not settings?
+                      (if desktop (workspace-model/visible-queries desktop)
+                          (when-let [query (space-source/route-query db)] [query])))
             details (when (seq directory)
                       (keep (fn [query]
                               (when-let [key (:key (space-source/selection db query))]
                                 {:owner [::space-detail key] :key key})) queries))]
         (into (into directory (concat tickets details)) (map (fn [id] {:owner [chat-owner id] :key (key-for id)}))
-              (chat-thread-ids db)))
-
-      (= route/admin-threads-page-id page-id)
-      (if-let [session (inspected-session db)] #{session} #{})
-
-      :else #{})))
+              (when-not settings? (chat-thread-ids db)))))))
 
 (defn- release-session [{:keys [owner]}]
   [:dispatch [flow/release-owner-id owner]])
@@ -264,6 +267,7 @@
                    [:dispatch [thread-attention-event/sync-id]]
                    [:dispatch [sync-id]]]
             (and (or (items/route-page db) (space-source/route-query db)
+                     (and state (route/settings-page? (:page-id (route/route db))))
                      (= route/knowledge-graph-page-id (:page-id (route/route db))))
                  (not (:private-query options)))
             (conj [:dispatch [:com.zihao.my-agent-web.rf2.route-event/navigate "/" selected]])

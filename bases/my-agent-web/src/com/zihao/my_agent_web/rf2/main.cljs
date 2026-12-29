@@ -4,6 +4,7 @@
    [com.zihao.my-agent-web.rf2.i18n :as i18n]
    [com.zihao.my-agent-web.rf2.notification-event :as notification-event]
    [com.zihao.my-agent-web.rf2.playbook :as playbook]
+   [com.zihao.my-agent-web.rf2.route :as route]
    [com.zihao.my-agent-web.rf2.route-event :as route-event]
    [com.zihao.my-agent-web.rf2.runtime.shell :as shell]
    [com.zihao.my-agent-web.rf2.runtime.web-update :as web-update]
@@ -54,25 +55,20 @@
               [desktop-workspace/workspace {:workspace-layout layout :t t :search-only? true}]
               [command-panel/panel {:workspace-layout layout}]])))
        (case page-id
-       (:pages/providers :pages/agent-config :pages/settings)
-       [:<> [view/panel
-        {:workspace-override
-         [settings-view/panel]
-         :on-thread-select
-         (fn [_thread-id]
-           (dispatch [route-event/navigate-id "/"]))}]
-        (when-not mobile? [command-panel/panel {:settings? true}])]
        :pages/admin [admin-view/panel]
        :pages/admin-thread-index [admin-thread-index-view/panel]
        :pages/admin-threads [admin-threads-view/panel]
-       [:<> (cond
-              (and mobile? (= :pages/knowledge-graph page-id)) [knowledge-graph-runtime/panel {:mobile? true}]
-              (and mobile? (= :pages/items page-id)) [items/panel {:page @(subscribe [::items/page]) :mobile? true}]
-              (and mobile? (= :pages/spaces page-id) (not @(subscribe [::spaces/private?])))
-              [spaces/panel {:mobile? true :query @(subscribe [::spaces/query])}]
-              :else [view/panel nil])
-        (when-not mobile?
-          (ds/with-workspace-layout (fn [layout] [command-panel/panel {:workspace-layout layout}])))]))]))
+       (let [settings? (route/settings-page? page-id)]
+         [:<> (cond
+                (and mobile? settings?) [settings-view/panel]
+                (and mobile? (= :pages/knowledge-graph page-id)) [knowledge-graph-runtime/panel {:mobile? true}]
+                (and mobile? (= :pages/items page-id)) [items/panel {:page @(subscribe [::items/page]) :mobile? true}]
+                (and mobile? (= :pages/spaces page-id) (not @(subscribe [::spaces/private?])))
+                [spaces/panel {:mobile? true :query @(subscribe [::spaces/query])}]
+                :else [view/panel (when settings? {:workspace-override [settings-view/panel]})])
+          (when-not mobile?
+            (ds/with-workspace-layout
+              (fn [layout] [command-panel/panel {:workspace-layout layout :settings? settings?}])))])))]))
 
 (defn- initial-events
   []

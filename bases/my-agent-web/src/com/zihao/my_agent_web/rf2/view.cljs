@@ -39,7 +39,7 @@
                                         [knowledge/extract-control {:thread-id thread-id :locale locale}])})))))
 
 (rf/reg-view render-desktop
-  [{:keys [workspace-override workspace-layout rail-width on-thread-select locale knowledge-extraction?
+  [{:keys [workspace-override workspace-layout rail-width locale knowledge-extraction?
            active-thread-id active-thread workdirs details-open?] :as shell}]
   (let [native-state @(subscribe [native-sub/state-id])
         workspace? (nil? workspace-override)
@@ -48,7 +48,7 @@
                           (desktop-workspace/preview-actions dispatch t (:workspace-epub-preview? native-state) workspace-layout))
         anchor @(subscribe [thread-reference/pending-anchor-id])
         command! #(dispatch [desktop-workspace/command-id %])
-        open-thread! (when workspace? #(dispatch [connection/select-id %1 %2]))
+        open-thread! #(dispatch [connection/select-id %1 %2])
         show-detail? (if workspace? @(subscribe [::desktop-workspace/details-open?]) details-open?)
         open-detail! (fn [width]
                        (if workspace?
@@ -58,8 +58,7 @@
     [ds/desktop-shell
      (merge shell (chat-shell/integrations shell dispatch anchor preview-actions)
             {:thread-list [thread-list-view/panel
-                           {:on-thread-select on-thread-select
-                            :on-thread-open open-thread!
+                           {:on-thread-open open-thread!
                             :on-open-graph (when workspace?
                                              #(command! {:op :open-graph
                                                          :workspace-width (desktop-workspace/workspace-width)
@@ -101,9 +100,9 @@
 
 (rf/reg-view ^{:rf/id ::shell} render
   "My Agent Web RF2 chat shell."
-  [{:keys [layout-mode workspace-override] :as shell}]
+  [{:keys [layout-mode] :as shell}]
   (if (= :mobile layout-mode)
-    (or workspace-override [mobile-view/panel])
+    [mobile-view/panel]
     (ds/with-workspace-layout #(vector render-desktop (assoc shell :workspace-layout %)))))
 
 (def view (rf/view id))

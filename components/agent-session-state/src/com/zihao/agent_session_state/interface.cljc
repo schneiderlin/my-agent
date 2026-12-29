@@ -232,9 +232,8 @@
 ;; Session state: round shape, delta folding and load-time reconstruction.
 
 (def cancellation-explanations
-  "The two texts a cancelled tool call contributes to the journal, keyed by the
-  cancellation record's reason: `:dispatched` (no result obtained, the tool may
-  still be running) and `:not-dispatched` (the tool never ran)."
+  "Journal explanations for unresolved tools. Cancellation distinguishes
+  `:dispatched` from `:not-dispatched`, failure `:unknown` from `:skipped`."
   state/cancellation-explanations)
 
 (defn round-shell
@@ -265,8 +264,8 @@
   - `result` — committed model result whose `:tool-calls` seed the nodes.
   - `outputs` — map of tool-call id to committed output; a present id yields a
     `:completed` node carrying `:call` and `:output`.
-  - `unresolved` — map of tool-call id to cancellation reason; a call with no
-    output listed there yields a `:cancelled` node without `:output`.
+  - `unresolved` — map of tool-call id to reason; a call listed there with no
+    output yields a `:failed` or `:cancelled` node without `:output`.
   - `turn-status` — the turn's terminal status; a call with no output or
     cancellation inherits `:failed`/`:cancelled` from it.
 

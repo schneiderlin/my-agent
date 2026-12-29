@@ -73,6 +73,34 @@ and disables Desktop updates. Supplying just one fails the build. The standalone
 Runner's `-UpdateZip`, paired Server and `updates` cache cannot authorize a
 Desktop update. No signing key is needed to build Setup.
 
+### Publishing to my-agent.chat
+
+On the prepared interactive Windows build host, from the repository root, run
+`powershell -NoProfile -File projects\my-agent-runner-windows\release.ps1 X.Y.Z`
+**only for an approved production release**. This edits the Runner version in
+the current checkout, builds the host and Native Image, tests updates and the
+previous Desktop ZIP → new Setup upgrade, signs the channel and publishes to
+`https://my-agent.chat/runner-releases/desktop/`. It checks each public download
+before promoting the manifest and checks the result with the packaged updater.
+The parent Runner manifest is separate. A channel-enabled Setup includes the
+offline WebView2 installer but downloads Code Intelligence on demand.
+
+Keep `%USERPROFILE%\.my-agent-release` private and backed up securely. It holds
+`private.xml`, `public.xml`, the published `manifest.json` and versioned outputs.
+Never serve this directory. Retain the previous ZIP and any referenced worker.
+Start from a verified signed history. If a publish stops, compare local and
+public manifest hashes and staged files before retrying. Never reuse a live
+version for different bytes. The builder needs the pinned dependencies above,
+GraalVM 25 (`GRAALVM_HOME` or `.runtime\graalvm`), OpenSSH, curl, tar and innounp.
+
+`release.ps1 renew` signs the same releases for another 14 days. The Windows
+task `MyAgentDesktop-RenewManifest` runs this command on Mondays at 11:00 local
+time as the logged-in user. Keep this checkout at the registered path and the
+host online. Inspect Task Scheduler and `%USERPROFILE%\.my-agent-release\renew.log`
+after failures. Moving the checkout requires updating the task action.
+
+### Manual signing
+
 ```powershell
 $project = 'projects\my-agent-runner-windows'
 $channel = @{DesktopSource='https://updates.example.org/desktop/manifest.json';
@@ -117,8 +145,15 @@ new launches; re-enable to grant access again. Uninstall before replacing a
 local package. Restart Desktop to refresh cached tool lists. These actions
 apply only to packages installed from the local picker in this profile.
 
-The helper rechecks the installed channel after exit and immediately before
-promotion. A private trial profile copies stopped `local/server` data, never
+Windows Desktop keeps the host alive until the helper has locked the update,
+checked the installed channel and pinned the host process handle. Per-attempt
+Ready and Commit events prevent a late helper from installing after the host's
+30-second preparation timeout. A failed handoff resumes the current session.
+After Commit the helper waits up to 180 seconds on that handle, never kills
+the host and never starts another copy on an exit timeout.
+
+The helper rechecks the installed channel after exit and the signed offer
+immediately before promotion. A private trial profile copies stopped `local/server` data, never
 remote settings. The candidate probes the database, Web assets and local Runner
 without a WebView. Keep enough space for the download, expanded candidate and
 trial data. Until `pending.json` becomes `accepted-<id>.json`, normal startup is
@@ -126,6 +161,13 @@ blocked. A failed probe or switch restores the old program. After commit the
 new program owns writes; never copy the trial database back. Keep migrations
 compatible with this policy; a destructive migration requires a separate backup
 and recovery plan before release.
+
+On relaunch, Desktop signals startup only after the WebView is ready and the
+selected workspace has started (including the local Runner connection in local
+mode). An early exit or a 120-second startup timeout is recorded in
+`<data-dir>\desktop-updates\<version>\install.log`, without reverting an
+accepted version. Updates run the **installed** helper: builds through 0.2.15
+still use the old PID check for their first upgrade. Use Setup if that fails.
 
 After interruption, quit both processes and run the **copied helper for the
 pending target version**. Recovery works offline even between directory moves:
@@ -138,7 +180,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File $helper -Recover -InstallDir
 ```
 
 Reopen Desktop after recovery. The previous program directory is retained until
-the next successful update or uninstall. Run `python -B projects\my-agent-runner-windows\test-desktop-update.py`
+the next successful update or uninstall. Run `clojure -M:windows-test updates --full`
 for the disposable loopback signing and recovery test (no real installation).
 
 ## Build (PowerShell, repository root)
@@ -227,12 +269,35 @@ requires before it accepts Toasts from an unpackaged desktop app. The shortcut
 can be disabled for that install; Setup removes an existing shortcut when the
 option is disabled, and defaults it on again during the next upgrade.
 
-`projects\my-agent-runner-windows\test-offline-installer.ps1` builds an isolated-test variant
-with a different AppId and temporary install/data/shortcut paths. It tests
-install, upgrade, the shortcut's notification identity, shortcut defaults and
-explicit opt-out, running-target refusal, rollback, native preview, app-local
-tools, and uninstall without replacing or uninstalling the real customer
-installation.
+## Windows release checks
+
+From the repository root, use the Clojure CLI with the build JDK. No JVM is
+added to the distributed Desktop. Run one installer test at a time on an
+interactive Windows desktop. Build the current host and Native server first;
+these checks use the existing outputs, not the source tree. Prepare the pinned
+offline dependencies before `build`, `install` or `rc`.
+
+| `clojure -M:windows-test` argument | Scope |
+| --- | --- |
+| `quick` (default) | Exercise real file replacement failures in a disposable directory, then run or reuse `updates`. No Setup. |
+| `updates` | Real PowerShell updater with a temporary signing key, loopback channel and simulated host. Tests withdrawal, interrupted recovery, delta fallback and worker integrity. |
+| `smoke` | Stage Desktop, open the actual window, check the packaged server, WebView2, fresh transport connection and database, then quit via the tray. No Setup. |
+| `build` | Compile isolated Setup only. Do not distribute it or launch it manually: the uninstall path belongs to that run. |
+| `install` | Compile once, install, reinstall the same version, verify shortcuts, live-target refusal, failed replacement, native startup, preview and uninstall. |
+| `rc --previous DIR` | Run quick and smoke, then the isolated installer lifecycle with a trusted, unpacked previous Desktop **program directory**, not a user profile. Seed it before first launch and verify database preservation during Setup and uninstall. |
+
+Only `updates` reuses a pass for up to 30 days. `.runtime/test-results/updates.edn`
+records the timestamp, script and test hashes, Windows, PowerShell, CLR and JDK.
+Use `--full` to bypass it. `--slim` selects the slim installer. `--runner` on
+`build` or `install` selects remote-only Runner instead of Desktop. Place options
+before `--previous`. An identical host is rejected as an upgrade baseline.
+
+`install` and `rc` run real Inno Setup with a separate AppId, temporary program,
+shortcut and profile directories. They require WebView2 already installed and
+temporarily register an isolated uninstaller in HKCU. The preview probe uses the
+clipboard. They do not test production file associations, notification registration,
+old Setup registry history, missing WebView2, or semantic migration of customer
+threads. Verify those separately on a disposable machine before distribution.
 
 ## In-app updates
 
@@ -339,7 +404,7 @@ authorization URLs, tokens, credential paths or exception bodies.
 powershell -NoProfile -ExecutionPolicy Bypass -File projects\my-agent-runner-windows\test-preview.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File projects\my-agent-runner-windows\test-html-snapshot.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File projects\my-agent-runner-windows\test-desktop-shell.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File projects\my-agent-runner-windows\test-offline-installer.ps1
+clojure -M:windows-test install --runner
 # Verify the installed app by launching through its real Start menu shortcut:
 powershell -NoProfile -ExecutionPolicy Bypass -File projects\my-agent-runner-windows\test-preview.ps1 -Binary "$env:LOCALAPPDATA\Programs\My Agent Runner\my-agent-runner.exe" -Shortcut "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\My Agent Runner.lnk"
 clj-kondo --lint components/my-agent-runner projects/my-agent-runner-windows

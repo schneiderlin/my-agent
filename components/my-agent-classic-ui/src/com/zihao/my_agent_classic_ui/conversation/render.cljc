@@ -1243,7 +1243,9 @@
              (if event
                (list
                 [:span (sx/attrs "tool-event-verb agent-chat__standalone-tool-verb" :folioStandaloneToolVerb)
-                 (tool-event-verb copy event)]
+                 (if (and (= :rendered event) (or error? pending? running?))
+                   (tool-header-text (:tool tool-item))
+                   (tool-event-verb copy event))]
                 (when (= :summary (get tool-event-object event))
                   (when (seq arg-summary)
                     [:span (sx/merge-ui-attrs {:class "tool-event-object"}

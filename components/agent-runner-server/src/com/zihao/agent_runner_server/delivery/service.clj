@@ -186,14 +186,16 @@
                              (if (and check! admit!)
                                (fn [issue!] (admit! #(check! issue!)))
                                (or check! admit!)))))]
-          (try (let [raw (attempt)]
-                 (if-let [project! (:result->value binding)]
-                   (project! key raw)
-                   (machine-value raw)))
-               (catch Throwable error
-                 ;; Only a durable Runner result is a business failure. Storage,
-                 ;; protocol and service failures stop the Session runtime.
-                 (if (or (instance? missionary.Cancelled error)
-                         (:runner/tool-result (ex-data error)))
-                   (throw error)
-                   (throw (ex-info "Runner delivery failed" {:session/infrastructure true} error))))))))))
+          (let [raw (try (attempt)
+                         (catch missionary.Cancelled e (throw e))
+                         (catch Exception e
+                           (throw (ex-info "Runner delivery failed" {:session/infrastructure true} e))))]
+            ;; The receipt is durable. A rejected representation can be reported
+            ;; to the model; a failure to store it must still abort this turn.
+            (if-let [project! (:result->value binding)]
+              (try (project! key raw)
+                   (catch missionary.Cancelled e (throw e))
+                   (catch Exception e
+                     (if (:runner/tool-result (ex-data e)) (throw e)
+                       (throw (ex-info "Runner result projection failed" {:session/infrastructure true} e)))))
+              (machine-value raw))))))))

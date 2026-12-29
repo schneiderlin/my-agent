@@ -9,10 +9,9 @@
 
 (def initial
   (workspace/initial-state
-   {:root {:kind :panel :id :conversation-panel :tabs [:conversation] :selected :conversation}
+   {:root nil
     :hidden {:detail {:panel {:kind :panel :id :detail-panel :tabs [:detail] :selected :detail}}}
-    :views {:conversation tools/conversation-tab
-            :detail {:type :detail :title "Thread Detail"}}} []))
+    :views {:detail {:type :detail :title "Thread Detail"}}} []))
 
 (defn active-conversation [{:keys [layout active-conversation-id recent-panel-ids] :as state}]
   (let [conversation? #(= :conversation (get-in layout [:views % :type]))

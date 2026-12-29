@@ -37,7 +37,7 @@
 
 (defn- turn-ended-event [tx session-id before event]
   (let [turn-id (case (:kind event)
-                  (:turn/completed :turn/interrupted :turn/cancelled) (:turn event)
+                  (:turn/completed :turn/interrupted :turn/cancelled :turn/failed) (:turn event)
                   :loop/ended (when (:active? before) (:turn before))
                   nil)]
     (when (some? turn-id)
@@ -105,7 +105,7 @@
                   ids (:pending-inbox-ids control)
                   clean (-> control (dissoc :pending :pending-inbox-ids) (update :state dissoc :pending-inputs))]
             :when (not= clean control)]
-      (if (#{:stopped :cancelled :failed} (get-in control [:state :status]))
+      (if (#{:stopped :cancelled} (get-in control [:state :status]))
         (inbox/discard-pending! tx id)
         (when (or (seq pending) (seq ids))
           (let [mirrors (filterv #(= :human (:kind %)) (inbox/pending-for tx id))
@@ -279,8 +279,12 @@
                                 (and (:active? control) (= t (:turn control)) (= r (:round control))))
                           journal
                           (revision/append-round journal t r result (get-in outputs [t r])
-                            (when (= r (get-in node [:cancellation :round-id]))
-                              (get-in node [:cancellation :unresolved-tools]))
+                            (cond
+                              (= r (get-in node [:cancellation :round-id]))
+                              (get-in node [:cancellation :unresolved-tools])
+                              ;; Old failed turns have no dispatch evidence. Real receipts win.
+                              (= :failed (:status node))
+                              (zipmap (map :id (:tool-calls result)) (repeat :unknown)))
                             (round-input-epoch round)))))
                       (if (= t (:turn-id cut)) journal
                         (into journal (map #(message/journal-entry t %)) (:user-messages node)))
@@ -827,6 +831,13 @@
 
     :loop/waiting (assoc-in control [:state :status] :waiting)
 
+    :loop/recovered
+    (do (when-not (and (= :failed (get-in control [:state :status])) (= turn (:turn control))
+                       (not (:active? control)) (not (:recovery-required? control)))
+          (throw (ex-info "Unsafe recovery cursor" {:code :session_recovery_required})))
+        (-> control (assoc :turn (:next-turn event) :round 0) (dissoc :recovery-required?)
+            (update :state #(-> % (dissoc :error) (assoc :status :waiting)))))
+
     :external/cursor
     (assoc control :external-sequence (:sequence event))
 
@@ -913,19 +924,19 @@
         (contains? event :annotation-drafts)
         (assoc-in [:state :annotation-drafts] (:annotation-drafts event))))
 
-    (:turn/completed :turn/interrupted :turn/cancelled)
+    (:turn/completed :turn/interrupted :turn/cancelled :turn/failed)
     (do
       (update-turn! tx session-id turn
                     #(merge % {:ended-at timestamp}
                             (case kind
                               :turn/completed {:status :completed :answer answer}
                               :turn/interrupted {:status :interrupted}
-                              :turn/cancelled (select-keys turn-state [:status :cancellation]))))
-      (when (= :turn/cancelled kind)
+                              (:turn/cancelled :turn/failed) (select-keys turn-state [:status :cancellation]))))
+      (when turn-state
         (update-round! tx session-id turn (:round control)
-                       #(cond-> % (= :running (:status %)) (assoc :status :cancelled :ended-at timestamp))))
+                       #(cond-> % (= :running (:status %)) (assoc :status (:status turn-state) :ended-at timestamp))))
       (cond-> (assoc control :turn (inc turn) :round 0 :active? false)
-        (= :turn/cancelled kind) (assoc-in [:state :status] :waiting)))
+        turn-state (assoc-in [:state :status] :waiting)))
 
     :loop/ended
     (do
@@ -939,8 +950,8 @@
                        #(cond-> %
                           (= :running (:status %)) (merge (cond-> {:status status :ended-at timestamp}
                                                            error (assoc :error error))))))
-      (inbox/discard-pending! tx session-id)
-      (-> control (assoc :stopping? false :active? false)
+      (when-not (= status :failed) (inbox/discard-pending! tx session-id))
+      (-> control (assoc :stopping? false :active? false :recovery-required? (:recovery-required? event))
           (assoc :state (cond-> (assoc (select-keys (:state control) [:annotation-drafts])
                                        :status status :stopping? false)
                           error (assoc :error (state/public-error error))))))
@@ -985,7 +996,7 @@
                                 (contains? control :held?) (assoc :execution-held? (:held? control))
                                 (or (and (= :input/queued kind) accepted-input?)
                                     (and (= :turn/started kind) (some #(not= :human (:kind %)) inbox-batch))
-                                    (contains? #{:round/completed :tool/completed :turn/cancelled} kind)
+                                    (contains? #{:round/completed :tool/completed :turn/cancelled :turn/failed} kind)
                                     (and (contains? #{:stopped :cancelled :failed}
                                                     (get-in control [:state :status]))
                                          (not= (get-in before [:state :status])

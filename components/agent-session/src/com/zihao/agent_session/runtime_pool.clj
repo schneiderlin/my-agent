@@ -30,14 +30,24 @@
     (dispatch! pool [:opened id token outcome (now)])
     (deliver token nil)))
 
+(declare close!)
+
 (defn- acquire! [{:keys [now] :as pool} id target]
-  (loop []
+  (loop [replace? true]
     (let [token (promise)
           [op resource generation] (admit! pool [:acquire id token target])]
       (case op
-        :open (do (initialize! pool id token) (recur))
+        :open (do (initialize! pool id token) (recur false))
         :missing nil
-        :use [resource generation #(dispatch! pool [:release id token generation (now)])]))))
+        :use (let [release #(dispatch! pool [:release id token generation (now)])]
+               ;; Only replace a writer after its failure checkpoint committed.
+               ;; Generation-bound operations must not cross into a new writer.
+               (if (and replace? (= target :any) (some-> resource :restartable? deref))
+                 (do (release)
+                     (when (= :close (first (admit! pool [:replace id token generation])))
+                       (close! pool id token resource))
+                     (recur false))
+                 [resource generation release]))))))
 
 (defn bind! [pool id target f]
   (when-let [[resource generation release] (acquire! pool id target)]

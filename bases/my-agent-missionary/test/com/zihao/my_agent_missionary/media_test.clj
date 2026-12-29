@@ -1,9 +1,38 @@
 (ns com.zihao.my-agent-missionary.media-test
   (:require [clojure.test :refer [deftest is]]
+            [com.zihao.agent-session.interface :as runtime]
+            [missionary.core :as m]
             [next.jdbc :as jdbc]
             [com.zihao.agent-runner-server.interface :as runner]
             [com.zihao.my-agent-missionary.media :as media])
   (:import [java.nio.file Files]))
+
+(deftest rejected-image-does-not-skip-its-sibling-or-end-the-thread
+  (let [calls (atom []) histories (atom [])
+        service (media/service {:images {:save! (fn [& _] (throw (AssertionError. "Unexpected save")))}})
+        delivery {:execute-task (fn [key _ _]
+                                  (m/sp (swap! calls conj (last key))
+                                        {:kind "succeeded" :image {:name "a.png" :media_type "image/png"
+                                                                   :data_base64 "!"}}))}
+        session (runtime/start!
+                  {:tool-task (runner/tool-task delivery {:session-id "test" :result->value (partial media/project! nil service "u")}
+                                {"memory" (fn [_ _] (m/sp (swap! calls conj "b") "schema"))})
+                   :round-task (fn [journal _]
+                                 (m/sp (if (= 1 (count (swap! histories conj journal)))
+                                         {:stop-reason "ToolUse" :content []
+                                          :tool-calls [{:id "a" :name "render_media"} {:id "b" :name "memory"}]}
+                                         {:stop-reason "Complete" :content [] :text "ok"})))})]
+    (try
+      (m/? ((:submit! session) "Render"))
+      (m/? ((:submit! session) "Continue"))
+      (m/? ((:stop! session)))
+      (m/? (:result session))
+      (is (= ["a" "b"] @calls))
+      (is (= 3 (count @histories)))
+      (is (re-find #"image unavailable" (:text (nth (second @histories) 2))))
+      (is (= "schema" (:text (peek (second @histories)))))
+      (is (= "Continue" (:text (peek (last @histories)))))
+      (finally ((:shutdown! session))))))
 
 (deftest durable-owned-images-and-repeatable-tool-projection
   (let [path (Files/createTempFile "product-media" ".sqlite" (make-array java.nio.file.attribute.FileAttribute 0))

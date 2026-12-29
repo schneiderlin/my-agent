@@ -73,7 +73,7 @@
     (into [assistant]
           (map (fn [{:keys [id name args]}]
                  (let [{:keys [status output]} (get-in round [:tools id])
-                       cancelled (get unresolved id)
+                       reason (when-not output (get unresolved id))
                        envelope? (state/tool-result? output)
                        value (if envelope? (:value output) output)
                        text (if envelope? (or (:output output) (:message output))
@@ -88,9 +88,11 @@
                            :tool-use-id id :tool name :arg args
                            :success (state/tool-result-success? output)
                            :images (vec (:media output))
-                           :status (if cancelled :cancelled (or status :pending))
+                           :status (or status (when reason (:status turn)) :pending)
                            :result (cond
-                                     cancelled (case cancelled
+                                     reason (case reason
+                                                 :unknown "本轮异常结束，执行结果未知，请先核实再重试。"
+                                                 :skipped "本轮异常结束，工具未执行。"
                                                  :dispatched "本轮已取消，结果未知；工具可能仍在执行。"
                                                  :not-dispatched "本轮已取消，工具未执行。")
                                      (map? text) (or (:output text) (:message text))

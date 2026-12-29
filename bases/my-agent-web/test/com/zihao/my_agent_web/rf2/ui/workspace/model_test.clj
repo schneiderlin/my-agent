@@ -16,6 +16,16 @@
 
 (defn- root [state] (get-in state [:layout :root]))
 
+(deftest conversations-open-on-demand
+  (let [needs (desktop/open-item desktop/initial :needs)
+        chat (desktop/open-thread needs "A" nil)
+        closed (apply-command chat {:op :close-tab :view-id (desktop/active-conversation chat)})]
+    (is (empty? (workspace/visible-panels desktop/initial)))
+    (is (= [:needs] (:tabs (root needs))))
+    (is (= #{"A"} (desktop/visible-thread-ids chat)))
+    (is (= (root needs) (root closed)))
+    (is (empty? (workspace/visible-panels (apply-command closed {:op :close-tab :view-id :needs}))))))
+
 (deftest proposition-sources-share-a-panel-and-reuse-tabs-by-id
   (let [open (fn [state tab kind id]
                (apply-command state {:op :open-tab :edge :right :view-id tab
@@ -26,7 +36,7 @@
                    (open "other" "thread" "one")
                    (open "b" "proposition" "two"))
         again (open opened "new" "proposition" "one")]
-    (is (= 3 (count (workspace/visible-panels opened))))
+    (is (= 2 (count (workspace/visible-panels opened))))
     (is (= ["a" "b"] (:tabs (workspace/active-panel opened))))
     (is (= "b" (:selected (workspace/active-panel opened))))
     (is (= ["a" "b"] (:tabs (workspace/active-panel again))))
@@ -74,7 +84,7 @@
                (apply-command state {:op :open-git :view-id id
                                      :record {:type :git-graph :git-target {:tree tree} :uncommitted? local?}}))
         state (-> desktop/initial (open :a "one" false) (open :b "two" false) (open :c "one" true))]
-    (is (= [:conversation :a :b] (:tabs (root state))))
+    (is (= [:a :b] (:tabs (root state))))
     (is (= :a (:selected (root state))))
     (is (true? (get-in state [:layout :views :a :uncommitted?])))))
 
@@ -254,10 +264,11 @@
 
 (deftest detail-holds-only-the-last-obscured-thread-and-closing-releases-it
   (let [a (desktop/open-thread desktop/initial "A" nil)
+        conversation (desktop/active-conversation a)
         detail (workspace/transition a {:op :show-view :view-id :detail})
-        tool (workspace/transition detail {:op :open-tab :with-view-id :conversation :record model/music-tab :view-id :music})
+        tool (workspace/transition detail {:op :open-tab :with-view-id conversation :record model/music-tab :view-id :music})
         hidden (workspace/transition tool {:op :hide-view :view-id :detail})
-        tools (workspace/transition hidden {:op :close-tab :view-id :conversation})
+        tools (workspace/transition hidden {:op :close-tab :view-id conversation})
         restore #(model/restore-preset desktop/initial (model/layout-preset %) {:music? true})
         blank (restore (workspace/transition tools {:op :close-tab :view-id :music}))]
     (is (= #{"A"} (desktop/visible-thread-ids tool)))

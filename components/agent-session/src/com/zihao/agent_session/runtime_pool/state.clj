@@ -53,9 +53,10 @@
     (case op
       :shutdown [(assoc state :stopped? true) [:drain (keys slots)]]
 
-      (:acquire :write :drain)
+      (:acquire :write :drain :replace)
       (cond
         (and stopped? (not= op :drain)) [state [:closed]]
+        (and (= op :replace) (not= arg generation)) unchanged
         ;; A retired callback must never wait for its own close, or for an
         ;; unrelated replacement to open. Only :any may start a new writer.
         (and (= op :acquire) (not (#{:any :loaded} arg)) (not= arg generation))
@@ -64,7 +65,7 @@
         [state [:missing]]
         (:close-error slot) [state [:fail (:close-error slot)]]
         pending [state [:wait pending]]
-        (= op :drain) (retire state id slot token)
+        (#{:drain :replace} op) (retire state id slot token)
         (= op :write) [(put-slot state id (assoc slot :writing token)) [:write]]
         :else (acquire state id slot token))
 

@@ -1,5 +1,11 @@
 {:aliases
- {:dev
+ {:windows-test
+  {:replace-paths ["projects/my-agent-runner-windows/test"]
+   :replace-deps {org.clojure/clojure {:mvn/version "1.12.3"}
+                  org.clojure/data.json {:mvn/version "2.5.2"}}
+   :main-opts ["-m" "windows.verify"]}
+  :windows-release {:main-opts ["-m" "windows.release"]}
+  :dev
   {:jvm-opts
    ["--add-opens=java.base/java.nio=ALL-UNNAMED"
     "--enable-native-access=ALL-UNNAMED"

@@ -118,14 +118,13 @@
             (dissoc (if-let [read! (get-in db [:images :read!])]
                       (read! user-id id)
                       (lookup! [(str image-query " AND i.user_id=?") id user-id])) :user_id))
-          (put! [user-id id image]
+          (put! [user-id id image bytes]
             (when-not (and (string? user-id) (seq user-id)) (fail! 400 :user_required))
-            (let [bytes (image-bytes image)]
-              (if-let [store! (get-in db [:images :save!])]
-                (store! user-id id (:name image) (:media_type image) bytes (sha256 bytes))
-                (sqlite/with-write-transaction [tx db]
-                  (save! tx user-id id (:name image) (:media_type image) bytes)))))]
-    {:upload! (fn [user-id image] (put! user-id (str (UUID/randomUUID)) image))
+            (if-let [store! (get-in db [:images :save!])]
+              (store! user-id id (:name image) (:media_type image) bytes (sha256 bytes))
+              (sqlite/with-write-transaction [tx db]
+                (save! tx user-id id (:name image) (:media_type image) bytes))))]
+    {:upload! (fn [user-id image] (put! user-id (str (UUID/randomUUID)) image (image-bytes image)))
      :describe! (fn [user-id id]
                   (if-let [read! (get-in db [:images :read!])]
                     (descriptor (read! user-id id))
@@ -145,7 +144,15 @@
      :tool-result!
      (fn [user-id execution-key result]
        (if-let [image (:image result)]
-         (let [media (put! user-id (tool-image-id user-id execution-key) image)]
+         ;; Already inside the delivery task. Decode synchronously; never nest a
+         ;; blocking Missionary run or classify a DB failure as a bad image.
+         (let [bytes (try (image-cell/decode image)
+                          (catch missionary.Cancelled e (throw e))
+                          (catch Exception e
+                            (throw (ex-info "Runner finished; image unavailable. Do not repeat the operation."
+                                            {:code (or (:code (ex-data e)) :image_decode_failed)
+                                             :runner/tool-result true} e))))
+               media (put! user-id (tool-image-id user-id execution-key) image bytes)]
            (-> result (dissoc :image) (assoc :media [media])))
          result))}))
 

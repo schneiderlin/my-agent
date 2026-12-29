@@ -1,7 +1,8 @@
 (ns my-agent-runner.apply-patch-test
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is run-tests]]
-            [my-agent-runner.apply-patch :as patch]))
+            [my-agent-runner.apply-patch :as patch]
+            [my-agent-runner.platform :as platform]))
 
 (defn- update-text [original body]
   (let [patch-text (str "*** Begin Patch\n*** Update File: example\n" body "\n*** End Patch")]
@@ -21,6 +22,27 @@
         (is (thrown? Exception (apply! "*** Update File: a\n*** Move to: b\n*** Delete File: ./b")))
         (is (= 4 (apply! (str body "old\n+fixed"))))
         (is (= "fixed" (slurp (file "c")))))
+      (finally (fs/delete-tree dir)))))
+
+(deftest case-aliases-are-checked-before-writing
+  (let [dir (fs/create-temp-dir)
+        file #(str (fs/path dir %))
+        apply! #(patch/apply-patch! (str dir) (str "*** Begin Patch\n" % "\n*** End Patch"))]
+    (try
+      (spit (file "b.txt") "old")
+      (if (fs/exists? (file "B.TXT"))
+        (do
+          (doseq [body ["*** Update File: b.txt\n@@\n-old\n+first\n*** Update File: B.TXT\n@@\n-old\n+second"
+                        "*** Update File: b.txt\n*** Move to: B.TXT"]]
+            (is (thrown-with-msg? Exception #"Multiple operations target" (apply! body)))
+            (is (= "old" (slurp (file "b.txt")))))
+          (when platform/windows?
+            (is (thrown-with-msg? Exception #"Multiple operations target"
+                                  (apply! "*** Add File: sub/c\n+one\n*** Add File: SUB/C\n+two")))
+            (is (not (fs/exists? (file "sub"))))))
+        (do
+          (is (= 2 (apply! "*** Update File: b.txt\n@@\n-old\n+first\n*** Add File: B.TXT\n+second")))
+          (is (= ["first" "second"] (mapv #(slurp (file %)) ["b.txt" "B.TXT"])))))
       (finally (fs/delete-tree dir)))))
 
 (deftest strongest-match-wins-and-context-keeps-original-spelling

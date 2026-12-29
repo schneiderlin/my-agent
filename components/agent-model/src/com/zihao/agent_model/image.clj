@@ -19,6 +19,7 @@
    A model with no entry in `limits` is passed through untouched, so anything
    this namespace does not understand behaves exactly as before: the provider
    stays the authority on what it rejects."
+  (:require [com.zihao.agent-model.windows-image :as windows])
   (:import [java.awt Color RenderingHints]
            [java.awt.image BufferedImage]
            [java.io ByteArrayInputStream ByteArrayOutputStream]
@@ -98,10 +99,13 @@
     (and (<= width max-side) (<= height max-side))
     {:action :pass}
 
-    (and (<= width max-side) (>= height (* tile-ratio (max 1 width))))
+    (and tile-ratio tile-side max-tiles (<= width max-side) (>= height (* tile-ratio (max 1 width))))
     (let [fits (fn [tile-height]
-                 (let [rows (tile-rows height tile-height tile-overlap)]
-                   (when (<= (count rows) max-tiles) rows)))]
+                 ;; A header can declare billions of rows. Reject impossible
+                 ;; tile counts before constructing the vector of windows.
+                 (when (<= height (* tile-height max-tiles))
+                   (let [rows (tile-rows height tile-height tile-overlap)]
+                     (when (<= (count rows) max-tiles) rows))))]
       (if-let [rows (or (fits tile-side) (fits max-side))]
         {:action :tile :rows rows}
         {:action :scale :max-side max-side}))
@@ -169,8 +173,25 @@
               :else (if (<= length 2) 1 (recur (+ i 2 length))))))))
     (catch Exception _ 1)))
 
-(defn- decode [^bytes bytes]
-  (try (ImageIO/read (ByteArrayInputStream. bytes)) (catch Exception _ nil)))
+(defn dimensions
+  "Read PNG IHDR or JPEG SOF without allocating pixels. Unknown headers stay opaque."
+  [^bytes b]
+  (let [n (alength b)]
+    (cond
+      (and (>= n 33) (= 0x89504e47 (u32 b 0 false)) (= 0x0d0a1a0a (u32 b 4 false))
+           (= 13 (u32 b 8 false)) (= "IHDR" (ascii b 12 4)))
+      [(u32 b 16 false) (u32 b 20 false)]
+
+      (and (>= n 4) (= 0xffd8 (u16 b 0 false)))
+      (loop [i 2]
+        (when (and (<= (+ i 4) n) (= 255 (u8 b i)))
+          (let [marker (u8 b (inc i)) size (u16 b (+ i 2) false)]
+            (cond
+              (= marker 255) (recur (inc i))
+              (or (#{0xda 0xd9} marker) (< size 2) (> (+ i 2 size) n)) nil
+              (#{0xc0 0xc1 0xc2 0xc3 0xc5 0xc6 0xc7 0xc9 0xca 0xcb 0xcd 0xce 0xcf} marker)
+              (when (>= size 8) [(u16 b (+ i 7) false) (u16 b (+ i 5) false)])
+              :else (recur (+ i 2 size)))))))))
 
 (defn- flat
   "A white-backed RGB copy: the model-facing flatten for a format that cannot
@@ -194,7 +215,8 @@
 (defn- encode ^bytes [^BufferedImage image media-type]
   (let [^String format (if (= jpeg media-type) jpeg-format png-format)
         out (ByteArrayOutputStream.)]
-    (ImageIO/write image format out)
+    (when-not (ImageIO/write image format out)
+      (throw (java.io.IOException. "Missing image writer")))
     (.toByteArray out)))
 
 (defn- base64 ^String [^bytes bytes] (.encodeToString (Base64/getEncoder) bytes))
@@ -207,31 +229,36 @@
   [media-type ^bytes bytes]
   [{:media_type media-type :data_base64 (base64 bytes)}])
 
-(defn- rendered-parts
-  "The parts an already-decoded image becomes under `limits`, or nil when it is
-   sent as stored. Rendering never throws to the caller: an image this code
-   cannot cut or resize is passed through, so no image that works today stops
-   working because of an optimization."
-  [limits ^BufferedImage image media-type]
-  (try
-    (let [{:keys [action rows max-side]} (plan limits (.getWidth image) (.getHeight image))]
-      (case action
-        :pass nil
-        :tile (mapv (fn [{:keys [y height]}]
-                      (part (encode (rendered (.getSubimage image 0 (int y)
-                                                            (.getWidth image) (int height))
-                                              media-type)
-                                    media-type)
-                            media-type))
-                    rows)
-        :scale (let [scale (min 1.0 (/ (double max-side)
-                                       (double (max (.getWidth image) (.getHeight image)))))]
-                 [(part (encode (flat image
-                                      (max 1 (long (Math/round (* scale (.getWidth image)))))
-                                      (max 1 (long (Math/round (* scale (.getHeight image))))))
-                                media-type)
-                        media-type)])))
-    (catch Exception _ nil)))
+(defn- jvm-transform [^bytes bytes media-type rows]
+  (let [image (ImageIO/read (ByteArrayInputStream. bytes))]
+    (mapv (fn [{:keys [y height width]}]
+            (encode (if y
+                      (rendered (.getSubimage image 0 (int y) (int width) (int height)) media-type)
+                      (flat image width height)) media-type)) rows)))
+
+(defn- transform [bytes media-type width height {:keys [rows max-side]}]
+  (let [targets (if rows
+                  (mapv #(assoc % :width width) rows)
+                  (let [scale (/ (double max-side) (max width height))
+                        fit #(max 1 (Math/round (double (* % scale))))]
+                    [{:width (fit width) :height (fit height)}]))
+        failure (fn [cause] (ex-info "Image processing failed before the model request."
+                                     {:code :image_processing_failed :stage :image-preparation
+                                      :session/isolated true :business-request-issued? false
+                                      :error/trusted {:exception (.getName (class cause))}} cause))]
+    ;; This boundary contains only the codec, never storage, delivery or commits.
+    (try
+      (when (> (*' width height) 100000000)
+        (throw (java.io.IOException. "Image exceeds pixel budget")))
+      (let [codec (if (.startsWith (System/getProperty "os.name") "Windows")
+                    windows/transform jvm-transform)
+            outputs (codec bytes media-type targets)]
+        (when-not (= (mapv (juxt :width :height) targets) (mapv dimensions outputs))
+          (throw (java.io.IOException. "Unexpected image dimensions")))
+        (mapv #(part % media-type) outputs))
+      (catch LinkageError e (throw (failure e)))
+      (catch InterruptedException e (throw e))
+      (catch Exception e (throw (failure e))))))
 
 (defn parts
   "The media parts one stored image becomes for a model with `limits`.
@@ -244,13 +271,12 @@
   [limits {:keys [bytes] :as asset}]
   (when (some? bytes)
     (let [media-type (:media_type asset)
-          passthrough (unchanged media-type bytes)
-          ^BufferedImage image (when (and limits (contains? convertible-media-types media-type))
-                                 (decode bytes))
-          readable? (and image (or (not= jpeg media-type) (= 1 (exif-orientation bytes))))]
-      (if readable?
-        (or (rendered-parts limits image media-type) passthrough)
-        passthrough))))
+          [w h] (when (and limits (contains? convertible-media-types media-type)) (dimensions bytes))
+          action (when (and w (pos? w) (pos? h)) (plan limits w h))]
+      (if (or (nil? action) (= :pass (:action action))
+              (and (= jpeg media-type) (not= 1 (exif-orientation bytes))))
+        (unchanged media-type bytes)
+        (transform bytes media-type w h action)))))
 
 ;;; What one request's images cost, decided the same way every time.
 
@@ -323,8 +349,8 @@
      (`asset-id` -> parts) that renders at the report's effective ceiling, so a
      crowded request is not sent at a ceiling it no longer has.
 
-   Decoding happens at most once per asset and rendering at most once per
-   `[asset-id max-side]`, because assets are immutable. Raw bytes are never
+   Header analysis is cached per asset and rendering per `[asset-id max-side]`,
+   because assets are immutable. Raw bytes are never
    retained: the cache keeps dimensions and rendered parts only. Eviction bounds
    memory, never correctness."
   [read-image limits]
@@ -339,15 +365,14 @@
         analysis (fn [asset-id]
                    (or (cached asset-id :analysis)
                        (when-some [{:keys [bytes] :as asset} (asset-of asset-id)]
-                         (let [image (when (and limits (contains? convertible-media-types
-                                                                  (:media_type asset)))
-                                       (decode bytes))]
+                         (let [[width height] (when (and limits (contains? convertible-media-types
+                                                                           (:media_type asset)))
+                                                (dimensions bytes))]
                            (remember asset-id :analysis
                                      {:asset-id asset-id
                                       :name (:name asset)
                                       :media-type (:media_type asset)
-                                      :width (when image (.getWidth image))
-                                      :height (when image (.getHeight image))
+                                      :width width :height height
                                       :bytes (alength ^bytes bytes)})))))
         rendered (fn [asset-id max-side]
                    (or (cached asset-id [:parts max-side])
