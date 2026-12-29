@@ -1,27 +1,5 @@
 (ns com.zihao.agent-inbox.interface.datalevin
-  (:require [clojure.edn :as edn]
-            [datalevin.core :as d]
-            [next.jdbc :as jdbc]
-            [next.jdbc.result-set :as rs]))
-
-(defn import-receipts! [conn source]
-  (let [rows (jdbc/execute! source ["SELECT i.*, s.id AS live, d.id AS deleted FROM agent_inbox i
-                                      LEFT JOIN sessions s ON s.id=i.session_id
-                                      LEFT JOIN deleted_sessions d ON d.id=i.session_id ORDER BY i.position"]
-                            {:builder-fn rs/as-unqualified-lower-maps})
-        {live true isolated false} (group-by (comp some? :live) rows)
-        through (max 0 (or (:position (last rows)) 0))]
-    (when-not (every? #(and (:deleted %) (= 1 (:consumed %))) isolated)
-      (throw (ex-info "Unresolved Inbox recipient" {})))
-    ;; Consumed orphans stay in the frozen source; their positions still count.
-    (d/transact! conn (conj (mapv (fn [{:keys [position id session_id kind delivery message_edn consumed]}]
-                                    {:inbox/id id :inbox/position position :inbox/thread [:thread/id session_id]
-                                     :inbox/kind (keyword kind) :inbox/delivery (keyword delivery)
-                                     :inbox/payload (edn/read-string message_edn)
-                                     :inbox/consumed? (case consumed 0 false 1 true)}) live)
-                            {:counter/key "inbox" :counter/last through}))
-    {:receipts (count live) :isolated (count isolated) :through through
-     :unconsumed (count (filter #(zero? (:consumed %)) live))}))
+  (:require [datalevin.core :as d]))
 
 (defn subscription-generation [db thread]
   (when (= :conversation (:thread/kind thread))
@@ -156,19 +134,3 @@
 
 (defn delete-trigger! [tx id]
   (d/transact! tx [[:db/retractEntity [:trigger/id id]]]))
-
-(defn import-triggers! [conn source]
-  (let [opts {:builder-fn rs/as-unqualified-lower-maps}
-        triggers (jdbc/execute! source ["SELECT * FROM inbox_triggers"] opts)
-        receipts (jdbc/execute! source ["SELECT * FROM inbox_trigger_receipts"] opts)]
-    (d/transact!
-     conn (vec (concat
-                (for [{:keys [id owner thread target due record_edn]} triggers
-                      :let [record (edn/read-string record_edn)
-                            user (:thread/owner (d/entity @conn [:thread/id thread]))
-                            _ (when-not (= [id owner thread target owner] ((juxt :id :owner :thread :target (constantly (:user/id user))) record))
-                                (throw (ex-info "Trigger ownership conflict" {})))]]
-                  (trigger-entity record due))
-                (for [{:keys [thread request id]} receipts]
-                  {:trigger-receipt/thread-id thread :trigger-receipt/request request :trigger-receipt/trigger-id id}))))
-    {:triggers (count triggers) :receipts (count receipts)}))

@@ -36,7 +36,7 @@ cp "${SYNAPSE_BAML_FORK_ROOT:-$root/../baml}/LICENSE" "$server/BAML-LICENSE"
     fi
     classpath+=":$name"
   done
-  printf '%s\n' '-XX:TieredStopAtLevel=1' '-Dmy-agent.program-dir=.' '-cp' "$classpath" clojure.main -m com.zihao.my-agent-missionary.desktop > "$server/server.args"
+  printf '%s\n' '-XX:TieredStopAtLevel=1' '-Dmy-agent.desktop-resources=..' '-cp' "$classpath" clojure.main -m com.zihao.my-agent-missionary.desktop > "$server/server.args"
 )
 for build in my-agent-web-rf2 my-agent-articles; do
   clojure -M:dev -m shadow.cljs.devtools.cli --force-spawn \

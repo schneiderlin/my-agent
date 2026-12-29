@@ -2,7 +2,6 @@
   (:require [clojure.data.json :as json]
             [clojure.java.io :as io]
             [clojure.test :refer [deftest is]]
-            [com.zihao.agent-account.interface :as old]
             [com.zihao.agent-account.interface.datalevin :as auth]
             [com.zihao.agent-inbox.interface.datalevin :as inbox]
             [com.zihao.agent-model.interface :as model]
@@ -10,18 +9,12 @@
             [com.zihao.agent-runner-server.interface.datalevin :as runner]
             [com.zihao.agent-session.interface :as sessions]
             [com.zihao.agent-session.interface.datalevin :as session]
-            [com.zihao.agent-sqlite.interface :as sqlite]
             [com.zihao.my-agent-missionary.candidate :as candidate]
             [com.zihao.my-agent-missionary.candidate-http :as candidate-http]
-            [com.zihao.my-agent-missionary.graph-settings :as graph-settings]
             [com.zihao.my-agent-missionary.items.datalevin :as items]
-            [com.zihao.my-agent-missionary.media :as media]
-            [com.zihao.my-agent-missionary.preferences :as preferences]
             [com.zihao.my-agent-missionary.trigger-tools :as trigger-tools]
-            [com.zihao.my-agent-missionary.upgrade :as upgrade]
             [datalevin.core :as d]
-            [missionary.core :as m]
-            [next.jdbc :as jdbc])
+            [missionary.core :as m])
   (:import [java.nio.file Files]
            [java.util.concurrent LinkedBlockingQueue TimeUnit]))
 
@@ -375,77 +368,6 @@
           (is (= :closed (:item/status (d/entity @conn [:item/id id]))))
           (is (= [tid] (mapv #(get-in % [:message :source :id]) (inbox/pending @conn "dm"))))))
       (finally ((:shutdown! svc)) (shutdown!) (doseq [f (reverse (file-seq root))] (io/delete-file f))))))
-
-(deftest only-live-paired-credentials-survive-conversion
-  (let [dir (.toFile (Files/createTempDirectory "agent-auth" (make-array java.nio.file.attribute.FileAttribute 0)))
-        root (doto (io/file dir "source") .mkdir)
-        work (doto (io/file dir "work") .mkdir)
-        target (io/file work "candidate")]
-    (try
-      (let [s (old/open! {:db-path (str (io/file root "accounts.sqlite"))
-                          :origin "http://127.0.0.1:8080" :clock (constantly 100)})
-            admin (:user_id (old/bootstrap-admin! s "admin"))
-            uid (:user_id (old/create-user! s admin {}))
-            pair! (fn [rid]
-                    (let [code (old/device-start! s rid)]
-                      (old/device-approve! s uid (:user_code code))
-                      (old/device-poll! s (:device_code code))))
-            live (pair! "paired")
-            revoked (pair! "paired")
-            unpaired (pair! "catalogue-only")
-            other (pair! "paired")
-            stranger (:user_id (old/create-user! s admin {}))
-            disabled (pair! "disabled")
-            server (jdbc/get-datasource {:dbtype "sqlite" :dbname (str (io/file root "server.sqlite"))})]
-        (.mkdir (io/file root "server-users"))
-        (doseq [file ["runner_catalogue.sql" "sessions.sql" "items.sql" "agent_inbox.sql" "runner_deliveries.sql"
-                      "session_tags.sql" "spaces.sql" "agent_definitions.sql" "inbox_triggers.sql"]]
-          (sqlite/ensure-schema! server file))
-        (media/service server)
-        (preferences/service server)
-        (graph-settings/service server nil)
-        (let [models (jdbc/get-datasource {:dbtype "sqlite" :dbname (str (io/file root "models.sqlite"))})]
-          (doseq [sql ["CREATE TABLE model_providers(id TEXT)" "CREATE TABLE user_models(id TEXT)"]]
-            (jdbc/execute! models [sql])))
-        (doseq [rid ["paired" "catalogue-only"]]
-          (jdbc/execute! server ["INSERT INTO runner_catalogue VALUES (?,?,'Runner','[]')" rid uid]))
-        (old/revoke! s admin :runner uid (:id revoked))
-        (jdbc/execute! (:db s) ["DELETE FROM account_runners WHERE runner_id='catalogue-only'"])
-        (jdbc/execute! (:db s) ["UPDATE account_credentials SET user_id=? WHERE id=?" stranger (:id other)])
-        (jdbc/execute! (:db s) ["UPDATE account_runners SET user_id=? WHERE runner_id='disabled'" admin])
-        (jdbc/execute! (:db s) ["UPDATE account_credentials SET user_id=? WHERE id=?" admin (:id disabled)])
-        (jdbc/execute! (:db s) ["UPDATE account_users SET active=0 WHERE user_id=?" admin])
-        (jdbc/execute! server ["CREATE TABLE unknown_future_data AS SELECT 1 AS value"])
-        (let [failed (io/file dir "incomplete")]
-          (is (thrown-with-msg? Exception #"Unmapped nonempty" (candidate/open! {:target failed :source-copy root})))
-          (is (thrown-with-msg? Exception #"store version" (candidate/open! {:target failed}))))
-        (jdbc/execute! server ["DELETE FROM unknown_future_data"])
-        (doseq [[table values] [["turns" "'missing',0,'{}'"] ["rounds" "'missing',42,1,'{}'"]
-                                ["session_executions" "1,'missing',0,0,0,'{}'"] ["tool_results" "'missing',0,0,'x','{}'"]]]
-          (jdbc/execute! server [(str "INSERT INTO " table " VALUES(" values ")")])
-          (let [failed (io/file dir table)]
-            (is (thrown-with-msg? Exception #"Orphaned session history" (candidate/open! {:target failed :source-copy root})))
-            (is (thrown-with-msg? Exception #"store version" (candidate/open! {:target failed}))))
-          (jdbc/execute! server [(str "DELETE FROM " table)]))
-        (jdbc/execute! server ["INSERT INTO sessions VALUES ('valid',?,'{}','{}')" uid])
-        (jdbc/execute! server ["INSERT INTO session_summaries VALUES ('valid',?,?)" uid (pr-str {:id "valid"})])
-        (jdbc/execute! server ["INSERT INTO turns VALUES ('valid',0,'{:status :running}')"])
-        (jdbc/execute! server ["INSERT INTO session_executions VALUES (1,'valid',0,0,0,'{}')"])
-        (upgrade/rehearse! root work
-          (fn [copy dest] ((:shutdown! (candidate/open! {:target dest :source-copy copy})))))
-        (let [{:keys [conn shutdown!]} (candidate/open! {:target target})]
-          (try
-            (is (= "valid" (-> (d/entity @conn [:execution/id 1]) :execution/turn :turn/thread :thread/id)))
-            (is (= uid (:user_id (auth/runner-identity @conn (:token live)))))
-            (doseq [credential [revoked unpaired other disabled]]
-              (is (nil? (auth/runner-identity @conn (:token credential)))))
-            (let [ticket (:handoff_ticket live)
-                  login (auth/complete-handoff! conn ticket 200 10)]
-              (is (= uid (:user_id (auth/browser-identity @conn (:token login) 209))))
-              (is (nil? (auth/browser-identity @conn (:token login) 210)))
-              (is (thrown? Exception (auth/complete-handoff! conn ticket 201 10))))
-            (finally (shutdown!)))))
-      (finally (doseq [f (reverse (file-seq dir))] (io/delete-file f))))))
 
 (deftest search-through-browser-session-rechecks-space-membership
   (let [root (.toFile (Files/createTempDirectory "search-http" (make-array java.nio.file.attribute.FileAttribute 0)))

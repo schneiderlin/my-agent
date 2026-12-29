@@ -8,7 +8,6 @@
             [com.zihao.my-agent-missionary.desktop-plan :as plan]
             [com.zihao.my-agent-missionary.desktop-tailnet :as tailnet]
             [com.zihao.my-agent-missionary.server :as server]
-            [com.zihao.my-agent-missionary.upgrade :as upgrade]
             [com.zihao.my-agent-missionary.thread-runtime :as thread-runtime]))
 
 (defn- local-session [handler]
@@ -117,11 +116,9 @@
     (try
       (let [origin (str "http://127.0.0.1:" (.getLocalPort (first (.getConnectors listener))))
             host (server/open! (merge (when (.exists (io/file dir "datalevin-only.edn"))
-                                         (let [program (upgrade/running-program! (System/getProperty "my-agent.program-dir"))
-                                               resources (.getParentFile program)]
-                                           (cond-> {:store :datalevin :generation (:generation (upgrade/admission dir))
-                                                    :program-dir program}
-                                             (.isFile (io/file resources "desktop-channel.json"))
+                                         (let [resources (System/getProperty "my-agent.desktop-resources")]
+                                           (cond-> {:store :datalevin}
+                                             (and resources (.isFile (io/file resources "desktop-channel.json")))
                                              (assoc :desktop-resources resources))))
                                {:origin origin :data-dir dir :asset-roots assets
                                 :diagnostic-file (let [parent (.getParentFile (io/file dir))]

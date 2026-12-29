@@ -565,6 +565,4 @@
 (defn -main [& [config-file]]
   (when-not config-file (throw (ex-info "Usage: com.zihao.my-agent-missionary.server CONFIG.edn" {})))
   (let [config (file-config config-file)]
-    (when (= :datalevin (:store config))
-      (upgrade/running-program! (:program-dir config)))
     (serve! (open! config) config)))

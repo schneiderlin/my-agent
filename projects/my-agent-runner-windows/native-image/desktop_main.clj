@@ -13,7 +13,7 @@
   ;; Anchor the library to the executable, never to a caller-controlled cwd.
   (when (= "runtime" (System/getProperty "org.graalvm.nativeimage.imagecode"))
     (let [exe (.. (ProcessHandle/current) info command orElseThrow)]
-      (System/setProperty "my-agent.program-dir" (.getParent (java.io.File. ^String exe)))
+      (System/setProperty "my-agent.desktop-resources" (.getParent (.getParentFile (java.io.File. ^String exe))))
       (System/setProperty "baml.bridge.lib"
                           (str (.resolveSibling (.toPath (java.io.File. ^String exe)) "bridge_java.dll")))))
   (cond

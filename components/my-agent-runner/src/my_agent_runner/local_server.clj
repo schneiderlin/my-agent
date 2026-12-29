@@ -23,7 +23,7 @@
   (when-let [project (System/getenv "MY_AGENT_DESKTOP_PROJECT")]
     (let [dir (str (fs/real-path project))
           config (edn/read-string (slurp (str (fs/path dir "config.dev.edn"))))
-          program (System/getenv "MY_AGENT_DESKTOP_PROGRAM")
+          resources (System/getenv "MY_AGENT_DESKTOP_RESOURCES")
           cp (System/getenv "MY_AGENT_DESKTOP_CLASSPATH")]
       (when (str/blank? cp) (throw (ex-info "Missing Desktop development classpath" {})))
       {:dir dir :assets (:asset-roots config)
@@ -32,7 +32,7 @@
        :command (into (cond-> [(if-let [home (not-empty (System/getenv "JAVA_HOME"))]
                                  (str (fs/path home "bin" (if platform/windows? "java.exe" "java")))
                                  "java")]
-                        (seq program) (conj (str "-Dmy-agent.program-dir=" program))
+                        (seq resources) (conj (str "-Dmy-agent.desktop-resources=" resources))
                         (seq (:external-runtimes config))
                         (conj (str "-Dmy-agent.dev.external-runtimes="
                                    (str/join "," (map name (:external-runtimes config))))))

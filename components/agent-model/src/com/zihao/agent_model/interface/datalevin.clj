@@ -1,27 +1,5 @@
 (ns com.zihao.agent-model.interface.datalevin
-  (:require [clojure.edn :as edn]
-            [datalevin.core :as d]
-            [next.jdbc :as jdbc]
-            [next.jdbc.result-set :as rs]))
-
-(defn import-catalogue! [conn source]
-  (let [opts {:builder-fn rs/as-unqualified-lower-maps}
-        providers (jdbc/execute! source ["SELECT * FROM model_providers"] opts)
-        models (jdbc/execute! source ["SELECT * FROM user_models"] opts)
-        owners (into {} (map (juxt :id :user_id)) providers)]
-    (d/with-transaction [tx conn]
-      (d/transact! tx (mapv (fn [{:keys [id user_id config_edn credential deleted]}]
-                              (cond-> {:provider/id id :provider/owner [:user/id user_id]
-                                       :provider/config (edn/read-string config_edn)
-                                       :provider/deleted? (case deleted 0 false 1 true)}
-                                credential (assoc :provider/credential credential))) providers))
-      (d/transact! tx (mapv (fn [{:keys [id user_id provider_id config_edn]}]
-                              (when-not (= user_id (owners provider_id))
-                                (throw (ex-info "Missing or foreign provider" {})))
-                              {:model/id id :model/owner [:user/id user_id]
-                               :model/provider [:provider/id provider_id]
-                               :model/config (edn/read-string config_edn)}) models)))
-    {:providers (count providers) :models (count models)}))
+  (:require [datalevin.core :as d]))
 
 (defn- owned [db uid attr id owner]
   (when-let [e (and id (d/entity db [attr id]))]

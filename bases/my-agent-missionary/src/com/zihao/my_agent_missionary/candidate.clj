@@ -18,7 +18,6 @@
             [com.zihao.agent-db.interface :as db]
             [com.zihao.agent-graph.interface.datalevin :as knowledge]
             [com.zihao.agent-graph.interface.schema :as graph]
-            [com.zihao.agent-inbox.interface.datalevin :as receipts]
             [com.zihao.agent-inbox.interface.schema :as inbox]
             [com.zihao.agent-model.interface :as model-api]
             [com.zihao.agent-model.interface.datalevin :as models]
@@ -39,8 +38,6 @@
             [com.zihao.my-agent-missionary.graph-extract.datalevin :as extraction]
             [com.zihao.my-agent-missionary.items.datalevin :as items]
             [com.zihao.my-agent-missionary.learning :as learning]
-            [com.zihao.my-agent-missionary.legacy-audit :as audit]
-            [com.zihao.my-agent-missionary.legacy-business :as business]
             [com.zihao.my-agent-missionary.media :as media]
             [com.zihao.my-agent-missionary.media.datalevin :as images]
             [com.zihao.my-agent-missionary.server :as server]
@@ -63,32 +60,7 @@
    :schema (into (sorted-map) (db/schema declarations))
    :semantic-extension (into (sorted-map) host/semantic-extension)})
 
-(defn- import-copy! [root conn]
-  (let [counts (audit/audit! root)]
-    (with-open [users (audit/open-copy root "accounts.sqlite")
-                providers (audit/open-copy root "models.sqlite")
-                server (audit/open-copy root "server.sqlite")]
-      (let [pair-count (d/with-transaction [tx conn]
-                         (let [pairs (accounts/import-users! tx users)]
-                           (catalogue/import-catalogue! tx server pairs)
-                           (accounts/import-auth! tx users)
-                           (count pairs)))
-            catalogue (models/import-catalogue! conn providers)
-            history (threads/import-threads! conn server)
-            inputs (receipts/import-receipts! conn server)
-            deliveries (catalogue/import-deliveries! conn server)
-            tags (threads/import-tags! conn server)
-            images (business/import-images! conn server)
-            spaces (business/import-spaces! conn server)
-            items (business/import-items! conn server)
-            triggers (receipts/import-triggers! conn server)
-            knowledge (business/import-graphs! conn server root)]
-        (d/transact! conn [{:store/key :main :store/import-manifest
-                            {:audit counts :pairs pair-count :models catalogue :history history
-                             :tags tags :images images :spaces spaces :items items :triggers triggers :graph knowledge
-                             :inbox inputs :deliveries deliveries}}])))))
-
-(defn- open-store! [{:keys [target source-copy origin clock encoder sandbox desktop-resources synthetic-product]
+(defn- open-store! [{:keys [target origin clock encoder sandbox desktop-resources synthetic-product]
                      :or {clock #(System/currentTimeMillis)}} mode]
   (when-not target (throw (ex-info "Explicit offline target required" {})))
   (when (and (not= mode :live) (:runner? sandbox)) (throw (ex-info "Runner providers are disabled in offline rehearsals" {})))
@@ -101,7 +73,7 @@
         worker (atom (when encoder (assoc encoder :queries (atom {}))))
         extended? (or encoder channel)
         conn (db/open! target (cond-> declarations extended? (conj host/semantic-extension)) migrations
-                       (when source-copy (partial import-copy! source-copy)) (when-not extended? host/semantic-extension))
+                       nil (when-not extended? host/semantic-extension))
         controller (when channel (embedding/controller conn worker channel))
         search! (search/service conn worker) session-ref (atom nil)
         runners (atom {})
@@ -139,7 +111,7 @@
                            (when (or @session-ref (and (= mode :offline) (:store/import-manifest (d/entity @conn [:store/key :main]))))
                              (throw (ex-info "Recovery requires an idle synthetic instance" {})))
                            (reset! session-ref
-                             (sessions/service (if (= mode :inspect) (assoc-in storage [:sessions :recoverable-ids] (constantly [])) storage) options-for
+                             (sessions/service storage options-for
                                (merge (select-keys callbacks [:on-commit-error! :on-committed! :runners])
                                       {:clock clock :resolve-execution! (or (:resolve-execution! callbacks) resolve-space!)
                                        :delivery-by-source {:human :steer :agent :enqueue :space :enqueue :trigger :enqueue}})))))
@@ -164,9 +136,9 @@
                    (try (when controller ((:close! controller))) @stop-encoder!
                         (finally (db/close! conn))))}))
 
-(defn- compose! [{:keys [synthetic-product target origin source-copy] :as config} mode settings]
+(defn- compose! [{:keys [synthetic-product target origin] :as config} mode settings]
   (when (and synthetic-product
-             (not (and (nil? source-copy) (fn? (:options-for synthetic-product))
+             (not (and (fn? (:options-for synthetic-product))
                        (string? origin) (re-matches #"http://(?:127\.0\.0\.1|localhost):[0-9]+" origin))))
     (throw (ex-info "Local synthetic product and explicit model fixture required" {})))
   (doseq [root (:asset-roots settings)]
@@ -177,8 +149,8 @@
   (let [{:keys [db conn agent-directory start-synthetic! resolve-conversation! shutdown! runners session-ref clock]
          stored-models :models :as store}
         (open-store! config mode)
-        live? (= mode :live) inspect? (= mode :inspect)]
-    (if-not (or synthetic-product live? inspect?) (dissoc store :session-ref :runners :catalogue)
+        live? (= mode :live)]
+    (if-not (or synthetic-product live?) (dissoc store :session-ref :runners :catalogue)
       (let [catalogue (or (:catalogue store) (runner-api/catalogue-service db runners))
             models (merge stored-models (select-keys (:desktop-plan settings) [:chatgpt-models :chatgpt-token!]))
             memory-ref (atom nil)
@@ -271,7 +243,7 @@
                                                             (assoc deps :conn conn :spaces (:spaces store) :memories memories :native deps
                                                                    :session-ref session-ref :memory-task server/memory-task
                                                                    :learning-tasks (:tool-tasks (:teaching store)))))))
-                svc (start-synthetic! (or execute options-for) (assoc synthetic-product :resolve-execution! resolve! :runners (when-not inspect? runners)
+                svc (start-synthetic! (or execute options-for) (assoc synthetic-product :resolve-execution! resolve! :runners runners
                                                                      :on-committed! (if hooks (fn [uid event]
                                                                                                 (when-not (.startsWith ^String uid "space:")
                                                                                                   ((:emit! hooks) uid event)))
@@ -285,54 +257,31 @@
                 commands (product/service (assoc deps :sessions svc :resolve-execution! resolve!
                                                  :spaces collaboration :answer! (:answer! (:teaching store))))]
             (reset! stop-graph! (get-in graph-host [:graph-extraction :shutdown!]))
-            (if inspect?
-              {:sessions (select-keys svc [:metadata-for :list-threads!]) :graph-snapshot (:graph-snapshot graph-host)
-               :search (:search store) :shutdown! close!}
-              (do
-                (when live?
-                  ((:advance-triggers! store) (clock) :recover)
-                  (.scheduleWithFixedDelay timer ^Runnable
-                    #(try ((:advance-triggers! store) (clock) :tick)
-                          (catch Exception e (report! {:code :trigger_failed} e))) 1 1 java.util.concurrent.TimeUnit/SECONDS)
-                  (.scheduleWithFixedDelay timer ^Runnable
-                    #(try ((:recover! (:sandbox store))) ((:sleep-idle! (:sandbox store)))
-                          (catch Exception e (report! {:code :sandbox_failed} e))) 60 60 java.util.concurrent.TimeUnit/SECONDS))
-                (let [host (http/product-host
-                             (merge (dissoc store :session-ref :start-synthetic!) deps graph-host
-                                    {:accounts authority :asset-roots (:asset-roots settings)
-                                     :sessions svc :spaces collaboration :product commands :shutdown! close!}
-                                    (when live?
-                                      {:network (:network settings)
-                                       :plugin-catalogue (plugins/open (io/file target "runner-plugins"))
-                                       :runtimes (runtime/enabled-ids (:external-runtimes settings))
-                                       :runner-socket-response (partial socket/runner-response authority catalogue svc
-                                                                 (get-in settings [:network :runner])
-                                                                 (mcp/handler {:sessions svc :accounts authority :memories memories :session-ref session-ref}))})) origin)]
-                  (cond-> host live? (update :handler network/wrap (get-in settings [:network :browser])))))))
+            (when live?
+              ((:advance-triggers! store) (clock) :recover)
+              (.scheduleWithFixedDelay timer ^Runnable
+                #(try ((:advance-triggers! store) (clock) :tick)
+                      (catch Exception e (report! {:code :trigger_failed} e))) 1 1 java.util.concurrent.TimeUnit/SECONDS)
+              (.scheduleWithFixedDelay timer ^Runnable
+                #(try ((:recover! (:sandbox store))) ((:sleep-idle! (:sandbox store)))
+                      (catch Exception e (report! {:code :sandbox_failed} e))) 60 60 java.util.concurrent.TimeUnit/SECONDS))
+            (let [host (http/product-host
+                         (merge (dissoc store :session-ref :start-synthetic!) deps graph-host
+                                {:accounts authority :asset-roots (:asset-roots settings)
+                                 :sessions svc :spaces collaboration :product commands :shutdown! close!}
+                                (when live?
+                                  {:network (:network settings)
+                                   :plugin-catalogue (plugins/open (io/file target "runner-plugins"))
+                                   :runtimes (runtime/enabled-ids (:external-runtimes settings))
+                                   :runner-socket-response (partial socket/runner-response authority catalogue svc
+                                                             (get-in settings [:network :runner])
+                                                             (mcp/handler {:sessions svc :accounts authority :memories memories :session-ref session-ref}))})) origin)]
+              (cond-> host live? (update :handler network/wrap (get-in settings [:network :browser])))))
           (catch Throwable e (close!) (throw e)))))))
 
 (defn open! [config] (compose! config :offline (:synthetic-product config)))
-
-(defn inspect! [target]
-  (when-not (= :candidate (db/layout target)) (throw (ex-info "Existing store required" {})))
-  (compose! {:target target} :inspect {}))
 
 (defn product! [{:keys [data-dir origin sandbox] :as settings}]
   (upgrade/exclusive-host! data-dir
     #(compose! {:target data-dir :origin origin :sandbox sandbox :desktop-resources (:desktop-resources settings)
                 :admission (upgrade/require-admission! settings)} :live settings)))
-
-(defn convert! [source target binding]
-  (let [{:keys [conn shutdown!]} (open! {:target target :source-copy source})]
-    (try
-      (let [manifest (:store/import-manifest (d/entity @conn [:store/key :main]))]
-        (d/transact! conn [{:store/key :main :store/import-manifest (assoc manifest :binding binding)}]))
-      (finally (shutdown!))))
-  (let [store (open! {:target target})
-        [result users] (try [(audit/reconcile! source store) (mapv :v (d/datoms @(:conn store) :ave :user/id))]
-                            (finally ((:shutdown! store))))]
-    (when-not (= binding (get-in result [:manifest :binding])) (throw (ex-info "Store mismatch" {})))
-    (let [host (inspect! target)]
-      (try (doseq [uid users] ((:graph-snapshot host) uid))
-           (finally ((:shutdown! host)))))
-    result))

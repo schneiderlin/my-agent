@@ -51,9 +51,9 @@ ln -sfn "$ui" "$contents/Resources/runner-ui.js"
 ln -sfn "$root/components/my-agent-runner-ui/resources/public/my-agent-runner-ui/styles.css" "$contents/Resources/runner-ui.css"
 export MY_AGENT_RUNNER_ASSETS="$contents/Resources"
 export MY_AGENT_DESKTOP_PROJECT="$server" MY_AGENT_DESKTOP_DEVCTL=1
-unset MY_AGENT_DESKTOP_PROGRAM MY_AGENT_DEV_COMPONENTS
+unset MY_AGENT_DESKTOP_RESOURCES MY_AGENT_DEV_COMPONENTS
 if [[ -e "$runtime/data/local/server/datalevin-only.edn" ]]; then
-  export MY_AGENT_DESKTOP_PROGRAM="$runtime/server-program"
+  export MY_AGENT_DESKTOP_RESOURCES="$runtime"
   # Only the local Server consumes this channel. Do not enable app updates for Jolt.
   if [[ -n ${DESKTOP_SOURCE:-}${DESKTOP_PUBLIC_KEY:-} ]]; then
     version=$(sed -n 's/^(def version "\([0-9][0-9.]*\)")$/\1/p' "$root/components/my-agent-runner/src/my_agent_runner/version.clj")
@@ -62,10 +62,8 @@ if [[ -e "$runtime/data/local/server/datalevin-only.edn" ]]; then
        [[ $(plutil -extract source raw "$runtime/desktop-channel.json") == https://my-agent-dev.invalid/components/manifest.json ]]; then
     export MY_AGENT_DEV_COMPONENTS="$project/dev-components.py"
   fi
-  MY_AGENT_DESKTOP_CLASSPATH=$(sed "s|^|$MY_AGENT_DESKTOP_PROGRAM/|" "$MY_AGENT_DESKTOP_PROGRAM/classpath" | paste -sd : -)
-else
-  MY_AGENT_DESKTOP_CLASSPATH=$(cd "$server" && clojure -Spath -M:baml)
 fi
+MY_AGENT_DESKTOP_CLASSPATH=$(cd "$server" && clojure -Spath -M:baml)
 export MY_AGENT_DESKTOP_CLASSPATH
 export DYLD_LIBRARY_PATH="$project/.runtime/native:$base/Frameworks"
 if [[ -f "$runtime/data/local/tailnet.edn" ]]; then

@@ -1,7 +1,6 @@
 (ns com.zihao.agent-session.interface.datalevin
-  "Session persistence for the Datalevin host, including frozen SQLite imports."
-  (:require [clojure.edn :as edn]
-            [clojure.string :as str]
+  "Session persistence for the Datalevin host."
+  (:require [clojure.string :as str]
             [com.zihao.agent-db.interface :as db]
             [com.zihao.agent-inbox.interface.datalevin :as inbox]
             [com.zihao.agent-session-state.interface :as state]
@@ -13,13 +12,7 @@
             [com.zihao.agent-session.store :as store]
             [com.zihao.agent-session.tag :as tag]
             [com.zihao.agent-session.tool-result :as tool]
-            [datalevin.core :as d]
-            [next.jdbc :as jdbc]
-            [next.jdbc.result-set :as rs])
-  (:import [java.util UUID]))
-
-(defn- rows [db sql & args]
-  (jdbc/execute! db (into [sql] args) {:builder-fn rs/as-unqualified-lower-maps}))
+            [datalevin.core :as d]))
 
 (defn- present [m] (into {} (remove (comp nil? val)) m))
 
@@ -30,18 +23,6 @@
    :hidden? :thread/hidden? :created-at :thread/created-at :activity-at :thread/activity-at
    :status :thread/status :stopping? :thread/stopping? :execution-held? :thread/held?
    :waiting-for-answer? :thread/waiting-for-answer?})
-
-(defn- thread-record [{:keys [id user_id metadata_edn summary_edn control_edn]}]
-  (let [metadata (edn/read-string metadata_edn)
-        {:keys [runner-id handle] :as summary} (edn/read-string summary_edn)
-        kind (get-in metadata [:config :collaboration :kind] :personal)]
-    (when-not (and (= id (:id summary)) (= user_id (get-in metadata [:config :user-id] user_id)))
-      (throw (ex-info "Thread identity conflict" {})))
-    (present (merge (into {} (for [[k attr] summary-fields] [attr (get summary k)]))
-                    {:thread/owner (when-not (= :conversation kind) [:user/id user_id]) :thread/metadata metadata
-                     :thread/control (edn/read-string control_edn) :thread/kind kind
-                     :thread/runner (when runner-id [:runner/id runner-id])
-                     :thread/handle-key (when handle [user_id handle])}))))
 
 (defn- summary [db eid]
   (let [row (d/pull db (into [:thread/handle-key {:thread/runner [:runner/id]} {:thread/bot [:bot/id]}
@@ -58,10 +39,6 @@
       (into {} (for [dt (d/datoms snapshot :ave :thread/owner (:db/id user))
                      :let [s (summary snapshot (:e dt))]] [(:id s) s])))))
 
-(defn- legacy-id [thread turn address]
-  ;; Only for converting a frozen snapshot. New insertions always get fresh IDs.
-  (str (UUID/nameUUIDFromBytes (.getBytes (pr-str [thread turn address]) "UTF-8"))))
-
 (defn messages [snapshot uid thread-id]
   (let [thread (d/entity snapshot [:thread/id thread-id])
         owner (:thread/owner thread)]
@@ -74,30 +51,6 @@
            (remove #(#{:thinking :tool} (:message/role %)))
            (sort-by (juxt #(get-in % [:message/turn :turn/number]) :message/position))
            vec))))
-
-(defn- copy-lineage! [conn threads]
-  (let [by-id (into {} (map (fn [{:keys [id user_id summary_edn]}]
-                              [id (assoc (edn/read-string summary_edn) :owner user_id)]) threads))
-        copies (for [[id {:keys [owner fork-position parent-session-id]}] by-id
-                     :when (and fork-position (= owner (:owner (by-id parent-session-id))))
-                     :let [{:keys [turn-id round-id mode]} fork-position
-                           address (fn [m] [(get-in m [:message/turn :turn/number]) (:message/position m)])
-                           parent (into {} (map (juxt address identity)) (messages @conn owner parent-session-id))]
-                     m (messages @conn owner id)
-                     :let [[t :as pos] (address m) r (get-in m [:message/round :round/number])
-                           original (parent pos)]
-                     :when (and original (not (:message/external-id m))
-                                (or (< t turn-id) (and (= t turn-id) (or (nil? r) (< r round-id)
-                                                                         (and (= :branch mode) (= r round-id)))))
-                                (= (dissoc m :message/id :message/origin)
-                                   (dissoc original :message/id :message/origin)))]
-                 [(:message/id m) (:message/id original)])
-        parents (into {} copies)]
-    (d/transact! conn (mapv (fn [[id parent]]
-                              {:db/id [:message/id id] :message/copied-from parent
-                               :message/origin (loop [p parent seen #{id}]
-                                                 (when (seen p) (throw (ex-info "Cyclic copy lineage" {})))
-                                                 (if-let [next-id (parents p)] (recur next-id (conj seen p)) p))}) parents))))
 
 (defn- message [thread turn position id {:keys [text time source annotations images attachments role external-id round details]}]
   (present {:message/id id :message/origin id :message/thread [:thread/id thread]
@@ -124,91 +77,6 @@
                                 :call/ordinal ordinal :call/request (dissoc call :id :name)}]
                         (contains? outputs id) (conj {:result/call cid :result/output (get outputs id)}))))
                   (range) calls))))
-
-(defn- turn-records [thread t turn rounds outputs]
-  (let [{:keys [status started-at ended-at cancellation user-messages external-items]} turn
-        tid (str "t/" t)
-        answers (for [[r {:keys [result ended-at]}] rounds :when (not (str/blank? (:text result)))]
-                  [[:round r] {:role :assistant :round (str tid "/r/" r) :text (:text result)
-                               :source {:kind :model} :time ended-at}])
-        external (for [[id item] (sort-by (comp :ordinal val) external-items) :when (:final? item)]
-                   [[:external id] {:role (or (:role item) :assistant) :text (:text item) :time (:time item)
-                                    :external-id id :source {:kind :external} :details (dissoc item :text)}])
-        inputs (map-indexed (fn [i input] [[:input i] (select-keys input [:text :time :source :images :attachments :annotations])]) user-messages)]
-    (when (and (some? (:answer turn)) (not= (:answer turn) (get-in (last rounds) [1 :result :text])))
-      (throw (ex-info "Turn answer differs from final Round" {})))
-    (concat [(present {:db/id tid :turn/thread [:thread/id thread] :turn/number t :turn/status status
-                       :turn/started-at started-at :turn/ended-at ended-at :turn/cancellation cancellation
-                       :turn/execution-state (not-empty (cond-> (dissoc turn :user-messages :status :started-at
-                                                                      :ended-at :cancellation :external-items)
-                                                         (some? (:answer turn)) (dissoc :answer)))})]
-            (mapcat (fn [[r row]] (round-records tid r row (get outputs [t r]))) rounds)
-            (map-indexed (fn [pos [address input]] (message thread tid pos (legacy-id thread t address) input))
-                         (concat inputs answers external)))))
-
-(defn- import-history! [conn source id]
-  (let [turns (rows source "SELECT turn_id,turn_edn FROM turns WHERE session_id=? ORDER BY turn_id" id)
-        rounds (group-by :turn_id (rows source "SELECT * FROM rounds WHERE session_id=? ORDER BY turn_id,round_id" id))
-        outputs (reduce (fn [m {:keys [turn_id round_id tool_id output_edn]}]
-                          (assoc-in m [[turn_id round_id] tool_id] (edn/read-string output_edn)))
-                        {} (rows source "SELECT * FROM tool_results WHERE session_id=?" id))
-        history (mapcat (fn [{:keys [turn_id turn_edn]}]
-                          (turn-records id turn_id (edn/read-string turn_edn)
-                                        (mapv (fn [r] [(:round_id r) (edn/read-string (:round_edn r))])
-                                              (get rounds turn_id)) outputs)) turns)
-        executions (for [{:keys [execution_id turn_id round_id started_at snapshot_edn]}
-                         (rows source "SELECT * FROM session_executions WHERE session_id=?" id)]
-                     {:execution/id execution_id :execution/turn (str "t/" turn_id) :execution/round-number round_id
-                      :execution/started-at started_at :execution/snapshot (edn/read-string snapshot_edn)})
-        cuts (for [{:keys [sequence cut_turn_id cut_round_id record_edn]}
-                   (rows source "SELECT * FROM session_compactions WHERE session_id=?" id)]
-               {:compaction/thread [:thread/id id] :compaction/sequence sequence :compaction/cut-turn cut_turn_id
-                :compaction/cut-round cut_round_id :compaction/record (edn/read-string record_edn)})]
-    (d/transact! conn (vec (concat history executions cuts)))))
-
-(def ^:private history-tables
-  ;; Executions can precede the first Round; their required parent is the Turn.
-  [["sessions" :thread/id nil]
-   ["deleted_sessions" :tombstone/thread-id nil]
-   ["session_summaries" :thread/id "sessions p ON p.id=c.id AND p.user_id=c.user_id"]
-   ["turns" :turn/number "sessions p ON p.id=c.session_id"]
-   ["rounds" :round/number "turns p USING(session_id,turn_id)"]
-   ["tool_results" :result/call "rounds p USING(session_id,turn_id,round_id)"]
-   ["session_executions" :execution/id "turns p USING(session_id,turn_id)"]
-   ["session_compactions" :compaction/sequence "sessions p ON p.id=c.session_id"]])
-
-(defn import-threads! [conn source]
-  (doseq [[table _ parent] history-tables :when parent]
-    (when (seq (rows source (str "SELECT 1 FROM " table " c LEFT JOIN " parent " WHERE p.rowid IS NULL LIMIT 1")))
-      (throw (ex-info "Orphaned session history" {:table table}))))
-  (let [threads (rows source "SELECT s.*, i.summary_edn FROM sessions s LEFT JOIN session_summaries i
-                              ON s.id=i.id AND s.user_id=i.user_id ORDER BY s.id")
-        deleted (rows source "SELECT id FROM deleted_sessions")
-        high (:n (first (rows source "SELECT coalesce(max(execution_id),0) n FROM session_executions")))]
-    (d/transact! conn (into [{:counter/key "execution" :counter/last high}]
-                            (concat (map thread-record threads) (map #(hash-map :tombstone/thread-id (:id %)) deleted))))
-    (doseq [{:keys [id]} threads] (import-history! conn source id))
-    (copy-lineage! conn threads)
-    (let [counts (into {} (for [[table attr] history-tables
-                                :let [expected (:n (first (rows source (str "SELECT count(*) n FROM " table))))
-                                      actual (count (d/datoms @conn :ave attr))]]
-                            (do (when-not (= expected actual)
-                                  (throw (ex-info "Session history count mismatch" {:table table :expected expected :actual actual})))
-                                [table actual])))]
-      {:threads (count threads) :deleted (count deleted) :counts counts})))
-
-(defn import-tags! [conn source]
-  (let [tags (rows source "SELECT * FROM account_tags")
-        links (rows source "SELECT st.*,t.user_id AS owner,s.user_id AS recipient FROM session_tags st
-                            LEFT JOIN account_tags t ON t.id=st.tag_id LEFT JOIN sessions s ON s.id=st.session_id")]
-    (when-not (every? #(and (:owner %) (= (:owner %) (:recipient %))) links)
-      (throw (ex-info "Foreign or missing tag" {})))
-    (d/transact! conn (mapv (fn [{:keys [id user_id name color created_at]}]
-                              {:tag/id id :tag/owner [:user/id user_id] :tag/name name
-                               :tag/color color :tag/created-at created_at}) tags))
-    (d/transact! conn (mapv (fn [{:keys [session_id tag_id]}]
-                              [:db/add [:thread/id session_id] :thread/tags [:tag/id tag_id]]) links))
-    {:tags (count tags) :links (count links)}))
 
 (defn- summary-values [thread ks]
   (into {} (for [k ks] [k (get thread (summary-fields k))])))
