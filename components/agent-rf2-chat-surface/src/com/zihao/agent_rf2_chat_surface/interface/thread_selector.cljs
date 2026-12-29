@@ -3,7 +3,8 @@
             [com.zihao.agent-rf2-chat-surface.ui.thread-selector.event :as event]
             [com.zihao.agent-rf2-chat-surface.ui.thread-selector.model :as model]
             [com.zihao.agent-rf2-chat-surface.ui.thread-selector.sub :as sub]
-            [com.zihao.re-frame-component.interface :as component]))
+            [com.zihao.re-frame-component.interface :as component]
+            [com.zihao.re-frame-component.interface.controls :as control]))
 
 (def state sub/render-model-id)
 (def thread-label-attrs thread-open/tree-label-attrs)
@@ -66,6 +67,30 @@
 (def set-title-filter-action model/set-title-filter-action)
 (def set-workdir-filter-action model/set-workdir-filter-action)
 (def create-action model/create-action)
+
+(defn create-button [attrs label request! content]
+  [control/button (assoc attrs :title label :aria-label label :data-action create-action
+                         :on-click (fn [_] (request!))) content])
+
+(defn search-input [attrs value change!]
+  [component/ime-safe-input (assoc attrs :type "text" :value (or value "")
+                                  :data-action set-title-filter-action :on-value change!)])
+
+(defn thread-selector
+  "One controlled list or folder. The host supplies rows and optional branch controls.
+   Opening the selected row again also calls on-select, so a drawer can close."
+  [{:keys [threads query active-thread-id attrs expanded on-expand on-select render-row]}]
+  (let [rows (if (seq query) (model/filter-threads threads query nil) threads)]
+    (when (seq rows)
+      (component/tree
+       {:mode :single :value active-thread-id :current active-thread-id
+        :expanded expanded :expand-on-press? false :on-expanded-change on-expand
+        :on-value-change #(when % (on-select %))
+        :on-action #(when (= % active-thread-id) (on-select %))
+        :attrs attrs
+        :children (mapv (fn [row]
+                          (with-meta (render-row row) {:key (or (:id row) (get-in row [:thread :id]))})) rows)}))))
+
 (def create-in-group-action model/create-in-group-action)
 (def open-tag-editor-action model/open-tag-editor-action)
 (def toggle-thread-tag-action model/toggle-thread-tag-action)

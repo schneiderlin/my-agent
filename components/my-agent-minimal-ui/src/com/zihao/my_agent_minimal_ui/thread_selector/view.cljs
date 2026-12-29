@@ -552,15 +552,12 @@
 
 (defn directory-tree [{:keys [dispatch context] :as row-options} {:keys [rows key expanded-ids]} open!]
   (let [current (some #(when (:active? %) (get-in % [:thread :id])) (selector/rows-in-order rows))]
-    (component/tree
-     {:mode :single :value current :current current
-      :expanded expanded-ids :expand-on-press? false
-      :on-expanded-change #(dispatch [selector/set-branch-expanded-id context key %])
-      :on-value-change #(when % (open! %))
-      :on-action #(when (= current %) (open! %))
+    (selector/thread-selector
+     {:threads rows :active-thread-id current :expanded expanded-ids
+      :on-expand #(dispatch [selector/set-branch-expanded-id context key %])
+      :on-select open!
       :attrs {:class "bot-tree"}
-      :children (mapv (fn [row]
-                        ^{:key (get-in row [:thread :id])} [thread-row (assoc row-options :directory? true) row]) rows)})))
+      :render-row #(vector thread-row (assoc row-options :directory? true) %)})))
 
 (defn- preview-tags-node
   "The tag region of one peek card: this account's vocabulary, with the editor
@@ -650,34 +647,12 @@
                   (sx/attrs "minimal-chat__group-create" (if mobile? :mobileThreadGroupCreate :threadGroupCreate)))
          [group-create-icon]])]
      (when expanded?
-       ;; One tree per folder: the folder is the group a person opens, and the
-       ;; Threads inside it are the rows that nest. Selection is the open Thread,
-       ;; so the list and the conversation cannot disagree; `:current` is the same
-       ;; row, which keeps the tab stop and its ancestors on screen.
-       (component/tree
-        {:mode :single
-         :value active-thread-id
-         :current active-thread-id
-         :expanded expanded-ids
-         ;; A press opens a Thread. The indicator and the arrow keys fold a
-         ;; branch, so reading a parent never folds it away by accident.
-         :expand-on-press? false
-         :on-value-change #(when %
-                             (select-thread! dispatch context % select-via-callback?
-                                             on-thread-select))
-         ;; A press on the row that is already open changes no value, so the tree
-         ;; reports it as an action instead. It still means "open this Thread" —
-         ;; and on a phone it is how the list closes itself.
-         :on-action (fn [id]
-                      (when (= id active-thread-id)
-                        (select-thread! dispatch context id select-via-callback?
-                                        on-thread-select)))
-         :on-expanded-change #(dispatch [selector/set-branch-expanded-id context key %])
+       (selector/thread-selector
+        {:threads rows :active-thread-id active-thread-id :expanded expanded-ids
+         :on-select #(select-thread! dispatch context % select-via-callback? on-thread-select)
+         :on-expand #(dispatch [selector/set-branch-expanded-id context key %])
          :attrs (sx/attrs "minimal-chat__tree" (if mobile? :mobileThreadTree :threadTree))
-         :children (mapv (fn [row]
-                           ^{:key (get-in row [:thread :id])}
-                           [thread-row row-options row])
-                         rows)}))]))
+         :render-row #(vector thread-row row-options %)}))]))
 
 (defn- render-create-form
   [{:keys [model-options workdirs create-form dispatch copy]} context]
@@ -847,26 +822,21 @@
            (when (and filtered? (= :closed @search*))
              [:span (sx/attrs "minimal-chat__active-dot" :filterDot)])])
         (when create-enabled?
-          [:button (sx/merge-ui-attrs
-                    {:type "button"
-                     :title (:new copy) :aria-label (:new copy)
-                     :disabled (boolean (:open? create-form))
-                     :data-action selector/create-action
-                     :on-click #(if on-create-requested
-                                  (invoke-without-value! dispatch on-create-requested)
-                                  (dispatch [selector/open-create-id context create-input]))}
-                    (sx/attrs "minimal-chat__create" :indexAction))
-           (icons/icon :plus {:size 20})])])
+          (selector/create-button
+           (sx/merge-ui-attrs {:disabled (boolean (:open? create-form))} (sx/attrs "minimal-chat__create" :indexAction))
+           (:new copy)
+           #(if on-create-requested
+              (invoke-without-value! dispatch on-create-requested)
+              (dispatch [selector/open-create-id context create-input]))
+           (icons/icon :plus {:size 20})))])
        (when (and (not (:open? create-form)) (not= :closed @search*))
          [:div (sx/merge-ui-attrs {:on-key-down escape!}
                                   (sx/attrs "minimal-chat__filters" :filters (when mobile? :mobileFilters)))
           [:div (sx/attrs "minimal-chat__search-row" :searchRow)
-           [component/ime-safe-input
-            (sx/merge-ui-attrs {:type "text" :auto-focus true :value title-filter
-                                :placeholder (:filter-title copy) :aria-label (:filter-title-label copy)
-                                :data-action selector/set-title-filter-action
-                                :on-value #(dispatch [selector/set-title-filter-id context %])}
-                               (sx/attrs "minimal-chat__title-filter" :searchInput))]
+           (selector/search-input
+            (sx/merge-ui-attrs {:auto-focus true :placeholder (:filter-title copy) :aria-label (:filter-title-label copy)}
+                               (sx/attrs "minimal-chat__title-filter" :searchInput))
+            title-filter #(dispatch [selector/set-title-filter-id context %]))
            [:button (sx/merge-ui-attrs
                      {:type "button" :title advanced-label :aria-label advanced-label
                       :data-action "thread-selector/advanced" :aria-expanded (not= :title @search*)
