@@ -19,13 +19,11 @@
 (defn envelope
   "The first line a receiving model reads, or nil when the sender needs no label.
 
-   Only agent mail is labelled: the model already knows who the user is, and a
-   user prefix would be re-sent on every Turn of every conversation. Which name
-   the sender reads under is `thread-reference/label`, the same rule a history
-   read and a sender chip apply — a Thread without a handle is named by its id,
-   so an old sender still reads as a sender instead of disappearing."
+   A Thread uses its handle or ID. Other trusted host sources can supply a
+   label without impersonating a Thread. Human input needs no prefix."
   [message]
-  (when-let [label (state/thread-label (state/thread-reference-from-source (:source message)))]
+  (when-let [label (or (state/thread-label (state/thread-reference-from-source (:source message)))
+                       (get-in message [:source :label]))]
     (str "[from " label "]\n")))
 
 (defn journal-entry
@@ -36,8 +34,11 @@
    reads it as that first line), and the owning Turn travels in metadata."
   [turn message]
   (let [rendered (annotation/model-message message)
-        text (str (envelope message) (or (:text rendered) ""))]
-    (with-meta (cond-> (-> rendered (dissoc :source :time) (assoc :role :user))
+        text (str (envelope message) (or (:text rendered) "")
+                  (when (seq (:attachments message))
+                    (str "\nAttachments: " (str/join ", " (for [{:keys [id mime]} (:attachments message)]
+                                                            (str id " (" mime ")"))))))]
+    (with-meta (cond-> (-> rendered (dissoc :source :time :attachments) (assoc :role :user))
                  (not (str/blank? text)) (assoc :text text))
       {:session/turn turn})))
 

@@ -64,6 +64,17 @@ or a migration marker into a fresh checkout. The product test uses a disposable
 Datalevin store. The ChatGPT tests use simulated credentials and responses.
 ChatGPT plan access is separate from My Agent login and off by default.
 
+### Inspect a local Datalevin store
+
+With Babashka installed, run `bb my-agent:db --help` or `bb my-agent:db:test`.
+`bb my-agent:db sessions 10` reads `.runtime/my-agent-desktop/data/local/server`.
+Use `--data-dir DIR` to select the directory containing `data.mdb` for another
+local instance. Use `session HANDLE`, `rounds HANDLE --turn 1`, `tools HANDLE
+--name bash` or `schema round` after `bb my-agent:db` to narrow the output.
+The command opens the source read-only, queries a temporary snapshot and removes
+it on exit. Allow space for one copy. There is no remote or SQLite fallback.
+Output may include private messages and tool results. Keep it out of the repo.
+
 ## License and source provenance
 
 My Agent's own code uses the [MIT License](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md)
@@ -76,7 +87,7 @@ replaces the original graph processing and region rendering, and removes the
 external graph importer. Existing My Agent account files remain readable. The two
 MIT-licensed UI dependencies are included as source with their licenses:
 
-- [re-frame-component](https://github.com/schneiderlin/re-frame-component/tree/d4d1106e2fe081438843e1861cf1f18f59916a66)
+- [re-frame-component](https://github.com/schneiderlin/re-frame-component/tree/d4d1106e2fe081438843e1861cf1f18f59916a66) with a local change to render thread references through the shared reference chip
 - [re-frame-playbook](https://github.com/schneiderlin/re-frame-playbook/tree/38a96fb3b83cfc06ee768d0cd3c2f56629579fde)
 
 Windows packaging sources are included but have not been verified on Windows.

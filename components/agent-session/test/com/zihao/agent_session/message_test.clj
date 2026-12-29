@@ -19,6 +19,12 @@
   (testing "a Thread with no handle is still named, by its id"
     (is (= "[from child]\nhi"
            (text {:text "hi" :source {:kind :agent :thread-id "child"}}))))
+  (testing "a named host can reference a file without sending its storage metadata"
+    (let [entry (message/journal-entry 1 {:source {:kind :external :label "Library"}
+                                          :text "Preview" :attachments [{:id "clip" :mime "video/mp4"
+                                                                          :path "private"}]})]
+      (is (= "[from Library]\nPreview\nAttachments: clip (video/mp4)" (:text entry)))
+      (is (not (contains? entry :attachments)))))
   (testing "the account's own input is never labelled"
     (is (= "hi" (text {:text "hi" :source {:kind :human}}))))
   (testing "a message stored before provenance existed reads as plain input"

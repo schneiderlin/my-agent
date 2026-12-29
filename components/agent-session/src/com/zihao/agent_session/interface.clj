@@ -110,7 +110,9 @@
     `:execution-allowed?`, `:result->value` and `:allowed-tool-names` (an optional
     set of names admitted before Server/Runner dispatch). An optional
     `:finish-tool-name` names a registered Server tool whose successful batch
-    completes the Turn without another model request.
+    completes the Turn without another model request. `:resolve-thread-execution!`
+    can replace the service resolver for this Thread, with the same metadata
+    input and secret-free snapshot result, including for non-catalogue models.
   - `options` — service options map:
     - `:resolve-execution!` — resolves the current owned metadata to a secret-free
       config at Turn admission and explicit retry for catalogue-backed Threads.
@@ -262,15 +264,18 @@
                                (options-for id (cond-> (assoc binding :handle (:handle persistence))
                                                  config (assoc :config config)))))
                      options (build config)
+                     ;; A host may own the execution snapshot for this specific Thread.
+                     resolve-turn! (or (:resolve-thread-execution! options)
+                                       (when (and (:model-id config) (get-in persistence [:resume :metadata :agent-id]))
+                                         resolve-execution!))
                      runtime (if-let [dispatch (:external-dispatch! options)]
                                (external/start! persistence dispatch (:recover-external? options))
                                (loop-runtime/start!
                                  (cond-> (assoc options :persistence persistence)
-                                   (and resolve-execution! (:model-id config) (not (:read-only? config))
-                                        (get-in persistence [:resume :metadata :agent-id]))
+                                   (and resolve-turn! (not (:read-only? config)))
                                    (assoc :build-execution build
                                           :resolve-execution!
-                                          #(resolve-execution! (:metadata (store/metadata-for db (:user-id config) id)))))))
+                                          #(resolve-turn! (:metadata (store/metadata-for db (:user-id config) id)))))))
                      index> (chat/index-signal id (:config persistence) (:signal runtime))]
                  (assoc runtime :chat-index index>))))
          pool (managed/start! db open! (or idle-clock #(quot (System/nanoTime) 1000000)))

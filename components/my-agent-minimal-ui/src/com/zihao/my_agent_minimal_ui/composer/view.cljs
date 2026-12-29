@@ -21,20 +21,19 @@
 
 (defn- attachments [t items remove!]
   [:div (recipe-attrs :composerAttachments :composerAttachmentsVisible)
-   (for [{:keys [upload-id preview-url name]} items]
+   (for [{:keys [upload-id preview-url name mime]} items]
      ^{:key upload-id}
      [:div (recipe-attrs :composerAttachment)
       [:a {:href preview-url :target "_blank" :rel "noopener noreferrer"}
-       [:img (assoc (recipe-attrs :composerAttachmentImage)
-                    :src preview-url :alt name :loading "lazy")]]
+       (if (str/starts-with? (or mime "") "video/")
+         [:video (assoc (recipe-attrs :composerAttachmentImage)
+                        :src preview-url :aria-label name :muted true :plays-inline true :preload "metadata")]
+         [:img (assoc (recipe-attrs :composerAttachmentImage)
+                      :src preview-url :alt name :loading "lazy")])]
       (button :composerAttachmentRemove (t :composer/remove-attachment)
               {:data-action "composer/remove-attachment" :data-upload-id upload-id
                :on-click #(remove! upload-id)} "×")
       [:span (recipe-attrs :composerAttachmentName) name]])])
-
-(def ^:private codec
-  #js {:format (fn [token] (composer/token-text (js->clj token :keywordize-keys true)))
-       :parse (fn [text] #js [(str text)])})
 
 (defn- draft [^js api]
   (composer/draft-from-js (.getValue api)))
@@ -66,14 +65,8 @@
                 uploading-images? running? cancel-pending? submitting? annotation-drafts
                 resume-request error]} state
         {:keys [completion-triggers sources]} (composer/suggestion-props state)
-        send! (fn [e]
-                (.preventDefault e)
-                (when-let [^js api (:api @handle)]
-                  (dispatch [composer/submit context
-                             {:text (.getText api codec) :draft (draft api)}])))
-        upload! (fn [files]
-                  (when (and can-upload? (seq files))
-                    (dispatch [composer/upload context {:files (vec files)}])))]
+        {:keys [accept upload! paste! submit!]} (composer/input-actions handle context dispatch state)
+        send! (fn [e] (.preventDefault e) (submit!))]
     [:div (assoc (recipe-attrs :composerBand)
                  :data-module "composer" :data-composer-root "true"
                  :data-active-thread-id active-thread-id
@@ -85,7 +78,7 @@
        [:input {:type "file" :hidden true :multiple true :disabled (not can-upload?)
                 :id (dom-id "rf2-image-upload-input" context)
                 :ref (fn [node] (reset! picker node) nil)
-                :accept "image/png,image/jpeg,image/gif,image/webp"
+                :accept accept
                 :on-change (fn [e]
                              (let [node (.-target e)]
                                (upload! (array-seq (.-files node)))
@@ -101,9 +94,7 @@
           :menu-empty {:text (t :composer/no-matches)}
           :on-change (fn [value _] (reset! report [value-key (composer/has-content? value)]))
           :on-blur #(checkpoint! handle dispatch context active-thread-id)
-          :on-paste (fn [e]
-                      (upload! (filter #(str/starts-with? (.-type %) "image/")
-                                       (some-> e .-clipboardData .-files array-seq))))}]
+          :on-paste paste!}]
         (when (seq (:attachments state))
           [attachments t (:attachments state) #(dispatch [composer/remove-attachment context %])])
         [:div (recipe-attrs :composerToolbar)

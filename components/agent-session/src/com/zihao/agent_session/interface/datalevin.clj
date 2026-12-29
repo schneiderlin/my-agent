@@ -68,7 +68,7 @@
     (when (and (:user/active? owner) (= uid (:user/id owner)))
       (->> (d/datoms snapshot :ave :message/thread (:db/id thread))
            (map #(d/pull snapshot [:message/id :message/role :message/position :message/content
-                                   :message/origin :message/copied-from :message/created-at :message/attachments
+                                   :message/origin :message/copied-from :message/created-at :message/attachments :message/files
                                    :message/annotations :message/source-kind :message/source-details :message/external-id
                                    {:message/turn [:turn/number]} {:message/round [:round/number :round/status]}] (:e %)))
            (remove #(#{:thinking :tool} (:message/role %)))
@@ -99,13 +99,13 @@
                                                  (when (seen p) (throw (ex-info "Cyclic copy lineage" {})))
                                                  (if-let [next-id (parents p)] (recur next-id (conj seen p)) p))}) parents))))
 
-(defn- message [thread turn position id {:keys [text time source annotations images role external-id round details]}]
+(defn- message [thread turn position id {:keys [text time source annotations images attachments role external-id round details]}]
   (present {:message/id id :message/origin id :message/thread [:thread/id thread]
             :message/turn turn :message/position position :message/round round
             :message/role (or role :user) :message/source-kind (or (:kind source) :unknown)
             :message/source-thread-id (:thread-id source) :message/source-details (or details source)
             :message/external-id external-id :message/created-at time
-            :message/attachments images :message/annotations annotations
+            :message/attachments images :message/files attachments :message/annotations annotations
             (if (#{:thinking :tool} role) :message/internal-content :message/content) text}))
 
 (defn- round-records [turn r round outputs]
@@ -134,7 +134,7 @@
         external (for [[id item] (sort-by (comp :ordinal val) external-items) :when (:final? item)]
                    [[:external id] {:role (or (:role item) :assistant) :text (:text item) :time (:time item)
                                     :external-id id :source {:kind :external} :details (dissoc item :text)}])
-        inputs (map-indexed (fn [i input] [[:input i] (select-keys input [:text :time :source :images :annotations])]) user-messages)]
+        inputs (map-indexed (fn [i input] [[:input i] (select-keys input [:text :time :source :images :attachments :annotations])]) user-messages)]
     (when (and (some? (:answer turn)) (not= (:answer turn) (get-in (last rounds) [1 :result :text])))
       (throw (ex-info "Turn answer differs from final Round" {})))
     (concat [(present {:db/id tid :turn/thread [:thread/id thread] :turn/number t :turn/status status
@@ -295,7 +295,7 @@
                                   :turn/status :running :turn/started-at now}]
                                 (map-indexed (fn [pos input]
                                                (message sid "external" pos (str (random-uuid))
-                                                        (assoc (select-keys input [:text :images :annotations :time])
+                                                        (assoc (select-keys input [:text :images :attachments :annotations :time])
                                                                :source {:kind :human :user-id uid}))) (:messages event))))
           (-> c (assoc :active? true :external-execution (:execution event) :external-sequence 0)
               (assoc-in [:state :status] :running)))
@@ -335,7 +335,7 @@
                                 :turn/status :running :turn/started-at now}]
                               (map-indexed (fn [i item]
                                              (message sid "turn" i (str (random-uuid))
-                                                      (select-keys (:message item) [:text :time :source :images :annotations])))
+                                                      (select-keys (:message item) [:text :time :source :images :attachments :annotations])))
                                            batch)))
         (-> c (assoc :active? true :round 0) (assoc-in [:state :status] :running)))
       :round/started

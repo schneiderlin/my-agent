@@ -6,8 +6,10 @@
    [com.zihao.my-agent-minimal-ui.icons :as icons]
    [com.zihao.my-agent-minimal-ui.shared-attrs :as sx]
    [com.zihao.my-agent-minimal-ui.thread-attention.view :as attention-view]
+   #?(:cljs [com.zihao.my-agent-minimal-ui.thread-peek.view :as peek])
    [com.zihao.agent-session-state.interface :as session-state]
    [com.zihao.markdown-rendering.interface :as markdown]
+   #?(:cljs [com.zihao.my-agent-minimal-ui.conversation.media :as media])
    [com.zihao.re-frame-component.interface :as component]))
 
 (defn- step-token-info-text
@@ -107,18 +109,6 @@
     (keyword? value) (name value)
     (nil? value) ""
     :else (str value)))
-
-(defn- thread-chip-hover-attrs
-  "Pointer wiring for a Thread chip: opening the peek is the panel's business, so
-   this only forwards its two callbacks."
-  [snapshot on-thread-peek on-thread-peek-leave]
-  #?(:cljs (cond-> {}
-             (and on-thread-peek snapshot)
-             (assoc :on-pointer-enter (fn [event]
-                                        (on-thread-peek snapshot (.-currentTarget event))))
-             on-thread-peek-leave
-             (assoc :on-pointer-leave (fn [_event] (on-thread-peek-leave))))
-     :clj {}))
 
 (defn- disclosure-node
   "One disclosure: a band a person presses and the panel it shows.
@@ -419,11 +409,16 @@
                         (sx/attrs "minimal-chat__user-content" :folioMessageContent (when (:mobile? ctx) :mobileFolioText)))
      (chat/user-references (message-markdown tree ctx) ctx)]))
 
-(defn- thread-chip-node [reference anchor {:keys [thread-peeks on-thread-peek on-thread-peek-leave on-open-thread copy]}]
+(defn- thread-chip-node [reference anchor {:keys [thread-peeks on-open-thread copy]}]
   (when-let [chip (chat/thread-chip thread-peeks reference)]
-    (let [snapshot (get thread-peeks (:thread chip))]
-      [:span.tool-thread-ref (thread-chip-hover-attrs snapshot on-thread-peek on-thread-peek-leave)
-       (chat/thread-reference chip "minimal-chat__tool-thread-ref" on-open-thread anchor)
+    (let [snapshot (get thread-peeks (:thread chip))
+          trigger (chat/thread-reference chip "minimal-chat__tool-thread-ref" on-open-thread anchor)]
+      [:span.tool-thread-ref
+       #?(:cljs (if snapshot
+                  (component/hover-card {:trigger trigger
+                                         :content [peek/card-view (assoc snapshot :copy copy)]})
+                  trigger)
+          :clj trigger)
        (attention-view/indicator false copy (:attention snapshot))])))
 
 (defn- collaboration-row [item {:keys [copy t anchor-row-id collapsed-tool-sections]} event chip text body]
@@ -492,6 +487,7 @@
          (or (user-content-node item ctx)
              [:div (sx/merge-ui-attrs {:class "message-content"} (sx/attrs "minimal-chat__user-content" :folioMessageContent (when (:mobile? ctx) :mobileFolioText)))
               (chat/user-references (or content "") ctx)])
+         #?(:cljs (media/previews (:message-media item)))
          (when-let [notes (seq (:annotations item))]
            (render-sent-annotations notes t render-annotations))
          (when (or streaming? status)
@@ -641,10 +637,12 @@
                                           copied-step-reference
                                           ctx)))]
     [:div assistant-attrs
+     (when-let [label (:author-label item)] [:div.minimal-chat__author label])
      (when-not localized-error
        ((or (:wrap-review-body item) identity)
         (or (assistant-content-node item derived-error-text ctx)
             [:div.message-content (or content "")])))
+     #?(:cljs (media/previews (:message-media item)))
      (when-let [text (step-token-info-text step-usage)]
        [:div.step-token-info (sx/attrs "minimal-chat__token-info" :folioTokenInfo) text])
      (if localized-error
@@ -1558,6 +1556,7 @@
                          :on-scroll on-scroll
                          :ref scroll-node-ref
                          :data-module "conversation"
+                         :data-reference-chips ""
                          :data-state state
                          :data-active-thread-id (attr-value active-thread-id)
                  ;; A host that wants a row's actions only while it is being read

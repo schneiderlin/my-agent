@@ -1,0 +1,8 @@
+{:tasks
+ {my-agent:db
+  {:doc "Inspect a local Datalevin snapshot: sessions, session, rounds, tools, schema"
+   :task (apply shell "bb" "bb/my_agent_db.clj" *command-line-args*)}
+  my-agent:db:test
+  {:doc "Check local queries against a disposable Datalevin store"
+   :task (shell {:dir "projects/my-agent-missionary"}
+                "clojure -J--add-opens=java.base/java.nio=ALL-UNNAMED -M -i ../../bb/my_agent_evidence.clj -i ../../bb/my_agent_dtlv.clj ../../bb/my_agent_dtlv_test.clj")}}}

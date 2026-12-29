@@ -110,7 +110,7 @@
 
 (defn admit-human! [conn uid thread-id receipt-id input]
   (enqueue! conn uid thread-id receipt-id :human :steer
-            (assoc (select-keys input [:text :images :time :annotations]) :source {:kind :human :user-id uid})))
+            (assoc (select-keys input [:text :images :attachments :time :annotations]) :source {:kind :human :user-id uid})))
 
 (defn pending [snapshot thread-id]
   (when-let [thread (d/entity snapshot [:thread/id thread-id])]

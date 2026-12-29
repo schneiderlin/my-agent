@@ -1789,6 +1789,19 @@ graph TD
                   {:type :assistant :step-id "collab-parent-reply"
                    :content "Three failing cases is what I expected. Fix the fixture first."
                    :streaming? false}]}]
+        [:incoming-without-preview
+         ;; An address still opens its origin before the Thread index arrives.
+         {:active-thread-id "thread-collab-incoming"
+          :items [{:type :user :step-id "collab-unindexed-message"
+                   :content "The fixture is fixed."
+                   :source {:kind :agent :thread-id "child-2" :handle "fixture-fix"
+                            :origin {:turn 1 :round 0 :tool-call-id "call-2"}}}]}]
+        [:media-reply
+         {:active-thread-id "demo-assets" :preview-theme {:design-system :minimal}
+          :items [{:type :assistant :step-id "demo-icon" :author-label "Design"
+                   :content "Here is the app icon."
+                   :message-media [{:id "icon" :mime "image/png" :label "App icon"
+                                    :url "/icons/my-agent-192.png" :download-label "Download icon"}]}]}]
         [:spawn-row
          ;; The sender's view: a tool row that names the Thread it created. It
          ;; stands on its own instead of folding into a tool group, because that

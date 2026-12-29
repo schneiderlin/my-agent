@@ -1,6 +1,7 @@
 (ns com.zihao.agent-rf2-chat-surface.interface.composer
   "Scoped RF2 queries, events and draft operations for chat inputs."
-  (:require [com.zihao.agent-rf2-chat-surface.command :as command]
+  (:require [clojure.string :as str]
+            [com.zihao.agent-rf2-chat-surface.command :as command]
             [com.zihao.agent-rf2-chat-surface.scope :as scope]
             [com.zihao.agent-rf2-chat-surface.ui.composer.event :as event]
             [com.zihao.agent-rf2-chat-surface.ui.composer.model :as model]
@@ -22,6 +23,25 @@
 (def box-content model/box-content)
 (def token-text model/token-text)
 (def draft-from-js model/draft-from-js)
+
+(def ^:private codec
+  #js {:format (fn [token] (token-text (js->clj token :keywordize-keys true)))
+       :parse (fn [text] #js [(str text)])})
+
+(defn input-actions [handle context dispatch {:keys [can-upload? allow-video?]}]
+  (let [upload! (fn [files]
+                  (when (and can-upload? (seq files))
+                    (dispatch [upload context {:files (vec files)}])))]
+    {:accept (if allow-video? "image/*,video/*" "image/png,image/jpeg,image/gif,image/webp")
+     :upload! upload!
+     :paste! (fn [e]
+               (upload! (filter #(or (str/starts-with? (.-type %) "image/")
+                                     (and allow-video? (str/starts-with? (.-type %) "video/")))
+                                (some-> e .-clipboardData .-files array-seq))))
+     :submit! (fn []
+                (when-let [^js api (:api @handle)]
+                  (dispatch [submit context {:text (.getText api codec)
+                                             :draft (draft-from-js (.getValue api))}])))}))
 
 (defn reference-attrs [handle {:keys [on-open-thread thread-peeks peek-host]}]
   ;; Tokens are cloned from an inert template. Resolve their editor identity,

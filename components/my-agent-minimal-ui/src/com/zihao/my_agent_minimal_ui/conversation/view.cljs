@@ -486,8 +486,8 @@
   [render-model]
   (r/with-let [state (atom {:following? true :thread-id (:active-thread-id render-model)})
                expansion* (r/atom {})
-               ;; One peek card per panel: hovering any sender chip moves it, the
-               ;; same way hovering a row moves the Thread list's card.
+               ;; Inline prose and navigation still share the panel layer.
+               ;; Collaboration chips mount their own SDK hover cards.
                hover* (peek/state)]
     [scroll-follow-class
      (assoc render-model

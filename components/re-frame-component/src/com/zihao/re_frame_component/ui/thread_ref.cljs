@@ -7,11 +7,11 @@
    says which Thread is meant.
 
    Opening is the caller's intent, so `:on-open` turns the chip into a button and
-   a chip without one stays inert text. Nothing here positions, dismisses or
-   fetches anything; a hover preview would be an anchored overlay and belongs to
-   the caller that needs it (`com.zihao.re-frame-component.interface/anchor-position!`)."
+   a chip without one stays inert text. A caller with preview data can use the
+   resulting element as a hover-card trigger."
   (:require
-   [clojure.string :as str]))
+   [clojure.string :as str]
+   [com.zihao.re-frame-component.ui.reference-chip :as reference]))
 
 (defn- token [value]
   (cond
@@ -41,15 +41,13 @@
                                    :data-thread thread}
                                   attrs)
                      relation (assoc :data-relation (token relation))
-                     status (assoc :data-status (token status))
-                     on-open (assoc :type "button"
-                                    :on-click (fn [_event] (on-open thread))))
-        children (cond-> [[:span {:class "thread-ref-handle"} thread]]
+                     status (assoc :data-status (token status)))
+        children (cond-> [:<> [:span {:class "thread-ref-handle"} thread]]
                    (and (not (str/blank? (str title))) (not= title thread))
                    (conj [:span {:class "thread-ref-title"} title])
 
                    (some? status)
                    (conj [:span {:class "thread-ref-status"} (token status)]))]
-    (if on-open
-      (into [:button root-attrs] children)
-      (into [:span root-attrs] children))))
+    (reference/reference-chip {:attrs root-attrs
+                               :label children
+                               :on-click (when on-open (fn [_event] (on-open thread)))})))

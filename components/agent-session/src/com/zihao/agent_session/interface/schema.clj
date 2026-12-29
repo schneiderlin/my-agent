@@ -24,6 +24,7 @@
    :message/copied-from #:db{:valueType :db.type/string}
    :message/created-at #:db{:valueType :db.type/long}
    :message/external-id #:db{:valueType :db.type/string}
+   :message/files #:db{:noindex true}
    :message/id #:db{:valueType :db.type/string, :unique :db.unique/identity}
    :message/internal-content #:db{:valueType :db.type/string, :noindex true}
    :message/key #:db{:valueType :db.type/tuple, :tupleAttrs [:message/turn :message/position], :unique :db.unique/value}

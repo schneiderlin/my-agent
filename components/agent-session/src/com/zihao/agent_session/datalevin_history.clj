@@ -10,7 +10,7 @@
 (defn- input [m]
   (into {} (remove (comp nil? val))
         {:text (:message/content m) :images (:message/attachments m) :time (:message/created-at m)
-         :source (:message/source-details m) :annotations (:message/annotations m)}))
+         :attachments (:message/files m) :source (:message/source-details m) :annotations (:message/annotations m)}))
 
 (defn- read-round [db r answers turn]
   (let [n (:round/number r)

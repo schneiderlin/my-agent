@@ -1,3 +1,5 @@
+@import url("/re-frame-component/reference-chip.css") layer(minimal-chat-default);
+
 @layer minimal-chat-default {
 /* Minimal chat layout. Keep the layer below the StyleX recipes. */
 
@@ -37,6 +39,11 @@
 }
 
 .minimal-chat {
+  --reference-chip-border: var(--minimal-chat-border, #dce1e7);
+  --reference-chip-bg: var(--minimal-chat-bg, #fff);
+  --reference-chip-color: var(--minimal-chat-muted, #596574);
+  --reference-chip-font: var(--minimal-chat-font, var(--minimal-chat-font-default));
+  --reference-chip-accent: var(--minimal-chat-accent, #355fb2);
   box-sizing: border-box;
   min-width: 0;
   color: var(--minimal-chat-fg, #20252b);
@@ -362,13 +369,10 @@
 /* A Thread named inside a row is the same reference a message's sender paints:
    one pill, and the chip's handle and title sit apart inside it. */
 .minimal-chat .tool-thread-ref { display: inline-flex; align-items: baseline; gap: 6px; flex: 0 0 auto; }
-.minimal-chat .tool-thread-ref [data-component="re-frame-thread-ref"] { display: inline-flex; align-items: baseline; gap: 6px; padding: 0 9px; border: 1px solid var(--minimal-chat-border, #dce1e7); border-radius: 999px; background: var(--minimal-chat-bg, #fff); color: var(--minimal-chat-muted, #596574); font: 600 11px/1.9 var(--minimal-chat-font, var(--minimal-chat-font-default)); }
-.minimal-chat .tool-thread-ref [data-component="re-frame-thread-ref"]:hover { border-color: var(--minimal-chat-accent, #355fb2); color: var(--minimal-chat-accent, #355fb2); }
 /* A chip carries the named Thread's state dot. The dot is a mark, not text, so it
    centers on the chip's line instead of sitting on the text baseline. Geometry
    only: what the mark looks like is the host's paint. */
 .minimal-chat .tool-thread-ref > [data-attention] { align-self: center; flex: 0 0 auto; }
-.minimal-chat .tool-thread-ref [data-component="re-frame-thread-ref"] { min-width: 0; cursor: pointer; }
 /* Prose a call carried, in Details: wrapped at the panel's width, line breaks
    kept, and set in the reading font rather than in code. */
 .minimal-chat .tool-arg-text { white-space: pre-wrap; font-family: var(--minimal-chat-font, var(--minimal-chat-font-default)); font-size: 13px; }
@@ -403,6 +407,13 @@
 .minimal-chat .syntax-diff-remove { background: var(--minimal-chat-danger-muted, #fbe8e8); }
 .minimal-chat .syntax-diff-change { background: var(--minimal-chat-warning-muted, #fff1ce); }
 .minimal-chat .empty-hint, .minimal-chat__empty { padding: 20px 10px; color: var(--minimal-chat-muted, #596574); }
+}
+
+/* Only the SDK popup is positioned. Other hosts still place the same card directly. */
+.minimal-chat ui-hover-card-content > .minimal-chat__thread-preview {
+  position: static;
+  max-width: calc(100vw - 24px);
+  max-height: var(--preview-max-height);
 }
 
 [data-theme-id="minimal"] .message-navigation {
