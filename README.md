@@ -4,6 +4,13 @@ My Agent Desktop runs a local Clojure server, a Jolt Runner and a browser UI.
 The same Runner can connect to a remote server. This checkout builds without
 Synapse. It contains no user database, credentials, update channel or signing key.
 
+After cloning or pulling, initialize the pinned [MIT workspace layout library](https://github.com/schneiderlin/re-frame-workspace)
+before starting development or building Desktop on either platform:
+
+```sh
+git submodule update --init -- components/re-frame-workspace
+```
+
 ## Build locally on Apple Silicon
 
 Use Corretto 21.0.12.1, Clojure CLI 1.12.6.1673, clj-kondo 2026.08.04,

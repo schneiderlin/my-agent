@@ -19,6 +19,7 @@ PowerShell with Windows SDK, Python 3.11+ in a virtual environment, and
 overhead. From the repository root:
 
 ```powershell
+git submodule update --init -- components/re-frame-workspace
 $env:RUSTUP_TOOLCHAIN = '1.98.0'
 $project = 'projects\my-agent-runner-windows'
 npm ci

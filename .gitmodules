@@ -1,0 +1,3 @@
+[submodule "components/re-frame-workspace"]
+	path = components/re-frame-workspace
+	url = https://github.com/schneiderlin/re-frame-workspace.git

@@ -15,6 +15,8 @@ also provide the source of any covered changes they make.
 - [re-frame-component](https://github.com/schneiderlin/re-frame-component/tree/d4d1106e2fe081438843e1861cf1f18f59916a66)
   and [re-frame-playbook](https://github.com/schneiderlin/re-frame-playbook/tree/38a96fb3b83cfc06ee768d0cd3c2f56629579fde)
   include their MIT licenses in their component directories.
+- [re-frame-workspace](https://github.com/schneiderlin/re-frame-workspace) is a pinned
+  submodule. Its MIT terms and copyright notice match the root `LICENSE`.
 - The generated StyleX bridge includes StyleX and styleq. See `third_party/`
   for their MIT notices. The syntax parsers and queries, fonts and math
   renderer retain their licenses in `public/syntax`, `public/fonts` and
