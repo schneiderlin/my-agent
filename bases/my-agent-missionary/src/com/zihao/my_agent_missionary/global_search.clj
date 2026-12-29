@@ -262,7 +262,11 @@
             end (min (count hits) (+ offset limit))
             words (literal/terms query)]
         (cond-> {:status :ready :revision token
-                 :rows (mapv (partial evidence db (:owner scope) words) (keep at (range offset end)))}
+                 :rows (mapv (fn [{:keys [id type message space] :as hit}]
+                               (if (and (= :quick (:mode opts)) (= :thread type) message (not space))
+                                 (assoc hit :row (address id (d/entity db (:eid (meta hit)))))
+                                 (evidence db (:owner scope) words hit)))
+                             (keep at (range offset end)))}
           coverage (assoc :coverage coverage)
           (some at (range end (count hits))) (assoc :next end))))))
 

@@ -1,5 +1,6 @@
 (ns com.zihao.my-agent-web.rf2.ui.command-panel
   (:require [com.zihao.agent-rf2-chat-surface.interface :as chat]
+            [com.zihao.agent-rf2-chat-surface.session.model :as session]
             [com.zihao.agent-rf2-chat-surface.session.sub :as session-sub]
             [com.zihao.my-agent-web.rf2.ui.design-system :as design-system]
             [com.zihao.my-agent-web.rf2.ui.global-search :as global]
@@ -9,6 +10,7 @@
             [com.zihao.my-agent-web.rf2.ui.command-panel.search :as search]
             [com.zihao.my-agent-web.rf2.ui.desktop.workspace :as workspace]
             [com.zihao.my-agent-web.rf2.ui.native-host.sub :as native]
+            [com.zihao.my-agent-web.rf2.ui.thread-reference :as thread-reference]
             [com.zihao.my-agent-web.rf2.ui.workspace.changes :as changes]
             [com.zihao.my-agent-web.rf2.ui.workspace.git :as git]
             [com.zihao.my-agent-web.rf2.ui.workspace.git-model :as git-model]
@@ -25,6 +27,7 @@
 
 (rf/reg-sub ::shortcut (fn [db _] (get-in db [:ui :command-panel :shortcut] default-shortcut)))
 (rf/reg-sub ::threads :<- [::session-sub/presentation []] (fn [db _] (:threads db)))
+(rf/reg-sub ::sessions (fn [db _] (:sessions (session/data db session/index-key))))
 
 (rf/reg-event ::restore (fn [{:keys [db]} [_ value]]
                           {:db (assoc-in db [:ui :command-panel :shortcut] (or value default-shortcut))}))
@@ -77,7 +80,7 @@
               (range) rows)
         {:kind :thread :icon :search :value "search:all" :label (t :search/all)}))
 
-(defn- launcher [{:keys [value items t on-select on-open initially-open? account dispatch]}]
+(defn- launcher [{:keys [value items t on-select on-open initially-open? account sessions dispatch]}]
   (r/with-let [open? (r/atom initially-open?)
                results (r/atom nil)
                previous* (volatile! nil)
@@ -103,7 +106,10 @@
                       (when (= :all (:scope (search/parse-query {:raw-query q})))
                         (close! nil)
                         (dispatch [::workspace/open-search account q (t :search/title) (str "search:" (random-uuid))])))
-            entries (if (seq query) (quick-items t rows) items)]
+            entries (cond
+                      (not (seq query)) items
+                      (= :loading status) []
+                      :else (quick-items t rows))]
          [design-system/command-panel
           {:label (t :command/title) :placeholder (t :command/search) :item-icon global/result-icon
            :command-label (t :command/group-commands)
@@ -121,7 +127,11 @@
                         (cond
                           (and account (= id "search:all")) (expand! (or query ""))
                           (seq query) (when-let [i (:index (some #(when (= id (:value %)) %) entries))]
-                                        (global/open! dispatch workspace/command-id account t @results (rows i))
+                                        (let [{:keys [type space id row] :as hit} (rows i)]
+                                          (if (and (= "thread" type) (not space) (contains? sessions id))
+                                            (dispatch [thread-reference/open-by-id
+                                                       {:thread-id id :row-id row :new-tab? true}])
+                                            (global/open! dispatch workspace/command-id account t @results hit)))
                                         (close! nil))
                           :else (do (close! nil) (on-select id))))}]))
     (finally (reset! results nil) (dispose!))))
@@ -156,6 +166,7 @@
           items (search-items locale commands @(subscribe [::threads]))]
       [:div {:data-region "command-panel-host"}
        ^{:key account} [launcher {:value @(subscribe [::shortcut]) :items items :t t :dispatch dispatch :account account
+                  :sessions (when account @(subscribe [::sessions]))
                   :on-open (fn []
                              (reset! eligible* nil)
                              (let [probe (vswap! probe* inc)]
