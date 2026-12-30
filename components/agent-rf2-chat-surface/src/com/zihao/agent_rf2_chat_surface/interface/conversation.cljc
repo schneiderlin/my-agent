@@ -20,6 +20,11 @@
   #?(:cljs (partial markdown/copyable-block icon t) :clj nil))
 (defn user-references [body ctx]
   #?(:cljs (markdown/user-references body ctx) :clj body))
+(defn assistant-body [item body]
+  #?(:cljs (if (and (:receiving-assistant-output? item) (not (:error item)))
+             [markdown/streaming-body (:content item) body]
+             body)
+     :clj body))
 (def destination-kind link/destination-kind)
 (def copy-step-reference-action model/copy-step-reference-action)
 (def copy-step-reference-requested-id model/copy-step-reference-requested-id)

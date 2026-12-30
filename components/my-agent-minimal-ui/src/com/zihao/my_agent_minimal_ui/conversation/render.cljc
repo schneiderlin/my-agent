@@ -536,7 +536,7 @@
                         :data-markdown-source content-text
                         :data-streaming "false"}
                        (sx/attrs "minimal-chat__markdown-content" :folioMarkdownContent))
-        (message-markdown tree ctx)]
+        (chat/assistant-body item (message-markdown tree ctx))]
 
        :else
        [:div

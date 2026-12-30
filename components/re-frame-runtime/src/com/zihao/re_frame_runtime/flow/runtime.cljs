@@ -39,13 +39,15 @@
  {:doc "Acquire a live resource. Only the first owner starts observation."}
  (fn [{:keys [db]} [_ {:keys [key owner url on-error mode on-value window]}]]
    (let [entry (resource db key)
+         mode (when-not (and (= :batched mode) on-value) mode)
          first? (empty? (:owners entry))
          lease (if first? (random-uuid) (:lease entry))]
      {:db (update-in db [:resources key]
                      #(-> (or % {}) (update :owners (fnil conj #{}) owner)
                           (assoc :lease lease :on-error on-error
                                  :mode mode :on-value on-value)))
-      :fx (when first? [[sync-fx-id (cond-> {:key key :lease lease :url url :mode mode}
+      :fx (when first? [[sync-fx-id (cond-> {:key key :lease lease :url url}
+                                     mode (assoc :mode mode)
                                      window (assoc :window window))]])})))
 
 (rf/reg-event
@@ -90,6 +92,78 @@
           :fx (when-let [observer (:on-value entry)] [[:dispatch [observer value]]])})))))
 
 (rf/reg-event
+ ::received-batch
+ {:doc "Commit a contiguous batch atomically. Only the effect after this write releases the next batch."}
+ (fn [{:keys [db]} [_ key lease [generation n :as id] values]]
+   (let [entry (resource db key)
+         result (fn [outcome] {:fx [[::batch-result [key id outcome]]]})]
+     (when (owned? entry lease)
+       (if (and (= generation (:generation entry))
+                (if (:awaiting-snapshot? entry)
+                  (and (= 1 n) (= :snapshot (:kind (first values))))
+                  (= n (inc (:batch-number entry)))))
+         (try
+           (let [data (reduce #(ingest key %1 %2) (:data entry) values)]
+             (assoc (result :ok) :db
+                    (update-in db [:resources key] assoc :status :success :error nil
+                               :awaiting-snapshot? false :batch-number n :data data)))
+           (catch :default error (result (ex-message error))))
+         (result "Missing resource baseline"))))))
+
+;; re-frame clears the remaining queue *after* notifying error listeners. Both
+;; an acknowledgement and a retry must start a new drain, never extend this one.
+(defn- settle-later! [flight id outcome]
+  (when-let [batch (and flight @flight)]
+    (when (= id (:id batch))
+      (js/queueMicrotask
+       #(when (identical? batch @flight) ((:settle! batch) outcome))))))
+
+(rf/reg-fx
+ ::batch-result
+ (fn [{:keys [frame]} [key id outcome]]
+   (settle-later! (:flight (get @running [frame key])) id outcome)))
+
+(rf/register-listener!
+ :errors ::dropped-batches
+ (fn [{:keys [error frame dropped-event-ids] :as record}]
+   ;; Registering an error listener replaces re-frame's development console fallback.
+   (when goog.DEBUG (js/console.error (str "[re-frame2] " error) record (:exception record)))
+   (when (and (= :rf.error/drain-depth-exceeded error) (some #{::received-batch} dropped-event-ids))
+     (doseq [[[owner _] {:keys [flight]}] @running :when (and (= owner frame) flight @flight)]
+       (settle-later! flight (:id @flight) :dropped)))))
+
+(defn- receive-batches [source dispatch key lease generation flight ready?]
+  (let [pending (array)
+        batch-number (volatile! 0)
+        restart (m/dfv)]
+    (letfn [(send! [values retry?]
+              (let [id [generation (if retry? @batch-number (vswap! batch-number inc))]]
+                (vreset! flight {:id id :settle! #(settle! values retry? %)})
+                (dispatch [::received-batch key lease id values])))
+            (settle! [values retry? outcome]
+              (cond
+                (= :ok outcome)
+                (do (vreset! ready? true)
+                    (vreset! flight nil)
+                    (when (pos? (alength pending))
+                      (send! (vec (.splice pending 0 64)) false)))
+
+                (and (= :dropped outcome) (not retry?)) (send! values true)
+
+                :else (restart #(throw (ex-info (if (= :dropped outcome) "Resource batch dropped" outcome)
+                                                {:kind ::resync})))))
+            (receive! [_ value]
+              (cond
+                (nil? @flight) (send! [value] false)
+                (>= (alength pending) 1024) (throw (ex-info "Resource backlog exceeded" {:kind ::resync}))
+                :else (.push pending value)))]
+      (m/sp
+        (try
+          ;; Either a transport failure or a failed fold retires this observation.
+          (m/? (m/absolve (m/race (m/attempt (m/reduce receive! nil source)) restart)))
+          (finally (vreset! flight nil)))))))
+
+(rf/reg-event
  failed-id
  {:doc "Internal: record a transport failure for the owning lease generation and run the owner's error event."}
  (fn [{:keys [db]} [_ key lease generation message]]
@@ -113,6 +187,7 @@
      (when lease
        (let [desired (volatile! window)
              sender (volatile! nil)
+             flight (when (= :batched mode) (volatile! nil))
              task
              (m/sp
                (loop [delay-ms 1000]
@@ -120,12 +195,15 @@
                        ready? (volatile! false)]
                    (dispatch [connecting-id key lease generation])
                    (try
-                     (let [wire-key (if-let [window @desired] (assoc-in key [2 :window] window) key)]
-                       (m/? (m/reduce (fn [_ value]
-                                        (when (or (= :events mode) (= :snapshot (:kind value)))
-                                          (vreset! ready? true))
-                                        (dispatch [received-id key lease generation value]))
-                                      nil (transport/remote-flow url wire-key #(vreset! sender %)))))
+                     (let [wire-key (if-let [window @desired] (assoc-in key [2 :window] window) key)
+                           source (transport/remote-flow url wire-key #(vreset! sender %))]
+                       (m/? (if flight
+                              (receive-batches source dispatch key lease generation flight ready?)
+                              (m/reduce (fn [_ value]
+                                          (when (or (= :events mode) (= :snapshot (:kind value)))
+                                            (vreset! ready? true))
+                                          (dispatch [received-id key lease generation value]))
+                                        nil source))))
                      (dispatch [failed-id key lease generation "资源连接已结束，正在重新连接。"])
                      (catch Cancelled error (throw error))
                      (catch :default error
@@ -135,7 +213,7 @@
                      (m/? (m/sleep wait-ms))
                      (recur (min 30000 (* 2 wait-ms)))))))
              cancel (task (fn [_]) (fn [_]))]
-         (swap! running assoc slot {:cancel cancel
+         (swap! running assoc slot {:cancel cancel :flight flight
                                     :set-window! (fn [window]
                                                    (when (not= @desired window)
                                                      (vreset! desired window)

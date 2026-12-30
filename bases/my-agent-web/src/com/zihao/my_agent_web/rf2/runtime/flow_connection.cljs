@@ -215,7 +215,8 @@
              (case (second key)
                :spaces/directory {:on-value sync-id}
                :items/detail {:on-value ::items/title}
-               :agent/chat {:window (chat-surface/chat-window (when (= thread-id (second owner)) row-id))}
+               :agent/chat {:mode :batched
+                            :window (chat-surface/chat-window (when (= thread-id (second owner)) row-id))}
                nil))))
 
 (rf/reg-event

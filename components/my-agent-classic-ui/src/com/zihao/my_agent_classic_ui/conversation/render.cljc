@@ -533,7 +533,7 @@
                         :data-markdown-source content-text
                         :data-streaming "false"}
                        (sx/attrs "agent-chat__markdown-content" :folioMarkdownContent (when (:mobile? ctx) :mobileFolioText)))
-        (message-markdown tree ctx)]
+        (chat/assistant-body item (message-markdown tree ctx))]
 
        :else
        [:div

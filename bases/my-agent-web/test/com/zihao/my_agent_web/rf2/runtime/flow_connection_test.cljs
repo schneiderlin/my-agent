@@ -284,6 +284,7 @@
       (rf/dispatch-sync [connection/sync-id] opts)
       (is (= {a (session/chat-window "row1") b (session/chat-window nil)}
              (into {} (map (juxt :key :window)) @changes)))
+      (is (= #{:batched} (set (map :mode @changes))))
       (rf/dispatch-sync [:rf/set-db (assoc-in (rf/app-db-value frame) connection/anchor-path
                                               {:thread-id "a" :row-id "row2"})])
       (rf/dispatch-sync [connection/select-id "a"] opts)

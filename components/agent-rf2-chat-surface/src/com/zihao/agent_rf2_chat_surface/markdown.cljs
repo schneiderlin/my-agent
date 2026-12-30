@@ -92,6 +92,60 @@
     (assoc item :content-hiccup (markdown/parse (:content item)))
     item))
 
+(def ^:private graphemes (delay (when (exists? js/Intl.Segmenter) (js/Intl.Segmenter.))))
+(def ^:private initial-opacity 0.69)
+
+(defn- readable? [element scroll]
+  ;; Only animate when the lightest frame still gives 4.5:1 contrast on the
+  ;; conversation surface. Unknown or translucent colors keep their full ink.
+  (letfn [(rgb [color]
+            (when-let [parts (re-matches #"rgb\((\d+), (\d+), (\d+)\)" color)]
+              (mapv js/Number (rest parts))))
+          (light [channels]
+            (reduce + 0.05
+                    (map (fn [channel weight]
+                           (let [v (/ channel 255)]
+                             (* weight (if (<= v 0.04045) (/ v 12.92)
+                                           (js/Math.pow (/ (+ v 0.055) 1.055) 2.4)))))
+                         channels [0.2126 0.7152 0.0722])))]
+    (let [fg (rgb (.-color (js/getComputedStyle element)))
+          bg (rgb (.-backgroundColor (js/getComputedStyle scroll)))]
+      (when (and fg bg)
+        (let [ink (light (map #(+ %2 (* initial-opacity (- %1 %2))) fg bg))
+              paper (light bg)]
+          (>= (max ink paper) (* 4.5 (min ink paper))))))))
+
+(defn- deepen! [^js element]
+  (when (and element (.-animate element) (not (.-hidden js/document))
+             (not (.-matches (js/matchMedia "(prefers-reduced-motion: reduce), (forced-colors: active), (prefers-contrast: more)"))))
+    (when-let [scroll (.closest element ".chat-scroll")]
+      (when (readable? element scroll)
+        (dotimes [i 2]
+          (.animate ^js (aget (.-children element) i)
+                    #js [#js {:opacity initial-opacity} #js {:opacity 1}]
+                    #js {:duration 120 :delay (* 30 i) :fill "backwards" :easing "ease-out"}))))))
+
+(defn streaming-body [source body]
+  ;; Track the last *committed* source for this mounted reply. A remount (e.g.
+  ;; switching threads) starts at full opacity, as does any Markdown rewrite.
+  (r/with-let [previous (volatile! source)]
+    (let [body (assoc-in body [1 :ref] (fn [node] (when node (vreset! previous source)) nil))
+          paragraph (peek body)
+          text (when (and (vector? paragraph) (= :p (first paragraph))) (peek paragraph))
+          added (- (count source) (count @previous))]
+      (if (and (>= added 24) (string? text) (>= (count text) 24)
+               (str/starts-with? source @previous) (str/ends-with? source text) @graphemes)
+        (let [n (count text)
+              part (/ (min added n) 3)
+              segments (.segment ^js @graphemes text)
+              a (.-index (.containing segments (js/Math.floor (- n (* 2 part)))))
+              b (.-index (.containing segments (js/Math.floor (- n part))))]
+          (conj (pop body)
+                (conj (pop paragraph) (subs text 0 a)
+                      [:span {:key (count source) :ref deepen!}
+                       [:span (subs text a b)] [:span (subs text b)]])))
+        body))))
+
 (defn user-references
   "Decorate references in prose only. Code, links and unknown handles stay literal."
   [body {:keys [thread-peeks on-open-thread on-thread-peek on-thread-peek-leave]}]

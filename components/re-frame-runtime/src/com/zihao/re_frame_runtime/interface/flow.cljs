@@ -16,6 +16,8 @@
   "Dispatch [acquire-id {:key k :owner owner :url url}]. Optional :window is
    initial slot input, :on-value an event id, :on-error an event vector.
    :mode :events bypasses ingest and only dispatches [on-value payload].
+   :mode :batched folds consecutive values in order with one db write per
+   batch. An :on-value observer always retains per-value delivery instead.
    Owners sharing a key must agree on endpoint, mode and callbacks."
   runtime/acquire-id)
 
