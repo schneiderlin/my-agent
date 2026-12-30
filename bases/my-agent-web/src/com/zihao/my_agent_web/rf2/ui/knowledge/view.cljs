@@ -17,11 +17,11 @@
   "The Server owns one model catalogue per account, so a slot is one of its model
    ids; the label prefers the name the account gave the model."
   [catalog]
-  (mapv (fn [{:keys [id name remote-model]}]
-          {:value id :label (or (not-empty name) remote-model id)
-           :keywords (cond-> [id] (seq remote-model) (conj remote-model))})
-        ;; Graph extraction uses the relay, not the Desktop subscription transport.
-        (remove #(= "chatgpt-plan" (:provider-id %)) (:models catalog))))
+  (mapv (fn [{:keys [id name remote-model provider-label provider-source]}]
+          (let [plan? (= "chatgpt-plan" (some-> provider-source clojure.core/name))]
+            {:value id :label (str (when plan? (str provider-label " · ")) (or (not-empty name) remote-model id))
+             :keywords (cond-> [id] (seq remote-model) (conj remote-model) plan? (conj "ChatGPT"))}))
+        (:models catalog)))
 
 (defn- selected-file-path
   [file]
@@ -33,7 +33,10 @@
            on-extractor on-auditor on-save on-file on-import]}]
   (let [t (or t (i18n/translator :zh))
         options (model-options model-status)
-        configured? (and (seq extractor) (seq auditor))]
+        configured? (and (seq extractor) (seq auditor))
+        plans (distinct (keep #(when (and (contains? (set [extractor auditor]) (:id %))
+                                          (= "chatgpt-plan" (some-> % :provider-source name)))
+                                 (:provider-label %)) (:models model-status)))]
     [:section {:data-settings-section "knowledge-extraction"
                :data-state (name (or (:kind status) :idle))}
      [:section (sx/attrs :settingsSection)
@@ -69,7 +72,10 @@
          :disabled? pending?
          :items options
          :on-select on-auditor}]]
-      [ds/button {:label "保存知识提取模型"
+      (when (seq plans)
+        [:p (sx/merge-attrs {} :settingsPreferenceRow :fieldHint)
+         (str "保存后，知识提取和审核可在后台使用所选 ChatGPT 套餐：" (str/join "、" plans) "。")])
+      [ds/button {:label (if (seq plans) "允许后台使用并保存" "保存知识提取模型")
                   :variant :primary
                   :disabled? (or pending? (not configured?))
                   :loading? (and pending? (= :saving (:operation status)))

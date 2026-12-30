@@ -176,6 +176,39 @@
   [state]
   (chat-model/current-active-thread-id state))
 
+(defn- model-info [state thread-id]
+  (let [row (or (get-in (session/data state session/index-key) [:sessions thread-id])
+                (get-in state [:thread-details-by-id thread-id]))
+        config (get-in (session/current state) [:metadata :config])
+        id (or (blank->nil (:model-id row)) (blank->nil (:model-id config)))
+        ;; Display names can be identical across accounts. Never infer an account
+        ;; from the label or reuse an older session binding after a model change.
+        model (when id (some #(when (= id (:id %)) %) (:models state)))
+        frozen (when (= id (:model-id config)) config)
+        label (or (blank->nil (:name model)) (blank->nil (:model-label row))
+                  (blank->nil (:name frozen)) (blank->nil (:remote-model frozen)))
+        plan? (= "chatgpt-plan" (normalize-id (:provider-source (or model frozen))))
+        account (when plan? (some #(when (= (:provider-id (or model frozen)) (str "chatgpt-plan:" (:id %))) %)
+                                  (:plan-accounts state)))
+        error (:plan-error (session/current state))
+        problem (when (and plan? (= id (:model-id error)))
+                  (cond
+                    (#{"usage_limit_reached" "subscription_sharing_usage_limit_exceeded"} (:chatgpt-code error)) :quota
+                    (= "Authentication" (normalize-id (:category error))) :auth))]
+    (when (or id label)
+      (cond-> {:label (or label id)
+       :provider (or (:label account) (blank->nil (:provider-label model)) (blank->nil (:provider-label frozen))
+                     (when plan? "ChatGPT") (blank->nil (:provider-id model)))
+       :connection (cond
+                     (or (:models-error state) (:models-loading? state) (nil? (:models state))) :unknown
+                     (nil? model) :unavailable
+                     (false? (:credential-present? model)) :unavailable
+                     (or plan? (:credential-present? model)) :connected
+                     :else :unknown)
+       :chatgpt-plan? plan?}
+        (:email account) (assoc :email (:email account))
+        problem (assoc :problem problem)))))
+
 (defn module-state-for-thread
   [state thread-id]
   (let [local (merge default-state
@@ -615,6 +648,7 @@
     (assoc (send-eligibility state local)
      :module local
      :active-thread-id thread-id
+     :model-info (model-info state thread-id)
      ;; The seed for a fresh element, and the identity that says "this is that
      ;; Thread's draft". Neither is the live text.
      :draft-seed (draft-value draft)

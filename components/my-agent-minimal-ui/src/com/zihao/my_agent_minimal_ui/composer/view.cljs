@@ -99,6 +99,7 @@
           [attachments t (:attachments state) #(dispatch [composer/remove-attachment context %])])
         [:div (recipe-attrs :composerToolbar)
          [:div (recipe-attrs :composerToolbarGroup)
+          (when-let [info (:model-info state)] [composer/model-info t recipe-attrs (dom-id "composer-model-info" context) info])
           (button :composerIconButton (t :composer/attach)
                   {:data-action "composer/upload-images" :disabled (not can-upload?)
                    :data-state (if uploading-images? "uploading" "ready")

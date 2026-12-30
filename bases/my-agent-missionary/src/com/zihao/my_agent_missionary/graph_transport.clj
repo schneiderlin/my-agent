@@ -11,7 +11,7 @@
      folded propositions by text, read one by id. Nothing here writes, and the two
      functions are the whole of what a model may see.
    - `:extractor` / `:auditor` — one model turn each, on the account's own model
-     slot, under the relay program identities the decision names
+     slot, directly for ChatGPT plans or under the relay program identities
      (`:GraphExtractor`, `:GraphAuditor`) so a trace or a token budget can tell a
      graph run from a Thread turn. A slot is resolved to a frozen selection once
      per run and its credential is read at call time, which is why a transport is
@@ -157,13 +157,19 @@
    tool declarations the model may call — and the transport adds nothing to it.
    What the turn spent travels in `:steps`, because a stage that fails still cost
    the user model calls."
-  [catalogue config request]
-  (let [template (turn-template catalogue config (:system request) (:tools request))
-        result (run-task (models/round-task (constantly template)
-                                            (journal-messages (:messages request))
-                                            (fn [_])))]
+  [catalogue {:keys [config session] :as turn-config} {:keys [system tools messages]}]
+  (let [journal (journal-messages messages)
+        emit! (fn [_])
+        result (run-task
+                (if (= :chatgpt-plan (:provider-source config))
+                  (let [options (models/options-for {:catalogue catalogue
+                                                     :definition {:prompt system :tools tools}})
+                        round (:round-task (options session {:config config}))]
+                    (round journal emit!))
+                  (let [template (turn-template catalogue turn-config system tools)]
+                    (models/round-task (constantly template) journal emit!))))]
     {:text (:text result)
-     :model (:remote-model (:config config))
+     :model (:remote-model config)
      :steps [(cond-> {:request-id (:request-id result)}
                (:usage result) (assoc :usage (:usage result))
                (:stop-reason result) (assoc :stop-reason (:stop-reason result)))]

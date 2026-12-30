@@ -30,10 +30,17 @@
   [providers-state]
   (assoc providers-state :status :loading :detail-error nil))
 
+(defn- account-items [status]
+  (map (fn [{:keys [id label connected] :as account}]
+         {:id (str "chatgpt-plan:" id) :label (str "ChatGPT · " label)
+          :account account :kind :subscription :state (if connected :signed_in :signed_out)})
+       (:accounts status)))
+
 (defn loaded
   [providers-state model-status]
   (let [selected (:selected-provider providers-state)
-        provider-ids (concat (map :provider (:providers model-status))
+        provider-ids (concat (map :id (account-items (:chatgpt model-status)))
+                             (map :provider (:providers model-status))
                              (map :id (:custom-providers model-status)))]
     (cond-> (assoc providers-state :status :ready :model-status model-status)
       (and (:missionary? model-status)
@@ -257,6 +264,7 @@
           :kind :account
           :label "ChatGPT"
           :state (:state chatgpt)}])
+      (account-items (:chatgpt model-status))
       builtins
       customs))))
 

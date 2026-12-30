@@ -25,6 +25,32 @@
                  :data {:metadata {:config {:creation-context
                                             {:skills skills}}}}})))
 
+(deftest model-info-follows-the-thread-binding-not-the-model-name
+  (let [account {:id "a" :name "Atlas" :provider-source "chatgpt-plan"
+                 :provider-id "chatgpt-plan:1" :provider-label "Private"}
+        work (assoc account :id "b" :provider-id "chatgpt-plan:2" :provider-label "Work")
+        state (-> (session-state [])
+                  (assoc :models [account work])
+                  (assoc-in [:resources session/index-key :data :sessions "t-1"]
+                            {:model-id "b" :model-label "Atlas"})
+                  (assoc-in [:resources (session/session-key "t-1") :data :metadata :config]
+                            (assoc account :model-id "a")))
+        info #(-> % model/build-render-model :model-info)]
+    (is (= {:label "Atlas" :provider "Work" :connection :connected :chatgpt-plan? true}
+           (info state)))
+    (let [failed (assoc-in state [:resources (session/session-key "t-1") :data :plan-error]
+                           {:model-id "b" :chatgpt-code "usage_limit_reached"})]
+      (is (= :quota (:problem (info failed))))
+      (is (nil? (:problem (info (assoc-in failed [:resources session/index-key :data :sessions "t-1" :model-id] "a"))))))
+    (is (= {:label "Atlas" :provider nil :connection :unavailable :chatgpt-plan? false}
+           (info (assoc state :models [account]))))
+    (is (= :unknown (:connection (info (dissoc state :models)))))
+    (is (= :unknown (:connection (info (assoc state :models-error "offline")))))
+    (is (= {:label "Atlas" :provider "OpenRouter" :connection :connected :chatgpt-plan? false}
+           (info (assoc state :models [{:id "b" :provider-label "OpenRouter" :credential-present? true}]))))
+    (is (= (select-keys (model/build-render-model state) [:value-key :draft-seed])
+           (select-keys (model/build-render-model (assoc state :models [])) [:value-key :draft-seed])))))
+
 (deftest submit-accepts-attachments-or-saved-notes-without-text
   (let [state (session-state [])
         image {:upload-id "image"}

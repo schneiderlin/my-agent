@@ -28,7 +28,7 @@
       (when (str/blank? cp) (throw (ex-info "Missing Desktop development classpath" {})))
       {:dir dir :assets (:asset-roots config)
        :devctl? (= "1" (System/getenv "MY_AGENT_DESKTOP_DEVCTL"))
-       :chatgpt? (= "1" (System/getenv "MY_AGENT_DESKTOP_SIWC"))
+       :chatgpt? (and (not platform/windows?) (not= "0" (System/getenv "MY_AGENT_DESKTOP_SIWC")))
        :command (into (cond-> [(if-let [home (not-empty (System/getenv "JAVA_HOME"))]
                                  (str (fs/path home "bin" (if platform/windows? "java.exe" "java")))
                                  "java")]

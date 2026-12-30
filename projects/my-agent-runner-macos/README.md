@@ -152,9 +152,10 @@ private cache lifetime. There is no service worker or offline cold start.
 
 The development profile lives in `.runtime/my-agent-desktop/data/` and survives
 restarts. No data is imported from Application Support or `my-agent-missionary`.
-Use `MY_AGENT_DESKTOP_SIWC=1 bash projects/my-agent-runner-macos/start-dev.sh` to expose
-the optional ChatGPT connection in local Runner settings. This does not sign in
-or enable plan use. A normal restart hides it again.
+In a local Datalevin development session, connect ChatGPT in Settings → AI model services.
+Each account has its own models. Connections persist in `data/local/chatgpt/credentials.json`.
+Set `MY_AGENT_DESKTOP_SIWC=0` to start without loading them. Packaged builds remain gated
+until the live authorization and inference checks are complete.
 
 ### Local signed components (Datalevin devctl only)
 

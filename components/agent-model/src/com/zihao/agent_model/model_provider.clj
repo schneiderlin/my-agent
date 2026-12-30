@@ -229,5 +229,5 @@
     (cond-> (assoc (select-keys model [:name :provider-id :remote-model :context-window :protocol :base-url
                                        :max-output-tokens :supports-images :reasoning-replay])
                    :user-id user :model-id model-id)
-      plan (assoc :provider-source :chatgpt-plan)
+      plan (assoc :provider-source :chatgpt-plan :provider-label (:provider-label plan))
       selected (assoc :effort selected))))

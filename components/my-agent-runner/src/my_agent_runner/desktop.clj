@@ -193,7 +193,6 @@
         local? (:local? @opts*)]
     (-> (merge @state* (dissoc profiles :diagnostic-logging :notifications-enabled?)
                {:local? local? :local-available? (boolean (:launch @opts*))
-                :chatgpt-available? (boolean (and local? (get-in @local-server* [:identity :chatgpt])))
                 :directories (current-directories)
                 :worktree-bindings (when-let [store (:thread-workdirs rt)]
                                      {:runner-id (:runner-id rt)
@@ -1343,18 +1342,6 @@
 
    :workspace-music (fn [payload] (music-command payload))
 
-   :chatgpt (fn [payload]
-              (let [server @local-server*]
-                (when-not (and (:local? @opts*) (get-in server [:identity :chatgpt]))
-                  (throw (ex-info "Unavailable" {:code :unsupported-action})))
-                (let [command (str "chatgpt " (json/write-str (select-keys payload [:op :id])))
-                      {:keys [url] :as reply} (local/request! server command)]
-                  (when-not (identical? server @local-server*)
-                    (throw (ex-info "Local Server changed" {:code :unsupported-action})))
-                  (when (and (= "authorize" (:op payload)) (string? url)
-                             (str/starts-with? url "https://auth.openai.com/api/accounts/authorize?"))
-                    (open-browser! url))
-                  (select-keys reply [:accounts :active :pending :error :enabled :model-count]))))
    :workspace-definition definition!
 
    :workspace-changes (fn [payload]
@@ -1427,7 +1414,7 @@
 
 (defn- handle-command [{:keys [action payload settingsKey]}]
   ;; Only the bundled settings document can select the built-in Server.
-  (when (and (or (= action "chatgpt") (and (= action "save-server-url") (= "local" (:server-url payload))))
+  (when (and (= action "save-server-url") (= "local" (:server-url payload))
              (not= settings-key settingsKey))
     (throw (ex-info "Open Desktop settings first" {:code :unsupported-action})))
   (when (or (and (or (= "set-auto-updates" action)
@@ -1467,11 +1454,6 @@
                               (catch Throwable _ nil))]
              (try
                (cond
-                 (= "chatgpt" (:action request))
-                 (future
-                   (let [reply (try (json/write-str (handle-command request))
-                                    (catch Throwable _ "{\"error\":\"unavailable\"}"))]
-                     (when @alive?* (webview-return w id 0 reply))))
                  (= "workspace-definition" (:action request))
                  (let [job (get-in request [:payload :job])]
                    (cond

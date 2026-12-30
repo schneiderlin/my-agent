@@ -154,8 +154,12 @@
 
 (rf/reg-event
  models-loaded-id
- (fn [{:keys [db]} [_ {:keys [models]}]]
-   (let [db (assoc db :models models :models-loading? false :models-error nil)]
+ (fn [{:keys [db]} [_ {:keys [models providers plan-accounts]}]]
+   (let [by-id (into {} (map (juxt :id identity)) providers)
+         models (mapv (fn [m]
+                        (if-let [p (by-id (:provider-id m))]
+                          (assoc m :provider-label (:name p) :credential-present? (:credential-present? p)) m)) models)
+         db (assoc db :models models :plan-accounts plan-accounts :models-loading? false :models-error nil)]
      {:db (if (get-in db (conj paths/new-thread-modal-path :open?))
             (update-modal db model/open-new-thread-modal
                           (get-in db paths/new-thread-modal-path)) db)})))

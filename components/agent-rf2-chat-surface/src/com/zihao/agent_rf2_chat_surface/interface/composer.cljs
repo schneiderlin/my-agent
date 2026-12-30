@@ -24,6 +24,38 @@
 (def token-text model/token-text)
 (def draft-from-js model/draft-from-js)
 
+(def usage-url "https://chatgpt.com/settings/usage")
+
+(defn- anchor-model-info! [event]
+  ;; The native auto popover owns dismissal and focus. Supply viewport anchors
+  ;; also on WebViews without CSS anchor positioning.
+  (let [button (.-currentTarget event)
+        bounds (.getBoundingClientRect button)
+        style (.-style (.-popoverTargetElement button))]
+    (.setProperty style "--model-left" (str (.-left bounds) "px"))
+    (.setProperty style "--model-top" (str (.-top bounds) "px"))))
+
+(defn model-info [t recipe id {:keys [label provider email connection chatgpt-plan? problem]}]
+  (let [warning (cond
+                  (or (= problem :auth) (and chatgpt-plan? (= connection :unavailable))) (t :composer/reconnect)
+                  (= problem :quota) (t :composer/quota))]
+    [:<>
+     [:button (assoc (recipe :composerModelTrigger)
+                     :type "button" :popover-target id :title (t :composer/model-info)
+                     :on-click anchor-model-info!)
+      [:span (recipe :composerModelName) label] (if warning [:strong warning] [:span {:aria-hidden true} "ⓘ"])]
+     [:div (assoc (recipe :composerModelPopover)
+                  :id id :popover "auto" :role "region" :aria-label (t :composer/model-info))
+      [:strong label]
+      [:div (recipe :composerModelRow)
+       [:span (or provider (t :composer/provider))]
+       [:span (or warning (t (case connection :connected :common/connected :unavailable :composer/unavailable :composer/unknown)))]]
+      (when email [:div (recipe :composerModelRow) email])
+      (when chatgpt-plan?
+        [:div (recipe :composerModelRow)
+         (when (and (= :connected connection) (not= problem :auth)) [:span (t :composer/using-plan)])
+         [:a {:href usage-url :target "_blank" :rel "noopener noreferrer"} [:strong (t :providers/usage)]]])]]))
+
 (def ^:private codec
   #js {:format (fn [token] (token-text (js->clj token :keywordize-keys true)))
        :parse (fn [text] #js [(str text)])})

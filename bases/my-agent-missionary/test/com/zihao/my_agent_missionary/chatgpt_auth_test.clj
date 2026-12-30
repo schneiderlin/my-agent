@@ -44,7 +44,7 @@
               (ok {:keys [{:kid "test" :kty "RSA" :e (encode (.toByteArray (.getPublicExponent key)))
                            :n (encode (.toByteArray (.getModulus key)))}]}))
     "/v1/models" (if (#{"access-a" "access-b"} bearer)
-                   (ok {:models [{:slug "z" :visibility "list" :extra 42} {:visibility "hide"}
+                   (ok {:models [{:slug "z" :display_name "Zed" :visibility "list" :extra 42} {:visibility "hide"}
                                  {:slug "a" :visibility "list"}]}) [401 ""])
     ("/api/accounts/oauth/token" "/end") (grant params)))
 
@@ -76,38 +76,63 @@
       (is (= (:code_challenge attempt)
              (encode (.digest (MessageDigest/getInstance "SHA-256") (.getBytes code_verifier "UTF-8"))))))
     (is (nil? (:error (auth/status s))))
-    (:active (auth/status s))))
+    (:id (last (:accounts (auth/status s))))))
 
-(defn- enable! [p id]
+(defn- await-command! [p op id]
   (let [done (promise)]
     (add-watch (:state p) ::finished
-               (fn [_ _ _ next] (when-not (:working next) (deliver done true))))
+               (fn [_ _ prev next] (when (and (:working prev) (not (:working next))) (deliver done true))))
     (try
-      (plan/command! p {:op "enable" :id id})
+      (plan/command! p {:op op :id id})
       (is (true? (deref done 2000 false)))
+      (plan/command! p {:op "status"})
       (finally (remove-watch (:state p) ::finished)))))
 
-(deftest subscription-selection-belongs-to-one-registration
+(deftest failed-initial-catalog-can-be-refreshed-without-reauthorizing
+  (with-service
+    (fn [s grant dir]
+      (let [attempt (begin s nil)]
+        (reset! grant (constantly (ok (tokens attempt "a" {}))))
+        (with-redefs [oauth/models (constantly [])]
+          (callback attempt "code=good&client_id=a"))
+        (is (= :no-models (:error (auth/status s))))
+        (auth/close! s)
+        (let [p (plan/open! dir)]
+          (try
+            (let [account (first (:accounts (plan/command! p {:op "status"})))]
+              (is (:connected account))
+              (is (empty? (:models account)))
+              (is (= "Zed" (get-in (await-command! p "refresh" (:id account)) [:accounts 0 :models 0 :name])))
+              (is (:url (plan/command! p {:op "authorize"})))
+              (is (nil? (:url (plan/command! p {:op "status"}))))
+              (is (false? (:pending (plan/command! p {:op "cancel"})))))
+            (finally (plan/close! p))))))))
+
+(deftest simultaneous-registrations-survive-restart
   (with-service
     (fn [s grant dir]
       (let [a (register! s grant "a") b (register! s grant "b")
             _ (auth/close! s)
-            p (plan/open! dir)
+            p (with-redefs [oauth/models (fn [_] (throw (AssertionError. "network on startup")))]
+                (plan/open! dir))
             stored (models/service (str (.resolve dir "models.sqlite")))
             catalogue (merge stored (select-keys p [:chatgpt-models :chatgpt-token!]))
             choices #(models/list-models catalogue "local")
             resolve! #(models/resolve-config catalogue "local" (:id %) nil)]
         (try
-          (reset! (:owner p) "local")
           (is (empty? (choices)))
-          (enable! p b)
-          (is (= ["z" "a"] (mapv :remote-model (choices))))
+          (reset! (:owner p) "local")
+          (is (= ["z" "a" "z" "a"] (mapv :remote-model (choices))))
+          (is (apply distinct? (map :id (choices))))
+          (is (= ["Zed" "a" "Zed" "a"] (mapv :name (choices))))
+          (is (not (str/includes? (Files/readString (.resolve dir "credentials.json")) "extra")))
           (is (empty? (models/list-models catalogue "other")))
           (is (empty? (models/list-models stored "local")))
-          (let [model (first (choices)) frozen (resolve! model)
+          (let [model (nth (choices) 2) frozen (resolve! model)
+                first-config (resolve! (first (choices)))
                 custom (models/create-provider! catalogue "local"
                          {:name "ChatGPT" :protocol :openai-responses :base-url "https://api.openai.com/v1"}
-                         "custom-key" (dissoc model :id :provider-id :protocol))
+                         "custom-key" (dissoc model :id :provider-id :protocol :provider-label :provider-source))
                 key-config (resolve! (first (:models custom)))
                 token! (:chatgpt-token! catalogue)]
             (is (= :chatgpt-plan (:provider-source frozen)))
@@ -119,14 +144,26 @@
             (is (thrown? Exception (token! "other" frozen)))
             (is (thrown? Exception (token! "local" (assoc frozen :collaboration {:kind :server}))))
             (is (thrown? Exception (token! "local" (assoc frozen :remote-model "a"))))
-            (plan/command! p {:op "disable"})
-            (is (thrown? Exception (token! "local" frozen)))
-            (plan/command! p {:op "select" :id a})
-            (is (= [(:model-id key-config)] (mapv :id (choices))))
-            (enable! p a)
+            (is (= (str "chatgpt-plan:" b) (:provider-id frozen)))
+            (is (thrown? Exception (token! "local" (assoc frozen :provider-id (:provider-id first-config)))))
+            (is (= "access-a" (token! "local" first-config)))
+            (let [reply (plan/command! p {:op "rename" :id b :label " Office "})
+                  account (second (:accounts reply))]
+              (is (= #{:accounts :pending} (set (keys reply))))
+              (is (= #{:id :label :email :connected :models} (set (keys account))))
+              (is (= "Office" (:label account) (get-in account [:models 0 :provider-label])))
+              (is (= :invalid-label (:error (plan/command! p {:op "rename" :id (:id (first (:accounts reply))) :label " Office "}))))
+              (is (= (:id model) (get-in account [:models 0 :id])))
+              (is (not (re-find #"access-b|refresh-b|id-token" (pr-str reply)))))
+            (with-redefs [oauth/models (constantly [])]
+              (is (= :no-models (:error (await-command! p "refresh" b)))))
+            (is (= "access-b" (token! "local" frozen)))
+            (reset! grant (constantly [200 ""]))
+            (await-command! p "sign-out" b)
             (is (thrown? Exception (resolve! model)))
             (is (thrown? Exception (token! "local" frozen)))
-            (is (= "access-a" (token! "local" (resolve! (second (choices)))))))
+            (is (= "access-a" (token! "local" first-config)))
+            (is (= (str "chatgpt-plan:" a) (:provider-id first-config))))
           (finally (plan/close! p)))))))
 
 (deftest independent-registrations
@@ -137,29 +174,28 @@
             file (.resolve dir "credentials.json")
             host (:ext_agent_host_id (begin s b))]
         (is (apply distinct? (map :label (:accounts (auth/status s)))))
-        (is (thrown? Exception (auth/access-token! s a)))
-        (auth/select! s a)
+        (is (= "access-a" (auth/access-token! s a)))
+        (auth/cancel! s)
         (is (false? (:pending (auth/status s))))
-        (is (= [{:slug "z" :visibility "list" :extra 42} {:slug "a" :visibility "list"}] (auth/models! s a)))
+        (is (= ["z" "a"] (mapv :slug (get-in (auth/status s) [:accounts 0 :models]))))
         (let [revocations (atom [])]
           (reset! grant (fn [params] (swap! revocations conj params) [503 ""]))
           (auth/sign-out! s a)
           (is (= (repeat 2 {:token "refresh-a" :token_type_hint "refresh_token" :client_id "a"}) @revocations))
           (is (= :revocation-unconfirmed (:error (auth/status s)))))
-        (is (nil? (:active (auth/status s))))
+        (is (= [false true] (mapv :connected (:accounts (auth/status s)))))
         (is (not (re-find #"access-a|refresh-a" (Files/readString file))))
         (when (= "/" java.io.File/separator)
           (is (= "rw-------" (PosixFilePermissions/toString (Files/getPosixFilePermissions file (make-array java.nio.file.LinkOption 0))))))
         (auth/close! s)
         (let [reopened (auth/service dir)]
           (try
-            (auth/select! reopened b)
             (is (= "access-b" (auth/access-token! reopened b)))
             (let [attempt (begin reopened a)]
               (is (= [host "a" nil nil] ((juxt :ext_agent_host_id :client_id :id_token_hint :agent_name_hint) attempt)))
               (reset! grant (constantly (ok (tokens attempt "a" {}))))
               (callback attempt "code=return")
-              (is (= a (:active (auth/status reopened)))))
+              (is (= "access-a" (auth/access-token! reopened a))))
             (finally (auth/close! reopened))))))))
 
 (deftest untrusted-returns-cannot-replace-session
@@ -186,9 +222,9 @@
           (callback attempt "code=new&client_id=b")
           (is (= :scope-required (:error (auth/status s))))
           (is (= [true false] (mapv :connected (:accounts (auth/status s)))))
-          (is (= a (:active (auth/status s)))))))))
+          (is (= "access-a" (auth/access-token! s a))))))))
 
-(deftest explicit-selection-invalidates-in-flight-exchange
+(deftest cancellation-invalidates-in-flight-exchange
   (with-service
     (fn [s grant _]
       (let [a (register! s grant "a")
@@ -202,11 +238,10 @@
                         (ok (assoc (tokens attempt "a" {}) :access_token "stale"))))
         (let [result (future (callback attempt "code=late"))]
           (is (deref started 2000 false))
-          (auth/select! s b)
+          (auth/cancel! s)
           (deliver resume true)
           @result
-          (is (= b (:active (auth/status s))))
-          (auth/select! s a)
+          (is (= "access-b" (auth/access-token! s b)))
           (is (= "access-a" (auth/access-token! s a))))))))
 
 (deftest serialized-refresh-and-terminal-failure
@@ -225,9 +260,9 @@
         (with-redefs [oauth/now (constantly (+ now 7200))]
           (reset! grant (constantly [503 ""]))
           (is (thrown? Exception (auth/access-token! s a)))
-          (is (= a (:active (auth/status s))))
+          (is (true? (get-in (auth/status s) [:accounts 0 :connected])))
           (reset! grant (fn [params] (swap! requests conj (:refresh_token params)) [400 "{\"error\":\"invalid_grant\"}"]))
           (is (thrown? Exception (auth/access-token! s a)))
           (is (= ["refresh-a" "rotated"] @requests))
-          (is (nil? (:active (auth/status s))))
+          (is (= :reauthorize (:error (auth/status s))))
           (is (false? (get-in (auth/status s) [:accounts 0 :connected]))))))))

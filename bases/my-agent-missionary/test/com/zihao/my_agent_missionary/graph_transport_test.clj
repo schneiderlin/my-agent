@@ -5,8 +5,12 @@
   (:require [clojure.java.io :as io]
             [clojure.test :refer [deftest is testing]]
             [com.zihao.agent-graph.interface :as graph]
+            [com.zihao.agent-model.chatgpt-responses :as responses]
             [com.zihao.agent-session.interface :as session]
-            [com.zihao.my-agent-missionary.graph-transport :as transport])
+            [com.zihao.my-agent-missionary.graph-extract.audit :as audit]
+            [com.zihao.my-agent-missionary.graph-extract.extract :as extract]
+            [com.zihao.my-agent-missionary.graph-transport :as transport]
+            [missionary.core :as m])
   (:import [java.nio.file Files]
            [java.nio.file.attribute FileAttribute]))
 
@@ -98,3 +102,38 @@
                                [{:role :assistant :text "Only words."}]))))))
     (testing "an assistant with neither text nor calls still renders as an empty turn"
       (is (= [] (:content (first (transport/journal-messages [{:role :assistant}]))))))))
+
+(deftest plan-slots-use-the-cell-prompts-and-replay-read-only-tools
+  (let [requests (atom [])
+        catalogue {:chatgpt-models (constantly [{:id "e" :provider-id "chatgpt-plan" :remote-model "extract"}
+                                               {:id "a" :provider-id "chatgpt-plan" :remote-model "audit"}])
+                   :chatgpt-token! (fn [user config] [user (:model-id config)])}
+        slots (transport/transports {:catalogue catalogue})
+        resources {:extractor ((:extractor slots) "alice" "e")
+                   :auditor ((:auditor slots) "alice" "a")
+                   :extractions (constantly nil) :cancelled? (atom false)
+                   :graph {:graph-data (constantly {})}
+                   :graph-tools {:search-propositions (fn [{:keys [query]}] {:match query})}}]
+    (with-redefs [responses/invoke-task
+                  (fn [token! _ prompt tools messages _]
+                    (m/sp
+                      (case (count (swap! requests conj [(token!) prompt tools messages]))
+                        1 {:text "{\"propositions\":[{\"id\":\"p1\",\"name\":\"Queue\",\"statement\":\"FIFO\",\"message_id\":\"m1\"}],\"chains\":[]}"}
+                        2 {:tool-calls [{:id "c1" :name "search_propositions" :args {"query" "queue"}}]}
+                        3 {:text "{\"verdicts\":{}}" :usage {:input-tokens 5} :stop-reason "Complete"})))]
+      (let [proposal (extract/extract resources {:user-id "alice" :source {:id "thread"}
+                                                :batch [{:message-id "m1" :lines ["TEACHER [m1] FIFO"]}]})
+            result (audit/audit resources proposal)
+            steps (get-in result [:auditor-stage :steps])]
+        (is (= "p1" (get-in proposal [:findings :propositions 0 :id])))
+        (is (= {} (:verdicts result)))
+        (is (= [["alice" "e"] ["alice" "a"] ["alice" "a"]] (mapv first @requests)))
+        (is (= [extract/instructions audit/instructions audit/instructions] (mapv second @requests)))
+        (is (= [nil audit/tool-definitions audit/tool-definitions] (mapv #(nth % 2) @requests)))
+        (is (= {:role :tool :id "c1" :content [{:text "{\"match\":\"queue\"}"}]}
+               (last (get-in @requests [2 3]))))
+        (is (= ["extract" "audit"] [(get-in proposal [:extractor-stage :model])
+                                      (get-in result [:auditor-stage :model])]))
+        (is (= 2 (count (set (keep :request-id steps)))))
+        (is (= 5 (get-in steps [1 :usage :input-tokens])))
+        (is (= "Complete" (:stop-reason (last steps))))))))

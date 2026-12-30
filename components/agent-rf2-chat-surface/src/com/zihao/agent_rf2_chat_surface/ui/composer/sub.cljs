@@ -17,7 +17,8 @@
          id (model/active-thread-id state)]
      [(if (and (:thread-id context) (session/enabled? state))
         (let [key (session/read-key db id)]
-          (-> (select-keys state [:active-thread-id :rf2/host :account-preferences])
+          (-> (select-keys state [:active-thread-id :rf2/host :account-preferences
+                                  :models :plan-accounts :models-loading? :models-error])
               (paths/assoc-root id (paths/root state id))
               (assoc :resources (select-keys (:resources state) [key session/index-key]))))
         state)

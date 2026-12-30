@@ -20,7 +20,7 @@
     (and (= go/preset-id (:id preset)) (contains? provider :models))
     (assoc :models (:models provider))))
 
-(defn missionary-catalog [providers models]
+(defn missionary-catalog [{:keys [chatgpt] :as providers} models]
   (let [by-provider (group-by :provider-id (map missionary-model (:models models)))
         providers (mapv #(assoc (missionary-provider %) :models (vec (get by-provider (:id %))))
                         (:providers providers))
@@ -29,9 +29,10 @@
                          preset (provider-presets/matching-provider preset providers)))
                       provider-presets/presets)
         preset-ids (set (keep :catalog-id presets))]
-    {:missionary? true
-     :providers presets
-     :custom-providers (into [] (remove #(preset-ids (:id %))) providers)}))
+    (cond-> {:missionary? true
+             :providers presets
+             :custom-providers (into [] (remove #(preset-ids (:id %))) providers)}
+      chatgpt (assoc :chatgpt chatgpt))))
 
 (defn- update-provider-models [model-status provider-id f]
   (let [managed? (some #(and (contains? % :models) (= provider-id (:catalog-id %)))

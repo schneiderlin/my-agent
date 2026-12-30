@@ -1,10 +1,8 @@
 (ns com.zihao.my-agent-runner-ui.view
   (:require
    [com.zihao.my-agent-runner-ui.i18n :as i18n]
-   [com.zihao.re-frame-component.interface :as ui]
    [com.zihao.re-frame-component.interface.controls :as controls]
-   [re-frame.core :as rf]
-   [reagent.core :as r]))
+   [re-frame.core :as rf]))
 
 (defn- icon
   [name]
@@ -402,93 +400,8 @@
                  :variant :secondary
                  :on-action on-action}])]]))
 
-(defn- chatgpt-welcome [t dismiss!]
-  [ui/popup-frame
-   [:div.runner-chatgpt__welcome
-    [:h3.runner-field__label (t :chatgpt-welcome)]
-    [:p.runner-field__help (t :chatgpt-welcome-detail)]
-    [controls/button {:class "runner-button runner-button--ink" :auto-focus true
-                      :data-action "chatgpt-dismiss" :on-click dismiss!}
-     (t :chatgpt-dismiss)]]
-   :overlay-attrs {:class "runner-chatgpt__overlay"}
-   :panel-attrs {:aria-label (t :chatgpt-welcome)}
-   :on-dismiss dismiss!])
-
-(defn- chatgpt-section [session locale on-action]
-  (r/with-let [state* (r/atom {})
-               {:keys [attach! request!]} (session state*)]
-    (let [t (i18n/translator locale)
-          {:keys [accounts active pending enabled model-count error busy? welcome?]} @state*
-          current (some #(when (= active (:id %)) %) accounts)
-          issue (when error
-                  (cond
-                    (= "revocation-unconfirmed" (name error)) :chatgpt-revocation
-                    (re-find #"limit|quota" (name error)) :chatgpt-limit
-                    (re-find #"auth|expired|denied" (name error)) :chatgpt-auth-error
-                    :else :chatgpt-error))
-          limit? (= issue :chatgpt-limit)
-          action (fn [op label id primary?]
-                   [controls/button
-                    (cond-> {:class (if primary? "runner-button runner-button--ink" "runner-button")
-                             :data-action (str "chatgpt-" op)
-                             :disabled (or busy? pending)
-                             :aria-label (when id
-                                           (str (t label) ": "
-                                                (some #(when (= id (:id %)) (:label %)) accounts)))
-                             :on-click #(request! (cond-> {:op op} id (assoc :id id)))}
-                      (= op "authorize") (assoc :data-oai-siwc-button ""))
-                    (t label)])]
-      [:section.runner-settings__updates.runner-chatgpt
-       {:ref attach! :aria-label (t :chatgpt-plan) :data-component "runner-chatgpt"}
-       [:h3.runner-field__label (t :chatgpt-plan)]
-       [:p.runner-field__help (t :chatgpt-local)]
-       [:div.runner-identity__copy {:role "status"}
-        (cond
-          pending [:strong (t :chatgpt-pending)]
-          (and busy? (nil? accounts)) (t :chatgpt-loading)
-          current [:strong (t (if enabled :chatgpt-enabled :chatgpt-disabled)) " · " (:label current)])
-        (when (and (:connected current) (number? model-count))
-          [:span (t :chatgpt-models model-count)])]
-       (when issue
-         [:div.runner-settings__feedback {:role "alert"} [icon :warning] [:span (t issue)]])
-       [:p.runner-field__help (t :chatgpt-scope)]
-       [:div.runner-settings__actions
-        (cond
-          enabled (action "disable" :chatgpt-disable nil false)
-          (:connected current) (action "enable" :chatgpt-enable active (not limit?))
-          (and (some? accounts) (empty? accounts)) (action "authorize" :chatgpt-continue nil (not limit?)))
-        [controls/button {:class (if limit? "runner-button runner-button--ink" "runner-button")
-                          :data-action "chatgpt-usage"
-                          :on-click #(action! on-action :open-external-url {:url "https://chatgpt.com/settings/usage"})}
-         (t :chatgpt-usage) [icon :external]]
-        (when issue (action "status" :chatgpt-retry nil false))]
-       (when (seq accounts)
-         [:ul.runner-identity-list
-          (for [{:keys [id label connected]} accounts]
-            ^{:key id}
-            [:li.runner-identity {:aria-current (when (= id active) "true")}
-             [:div.runner-identity__copy
-              [:strong label]
-              [:span (when (= id active) (str (t :chatgpt-current) " · "))
-               (t (if connected :chatgpt-connected :chatgpt-expired))]]
-             [:div.runner-settings__actions
-              (when (and connected (not= id active) (not enabled))
-                (action "select" :chatgpt-select id false))
-              (when (and connected (= id active)) (action "refresh" :chatgpt-refresh id false))
-              (when (and (not enabled) (or (not connected) (and (= id active) issue (not limit?))))
-                (action "authorize" :chatgpt-continue id false))
-              (action "sign-out" :chatgpt-disconnect id false)]])])
-       (when enabled [:p.runner-field__help (t :chatgpt-switch)])
-       (when (and (not enabled) (seq accounts))
-         [:div.runner-settings__actions
-          [:span.runner-field__help (t :chatgpt-add)]
-          (action "authorize" :chatgpt-continue nil false)])
-       [:p.runner-field__help (t :chatgpt-manage)]
-       (when welcome? [chatgpt-welcome t #(swap! state* dissoc :welcome?)])])))
-
 (defn render-settings
   [{:keys [settings servers identities account authorization sign-in authorization-copy-status
-           chatgpt-available? chatgpt-session
            version update on-action locale local? local-available? connection desktop-updates? auto-updates?]}]
   (let [t (i18n/translator locale)
         {:keys [server-url diagnostic-logging status message]} settings
@@ -536,8 +449,6 @@
                                  selected-identity :open-workspace
                                  :else :sign-in))
              :on-action on-action)])
-     (when (and local? (true? chatgpt-available?) chatgpt-session)
-       [chatgpt-section chatgpt-session locale on-action])
      [:section.runner-settings__form {:aria-label (t :servers-and-accounts)}
       [:label.runner-field
        [:span.runner-field__label (t (if local-available? :workspace :saved-server))]

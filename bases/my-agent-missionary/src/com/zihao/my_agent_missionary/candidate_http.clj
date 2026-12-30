@@ -86,7 +86,7 @@
                                                    :summaries (get-in store [:db :sessions :admin-summaries])
                                                    :read-image (get-in store [:media :read-any!])})
                     :preferences (preferences/service {:preferences prefs})
-                    :model-handler (partial model-http/handler models)
+                    :model-handler (partial model-http/handler (assoc models :desktop-plan (:desktop-plan store)))
                     :items (assoc (:items store) :command! #(item-command! %1 (clock) %2))
                     :triggers (assoc (:triggers store) :command! #(trigger-command! %1 (clock) %2))
                     :browser-socket-response (partial socket/browser-response authority product (get-in store [:network :browser])))

@@ -121,7 +121,53 @@
 (rf/reg-event
  loaded-id
  (fn [{:keys [db]} [_ model-status]]
-   {:db (update-state db model/loaded model-status)}))
+   (cond-> {:db (update-state db model/loaded model-status)}
+     (get-in model-status [:chatgpt :pending])
+     (assoc :fx [[:dispatch [::subscription {:op "status"}]]]))))
+
+(rf/reg-fx
+ ::subscription-request
+ (fn [_ [ticket command]]
+   (let [{:keys [dispatch]} (rf/capture-frame)]
+     (-> (if (= "status" (:op command))
+           (-> (chat-surface/get-json! "/api/providers") (.then #(get % :chatgpt)))
+           (chat-surface/post-json! "/api/providers/chatgpt" command))
+         (.then #(dispatch [::subscription-result ticket %]))
+         (.catch #(dispatch [::subscription-result ticket nil]))))))
+
+(rf/reg-event
+ ::subscription
+ (fn [{:keys [db]} [_ command]]
+   (when (get-in db (conj model/state-path :model-status :chatgpt))
+     (let [ticket (random-uuid)]
+       {:db (update-state db assoc :subscription-ticket ticket :subscription-op (:op command))
+        :fx [[::subscription-request [ticket command]]]}))))
+
+(rf/reg-event
+ ::poll-subscription
+ (fn [{:keys [db]} [_ ticket]]
+   (when (= ticket (:subscription-ticket (model/state db)))
+     {:fx [[::subscription-request [ticket {:op "status"}]]]})))
+
+(rf/reg-event
+ ::subscription-result
+ (fn [{:keys [db]} [_ ticket result]]
+   (let [{:keys [subscription-ticket model-status] :as state} (model/state db)
+         prior (:chatgpt model-status)]
+     (when (and prior (= ticket subscription-ticket))
+       (let [result (or result (assoc prior :pending false :error "network"))
+             before (set (map :id (:accounts prior)))
+             added (some #(when-not (before (:id %)) (:id %)) (:accounts result))
+             state (cond-> (assoc-in state [:model-status :chatgpt] result)
+                     added (model/select-provider (str "chatgpt-plan:" added))
+                     (not (:pending result)) (dissoc :subscription-ticket :subscription-op))]
+         {:db (cond-> (model/assoc-state db state)
+                (not (:pending result)) (assoc :plan-accounts (mapv #(select-keys % [:id :label :email]) (:accounts result)))
+                (not (:pending result))
+                (update :models #(into (filterv (fn [m] (not= "chatgpt-plan" (some-> m :provider-source name))) %)
+                                       (mapcat :models (:accounts result)))))
+          :fx (when (:pending result)
+                [[:dispatch-later {:ms 900 :event [::poll-subscription ticket]}]])})))))
 
 (rf/reg-event
  load-failed-id

@@ -17,9 +17,6 @@
     [view/shell-view
      (assoc runner
             :locale @(subscribe (i18n/locale-query))
-            :chatgpt-session (when (and (:local? runner) (true? (:chatgpt-available? runner))
-                                        (seq (aget js/window "desktopSettingsKey")))
-                               event/chatgpt-session)
             :on-action (fn [action payload] (dispatch [::event/action action payload])))]))
 
 (defn main []

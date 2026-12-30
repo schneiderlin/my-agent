@@ -115,6 +115,23 @@
     (with-redefs [responses/send! (fn [_] (stream (assoc-in done [:response :output] [call])))]
       (is (= :InvalidResponse (:model/error (ex-data (run-task ((:summarize-task opts) {:history []})))))))))
 
+(deftest public-plan-codes-survive-without-provider-or-credential-details
+  (doseq [[reply expected]
+          [[(stream {:type "response.failed" :response {:error {:code "subscription_sharing_usage_limit_exceeded"
+                                                               :message "secret"}}}) "subscription_sharing_usage_limit_exceeded"]
+           [[401 (ByteArrayInputStream. (.getBytes "{\"error\":{\"code\":\"token_expired\",\"message\":\"secret\"}}"))] "token_expired"]
+           [[429 (ByteArrayInputStream. (.getBytes "{\"error\":{\"type\":\"usage_limit_reached\"}}"))] "usage_limit_reached"]
+           [(stream {:type "error" :code "secret"}) "request_failed"]
+           [nil "refresh_failed"]]]
+    (let [events (atom [])
+          opts (options {:chatgpt-token! (fn [_ _] (if reply "secret" (throw (ex-info "secret" {:error :refresh-failed}))))})]
+      (with-redefs [responses/send! (constantly reply)]
+        (let [error (run-task ((:round-task opts) [] #(swap! events conj %)))]
+          (is (= :model_call_failed (:code (ex-data error))))
+          (is (= expected (get-in (ex-data error) [:error :chatgpt-code])
+                 (get-in @events [0 :error :chatgpt-code])))
+          (is (not (str/includes? (pr-str [error @events]) "secret"))))))))
+
 (deftest source-not-model-name-selects-credentials
   (let [reads (atom 0) catalogue {:read-key (fn [_ _] (swap! reads inc) "custom-key")
                                   :chatgpt-token! (fn [_ _] (throw (ex-info "secret" {:token "secret"})))}

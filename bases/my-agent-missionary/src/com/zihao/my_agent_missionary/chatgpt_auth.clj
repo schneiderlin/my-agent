@@ -1,14 +1,15 @@
 (ns com.zihao.my-agent-missionary.chatgpt-auth
   (:require [clojure.data.json :as json]
             [clojure.java.io :as io]
+            [clojure.string :as str]
             [com.zihao.my-agent-missionary.chatgpt-auth.loopback :as loopback]
             [com.zihao.my-agent-missionary.chatgpt-auth.oauth :as oauth :refer [check!]])
   (:import [java.net ServerSocket]
            [java.nio.file CopyOption Files LinkOption OpenOption Path StandardCopyOption StandardOpenOption]
            [java.nio.file.attribute FileAttribute PosixFilePermissions]))
 
-;; The host owns one service per private directory. All mutations, including
-;; rotating refresh grants and their durable replacement, serialize on it.
+;; Only local commits hold the service monitor. Grant rotation has a separate
+;; lock per registration so a slow provider never stalls other accounts.
 (deftype Service [^Path file state])
 
 (def ^:private windows? (= "\\" java.io.File/separator))
@@ -34,12 +35,12 @@
       (check! (Files/isDirectory root nofollow) :storage)
       (when-not windows? (Files/setPosixFilePermissions root (PosixFilePermissions/fromString "rwx------")))
       (when (Files/notExists file nofollow)
-        (write! file {:host (str "urn:uuid:" (random-uuid)) :accounts [] :active nil}))
+        (write! file {:host (str "urn:uuid:" (random-uuid)) :accounts []}))
       (check! (Files/isRegularFile file nofollow) :storage)
       (when-not windows? (Files/setPosixFilePermissions file (PosixFilePermissions/fromString "rw-------")))
       (let [db (json/read-str (Files/readString file) :key-fn keyword)]
         (check! (and (oauth/present? (:host db)) (vector? (:accounts db))) :storage)
-        (Service. file (atom {:db db}))))
+        (Service. file (atom {:db (dissoc db :active)}))))
     (catch Exception _ (check! false :storage))))
 
 (defn- database [^Service s]
@@ -62,55 +63,103 @@
 
 (defn status [^Service s]
   (let [{:keys [db pending error]} @(.-state s)]
-    (cond-> {:accounts (mapv #(assoc (select-keys % [:id :label]) :connected (connected? %)) (:accounts db))
-             :active (:active db) :pending (boolean pending)}
+    (cond-> {:accounts (mapv (fn [{:keys [id label email catalog] :as a}]
+                               {:id id :label label :email email :connected (connected? a)
+                                :models (if (connected? a) (or catalog []) [])}) (:accounts db))
+             :pending (boolean pending)}
       error (assoc :error error))))
 
-(defn- cancel! [^Service s]
-  (when-let [pending (:pending @(.-state s))]
-    (swap! (.-state s) dissoc :pending)
-    (.close ^ServerSocket pending)))
+(defn cancel! [^Service s]
+  (locking s
+    (when-let [pending (:pending @(.-state s))]
+      (swap! (.-state s) dissoc :pending)
+      (.close ^ServerSocket pending))))
 
 (defn close! [^Service s]
   (locking s
     (cancel! s)
     (reset! (.-state s) nil)))
 
-(defn select! [s id]
-  (locking s
-    (let [db (database s)]
-      (check! (connected? (account! db id)) :not-connected)
-      (cancel! s)
-      (commit! s (assoc db :active id) nil))))
-
 (defn- replace-account [db account]
   (update db :accounts #(mapv (fn [a] (if (= (:id a) (:id account)) account a)) %)))
 
-(defn- disconnect! [s db account error]
-  (commit! s (cond-> (replace-account db (select-keys account [:id :label :email :subject :client]))
-               (= (:id account) (:active db)) (assoc :active nil)) error))
-
-(defn sign-out! [s id]
+(defn rename! [s id label]
   (locking s
-    (let [db (database s)
-          account (account! db id)]
-      (cancel! s)
-      (disconnect! s db account
-                   (when (and (:refresh account) (not (try (oauth/revoke! account) (catch Exception _ false))))
-                     :revocation-unconfirmed)))))
+    (check! (oauth/present? label) :invalid-label)
+    (let [db (database s) label (str/trim label)]
+      (check! (and (<= (count label) 64)
+                   (not-any? #(and (not= id (:id %)) (= label (:label %))) (:accounts db))) :invalid-label)
+      (commit! s (replace-account db (assoc (account! db id) :label label)) nil))))
 
-(defn- save-session! [s db account]
+(defn- disconnect! [s db account error]
+  (commit! s (replace-account db (select-keys account [:id :label :email :subject :client])) error))
+
+(defn- rotation-lock [^Service s id]
+  (locking s
+    (account! (database s) id)
+    (or (get-in @(.-state s) [:locks id])
+        (let [lock (Object.)]
+          (swap! (.-state s) assoc-in [:locks id] lock)
+          lock))))
+
+(defn sign-out! [^Service s id]
+  (locking (rotation-lock s id)
+    (let [account (locking s
+                    (let [db (database s) a (account! db id)]
+                      (cancel! s)
+                      (disconnect! s db a nil)
+                      a))]
+      (when (and (:refresh account) (not (try (oauth/revoke! account) (catch Exception _ false))))
+        (locking s
+          (when @(.-state s) (swap! (.-state s) assoc :error :revocation-unconfirmed)))))))
+
+(defn- save-session! [s db account label]
   (let [id (or (:id account) (str (random-uuid)))
         db (if (:id account)
              (replace-account db account)
              (update db :accounts conj
                      (assoc account :id id
-                            :label (str (or (:email account) "ChatGPT") " #" (inc (count (:accounts db)))))))]
-    (if (connected? account)
-      (commit! s (assoc db :active id) nil)
-      (commit! s (cond-> db (= id (:active db)) (assoc :active nil)) :scope-required))))
+                            :label (if (oauth/present? label) (str/trim label)
+                                       (str (or (:email account) "ChatGPT") " #" (inc (count (:accounts db))))))))]
+    (commit! s db (when-not (connected? account) :scope-required))
+    id))
 
-(defn- complete! [^Service s listener account attempt params]
+(defn access-token! [^Service s id]
+  (locking (rotation-lock s id)
+    (let [account (account! (database s) id)]
+      (check! (connected? account) :not-connected)
+      (if (> (:expires account) (+ 60 (oauth/now)))
+        (:access account)
+        (let [renewed (try (oauth/refresh! account)
+                           (catch Exception e
+                             (locking s
+                               (let [db (database s) current (account! db id)]
+                                 (when (and (= :invalid-grant (:error (ex-data e)))
+                                            (= (:refresh account) (:refresh current)))
+                                   (disconnect! s db current :reauthorize))))
+                             (check! false :refresh-failed)))]
+          (locking s
+            (let [db (database s) current (account! db id)]
+              (check! (= (:refresh account) (:refresh current)) :session-changed)
+              (save-session! s db (merge renewed (select-keys current [:label :catalog])) nil)
+              (check! (connected? renewed) :scope-required)
+              (:access renewed))))))))
+
+(defn- catalog-row [{:keys [slug display_name context_window visibility]}]
+  (when (and (= "list" visibility) (oauth/present? slug))
+    {:slug slug :display_name (if (oauth/present? display_name) display_name slug)
+     :context_window (if (and (pos-int? context_window) (> context_window 4096)) context_window 128000)}))
+
+(defn refresh-catalog! [s id]
+  (let [token (access-token! s id)
+        catalog (into [] (keep catalog-row) (oauth/models token))]
+    (check! (seq catalog) :no-models)
+    (locking s
+      (let [db (database s) account (account! db id)]
+        (check! (= token (:access account)) :session-changed)
+        (commit! s (replace-account db (assoc account :catalog catalog)) nil)))))
+
+(defn- complete! [^Service s listener account label attempt params]
   (try
     (check! params :timeout)
     (check! (not (contains? params "error")) :authorization-denied)
@@ -122,21 +171,24 @@
         (check! (identical? listener (:pending @(.-state s))) :cancelled)
         (check! (if account (= client (:client account))
                     (not-any? #(= client (:client %)) (:accounts (database s)))) :wrong-client))
-      ;; Network IO must not prevent selection, sign-out or close from
+      ;; Network IO must not prevent cancellation, sign-out or close from
       ;; invalidating this callback while a code exchange is in flight.
-      (let [session (oauth/exchange account client attempt code)]
+      (let [session (oauth/exchange account client attempt code)
+            id (locking s
+                 (check! (identical? listener (:pending @(.-state s))) :cancelled)
+                 (when account
+                   (check! (identical? account (account! (database s) (:id account))) :session-changed))
+                 (save-session! s (database s) session label))]
+        (when (connected? session) (refresh-catalog! s id))
         (locking s
           (when (identical? listener (:pending @(.-state s)))
-            (when account
-              (check! (identical? account (account! (database s) (:id account))) :session-changed))
-            (save-session! s (database s) session)
             (swap! (.-state s) dissoc :pending)))))
     (catch Exception e
       (locking s
         (when (identical? listener (:pending @(.-state s)))
           (swap! (.-state s) assoc :pending nil :error (or (:error (ex-data e)) :authorization-failed)))))))
 
-(defn authorize! [^Service s id]
+(defn authorize! [^Service s id & [label]]
   (locking s
     (let [db (database s)
           account (when (some? id) (account! db id))
@@ -145,25 +197,6 @@
       (swap! (.-state s) assoc :pending listener :error nil)
       (try
         (let [attempt (oauth/attempt (:host db) account (loopback/redirect listener))]
-          (loopback/listen! listener (:state attempt) #(complete! s listener account attempt %))
+          (loopback/listen! listener (:state attempt) #(complete! s listener account label attempt %))
           (:url attempt))
         (catch Exception _ (cancel! s) (check! false :authorization-failed))))))
-
-(defn access-token! [s id]
-  (locking s
-    (let [db (database s)
-          account (account! db id)]
-      (check! (and (= id (:active db)) (connected? account)) :not-active)
-      (if (> (:expires account) (+ 60 (oauth/now)))
-        (:access account)
-        (let [renewed (try (oauth/refresh! account)
-                           (catch Exception e
-                             (when (= :invalid-grant (:error (ex-data e)))
-                               (disconnect! s db account :reauthorize))
-                             (check! false :refresh-failed)))]
-          (save-session! s db renewed)
-          (check! (connected? renewed) :scope-required)
-          (:access renewed))))))
-
-(defn models! [s id]
-  (locking s (oauth/models (access-token! s id))))

@@ -62,7 +62,7 @@
                  :sandbox {:available? (fn [uid machine] (and (= "u" uid) (= "box" machine)))
                            :create! #(swap! live conj (:thread %)) :destroy! #(swap! live disj (:thread %))}
                  :synthetic-product
-                 {:desktop-plan {:chatgpt-models (fn [uid] (when (= uid "u") [{:id plan-id :name "Personal" :provider-id "chatgpt-plan"}]))}
+                 {:desktop-plan {:chatgpt-models (fn [uid] (when (= uid "u") [{:id plan-id :name "Personal" :provider-id "chatgpt-plan:home"}]))}
                   :options-for (fn [_ _] {:round-task (fn [_ _] (m/sp {:model "fixture" :text "blue heron"
                                                                         :stop-reason "Complete" :tool-calls []}))})
                   :execute-graph! #(reset! graph-job %)
@@ -172,7 +172,8 @@
                 latest #(get-in (call u :get "graph/status" nil) [1 :extractions 0])]
             (reset! answer-id (get-in (post "search" {:query "blue heron"}) [1 :rows 0 :message]))
             (is (= 422 (first (call v :put "graph/models" slots))))
-            (is (= 422 (first (call u :put "graph/models" (assoc slots :extractor_model_id plan-id)))))
+            (is (= 200 (first (call u :put "graph/models" (assoc slots :extractor_model_id plan-id)))))
+            (is (= 200 (first (call u :put "graph/models" (assoc slots :auditor_model_id plan-id)))))
             (is (= 200 (first (call u :put "graph/models" slots))))
             (is (false? ((:busy? @host))))
             (is (= "started" (get-in (start) [1 :status])))

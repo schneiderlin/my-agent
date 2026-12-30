@@ -367,7 +367,8 @@
                                          :model (select-keys config [:model-id :provider-id :provider-source
                                                                     :protocol :remote-model :effort])}
                                  :messages messages}))
-             (m/? (chatgpt/invoke-task token! config prompt tools messages emit!))))))
+             (assoc (m/? (chatgpt/invoke-task token! config prompt tools messages emit!))
+                    :request-id id)))))
      :summarize-task
      (fn [{:keys [previous history retained instructions]}]
        (m/sp

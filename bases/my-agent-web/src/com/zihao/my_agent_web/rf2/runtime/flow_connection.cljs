@@ -316,6 +316,7 @@
        {:db (assoc-in (assoc db :active-thread-id nil) workspace-model/workspace-path workspace-model/initial)}
        {:db db
       :fx (cond-> [[:dispatch [settings-event/load-id]]
+           [thread-list-event/load-models-fx-id nil]
            [:dispatch [settings-event/load-knowledge-id]]
            ;; The tag vocabulary is an account read model: one fetch per shell
            ;; start, then the tag commands keep it in sync locally.
@@ -350,9 +351,9 @@
                (update-in (pop agents/root-path) dissoc (peek agents/root-path))
                (update-in (pop plugins/path) dissoc (peek plugins/path))
                (update-in [:rf2/host :capabilities] disj :agent-directory :runner-plugins :spaces :items :triggers :global-search :search-only)
-               (assoc :active-thread-id nil :models nil)
+               (assoc :active-thread-id nil :models nil :plan-accounts nil)
                ;; Drafts, panel interactions and read markers belong to this account.
-               (update :ui dissoc :composer :conversation :thread-title :learning-machine
+               (update :ui dissoc :composer :conversation :thread-title :learning-machine :providers
                        :thread-attention :page-hidden?))
     :fx (conj (mapv release-session (get-in db [:ui ::held-sessions]))
               [:dispatch [flow/release-owner-id shell-owner]])}))

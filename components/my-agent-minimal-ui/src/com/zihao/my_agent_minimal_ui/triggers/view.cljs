@@ -29,6 +29,7 @@
      [:h3 "新建 Trigger"]
      (if scope [:small (str "Thread · " (get threads scope))]
          (picker emit :thread "Thread" thread (apply dissoc threads archived)))
+     [:small "创建后，任务在后台使用执行时 Thread 的模型和账号。若选择 ChatGPT，将消耗该账号的套餐额度。"]
      (picker emit :kind "触发条件" kind kinds)
      (case kind
        "interval"

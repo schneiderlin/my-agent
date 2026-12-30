@@ -16,6 +16,7 @@
    [com.zihao.my-agent-web.rf2.ui.providers.sub :as sub]
    [com.zihao.my-agent-web.rf2.ui.stylex :as sx]
    [com.zihao.my-agent-web.ui.icons :as icons]
+   [reagent.core :as r]
    [re-frame.views]))
 
 (defn- masked-key
@@ -25,7 +26,7 @@
 (defn- provider-state-label
   [t {:keys [kind state key-suffix] :as item}]
   (case kind
-    :account
+    (:account :subscription)
     (case state
       :signed_in (t :common/connected)
       :signed_out (t :providers/not-connected)
@@ -127,12 +128,64 @@
     :providerNavRow
     (when selected? :providerNavRowSelected))
    [:span (sx/attrs :providerNavMark)
-    (icons/icon (if (= :account (:kind item)) :user :sliders-horizontal)
+    (icons/icon (if (#{:account :subscription} (:kind item)) :user :sliders-horizontal)
                 {:size 15})]
    [:span (sx/attrs :providerNavCopy)
     [:strong (:label item)]
     [:span (provider-state-label t item)]]
    (icons/icon :chevron-right {:size 15})])
+
+(defn- subscription-detail [t {:keys [id label email connected models]} busy? send!]
+  (r/with-let [editing (r/atom nil)]
+    [:section (sx/merge-attrs {:data-provider "chatgpt-plan"} :customProviderDetail)
+     [:div (sx/attrs :providerSummary)
+      [:div [:h2 (sx/attrs :providerName) (str "ChatGPT · " label)]
+       [:p (sx/attrs :providerCredential) [:span email] [:span (t (if connected :common/connected :providers/not-connected))]]]
+      [ds/button {:label (t :providers/rename) :disabled? busy? :on-click #(reset! editing :name)}]]
+     (when (= :name @editing)
+       [:form {:on-submit (fn [e]
+                            (.preventDefault e)
+                            (send! {:op "rename" :id id :label (:label (native-form/values e))})
+                            (reset! editing nil))}
+        [:input (sx/merge-attrs {:name "label" :required true :max-length 64 :aria-label (t :providers/rename)
+                                 :default-value label} :field)]
+        [:div (sx/attrs :providerActions)
+         [ds/button {:type "submit" :label (t :common/save) :disabled? busy?}]
+         [ds/button {:label (t :common/cancel) :type "button" :on-click #(reset! editing nil)}]]])
+     (when connected
+       [:section (sx/attrs :customProviderModels)
+        [:div (sx/attrs :customProviderSectionHeading)
+         [:h3 (sx/attrs :customProviderSubtitle) (t :providers/model-count (count models))]
+         [ds/button {:label (t :providers/refresh-models) :disabled? busy? :on-click #(send! {:op "refresh" :id id})}]]
+        [:ul (sx/attrs :customProviderModelList)
+         (for [m models]
+           ^{:key (:id m)} [:li (sx/attrs :customProviderModelRow)
+                            [:div (sx/attrs :customProviderModelIdentity) [:strong (:name m)] [:code (:remote-model m)]]])]])
+     (when (= :disconnect @editing) [:p (sx/attrs :fieldHint) (t :providers/disconnect-warning)])
+     [:div (sx/attrs :providerActions)
+      (if connected
+        [:<>
+         [:a {:href "https://chatgpt.com/settings/usage" :target "_blank" :rel "noopener noreferrer"} (t :providers/usage)]
+         (when (= :disconnect @editing)
+           [ds/button {:label (t :common/cancel) :on-click #(reset! editing nil)}])
+         [ds/button {:variant :danger :disabled? busy?
+                     :label (t (if (= :disconnect @editing) :providers/confirm-disconnect :providers/disconnect))
+                     :on-click #(if (= :disconnect @editing)
+                                  (do (reset! editing nil) (send! {:op "sign-out" :id id}))
+                                  (reset! editing :disconnect))}]]
+        [ds/button {:disabled? busy? :label (t :providers/sign-in-again) :on-click #(send! {:op "authorize" :id id})}])]]))
+
+(defn- add-service [t add-custom! send! busy?]
+  (r/with-let [open? (r/atom false)]
+    (if-not @open?
+      [ds/button {:label (t :providers/add-service) :data-action "providers/add" :on-click #(reset! open? true)}]
+      [:div (sx/attrs :customProviderField)
+       [:p (sx/attrs :fieldHint) (t :providers/plan-intro)]
+       [ds/button {:variant :primary :label "Continue with ChatGPT" :data-oai-siwc-button ""
+                   :disabled? busy? :on-click #(do (reset! open? false) (send! {:op "authorize"}))}]
+       [ds/button {:label (t :providers/add-custom) :data-action "custom-provider/add"
+                   :on-click #(do (reset! open? false) (add-custom!))}]
+       [ds/button {:label (t :common/cancel) :on-click #(reset! open? false)}]])))
 
 (defn- content
   [t {:keys [chatgpt model-status selected-provider select-provider!
@@ -146,14 +199,33 @@
              on-edit-provider-key on-save-provider-key on-remove-provider-key
              on-cancel-provider-key] :as props} settings?]
   (let [items (model/provider-items chatgpt model-status)
+        {:keys [pending error] :as plan} (:chatgpt model-status)
+        send! (:subscription! props)
+        busy? (boolean (or pending (:subscription-ticket props)))
         selected (some #(when (= selected-provider (:id %)) %) items)]
     [:div (sx/merge-attrs {} :providersWorkspace
                           (when settings? :providersWorkspaceSettings))
      [:nav (sx/merge-attrs {:aria-label (t :providers/aria-label)} :providersList)
       [:div (sx/attrs :customProviderNavAction)
-       [ds/button {:label (t :providers/add-custom)
-                   :data-action "custom-provider/add"
-                   :on-click add-custom-provider!}]]
+       (if plan
+         [add-service t add-custom-provider! send! busy?]
+         [ds/button {:label (t :providers/add-custom)
+                     :data-action "custom-provider/add"
+                     :on-click add-custom-provider!}])]
+      (when busy?
+        [:div (sx/merge-attrs {:role "status"} :providersListMessage)
+         (if (#{"authorize" "status"} (:subscription-op props))
+           [:<> [:p (t :providers/browser-pending)]
+            [ds/button {:label (t :common/cancel) :disabled? (not pending) :on-click #(send! {:op "cancel"})}]]
+           (t :common/loading))])
+      (when (and error (not busy?))
+        [:p (sx/merge-attrs {:role "alert"} :providersListMessage :providerError)
+         (t (case (name error)
+              "revocation-unconfirmed" :providers/revoke-failed
+              "scope-required" :providers/scope-required
+              "invalid-label" :providers/invalid-label
+              "no-models" :providers/empty-catalog
+              :providers/plan-error))])
       (for [item items]
         ^{:key (:id item)}
         [provider-row t item (= (:id item) selected-provider) select-provider!])
@@ -172,6 +244,9 @@
          (icons/icon :sliders-horizontal {:size 22})
          [:strong (t :providers/choose)]
          [:p (t :providers/choose-description)]]
+
+        (= :subscription (:kind selected))
+        ^{:key (:id selected)} [subscription-detail t (:account selected) busy? send!]
 
         (= :account (:kind selected))
         [chatgpt-account/provider-settings (assoc chatgpt :locale (or locale :zh))]
@@ -311,6 +386,7 @@
   (let [{:keys [dispatch]} (rf/capture-frame)]
     (merge @(rf/subscribe [sub/render-model-id])
          {:chatgpt @(rf/subscribe [chatgpt-account-sub/render-model-id])
+          :subscription! #(dispatch [::event/subscription %])
           :locale @(rf/subscribe (i18n/locale-query))
           :select-provider! #(dispatch [event/select-provider-id %])
           :add-custom-provider! #(dispatch [event/add-provider-id])

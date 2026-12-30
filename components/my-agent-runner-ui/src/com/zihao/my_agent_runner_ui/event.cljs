@@ -16,44 +16,6 @@
 (defn report-native-error! [error]
   (js/console.error "Native Runner action failed" error))
 
-;; Embedded settings may have an opaque origin. Never persist account data.
-(defonce ^:private welcomed? (atom false))
-
-(defn- first-enable? []
-  (when (compare-and-set! welcomed? false true)
-    (try
-      (let [key "my-agent-runner.chatgpt.welcomed"]
-        (when-not (.getItem js/localStorage key)
-          (.setItem js/localStorage key "1")
-          true))
-      (catch :default _ true))))
-
-(defn chatgpt-session [state*]
-  ;; One owner per mounted settings section. Serialize commands, and discard
-  ;; replies after unmount, including an in-flight authorization poll.
-  (let [mounted? (atom false)
-        timer (atom nil)]
-    (letfn [(request! [payload]
-              (when (and @mounted? (not (:busy? @state*)))
-                (js/clearTimeout @timer)
-                (swap! state* assoc :busy? true)
-                (-> (js/Promise.resolve nil)
-                    (.then #(when @mounted? (native-command! :chatgpt payload)))
-                    (.then (fn [{:keys [pending enabled error] :as result}]
-                             (when @mounted?
-                               (reset! state* (cond-> result
-                                                (and enabled (not pending) (not error) (first-enable?))
-                                                (assoc :welcome? true)))
-                               (when pending
-                                 (reset! timer (js/setTimeout #(request! {:op "status"}) 1500))))))
-                    (.catch (fn [_]
-                              (when @mounted?
-                                (reset! state* {:error "unavailable"})))))))]
-      {:request! request!
-       :attach! (fn [node]
-                  (reset! mounted? (some? node))
-                  (if node (request! {:op "status"}) (js/clearTimeout @timer)))})))
-
 (rf/reg-event ::snapshot
   (fn [{:keys [db]} [_ snapshot]]
     {:db (assoc-in db [:runner :snapshot] snapshot)}))

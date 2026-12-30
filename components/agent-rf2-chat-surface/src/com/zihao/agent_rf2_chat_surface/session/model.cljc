@@ -222,7 +222,10 @@
                            vec)
              :runners runners :workdirs workdirs
              :model-options (mapv (fn [model]
-                                    {:value (:id model) :label (:name model)
+                                    {:value (:id model)
+                                     :label (if (= "chatgpt-plan" (some-> model :provider-source name))
+                                              (str (:name model) " · ChatGPT · " (:provider-label model))
+                                              (:name model))
                                      :reasoning-efforts (:effort-options model)
                                      :default-reasoning-effort (:default-effort model)
                                      :default? (= (:id model) (:id (first (:models db))))})

@@ -249,9 +249,9 @@
                                                                                                   ((:emit! hooks) uid event)))
                                                                                          (:on-committed! synthetic-product))
                                                                      :on-commit-error! (or (:on-commit-error! synthetic-product) report!)))
-                graph-host (extraction/product-resources conn stored-models clock
+                graph-host (extraction/product-resources conn models clock
                              (if live?
-                               {:graph-transport (or (:graph-transport settings) (transport/transports {:catalogue stored-models}))}
+                               {:graph-transport (or (:graph-transport settings) (transport/transports {:catalogue models}))}
                                synthetic-product))
                 collaboration (merge (:spaces store) (spaces/workspace conn revision (assoc deps :sessions svc)))
                 commands (product/service (assoc deps :sessions svc :resolve-execution! resolve!
@@ -268,6 +268,7 @@
             (let [host (http/product-host
                          (merge (dissoc store :session-ref :start-synthetic!) deps graph-host
                                 {:accounts authority :asset-roots (:asset-roots settings)
+                                 :desktop-plan (:desktop-plan settings)
                                  :sessions svc :spaces collaboration :product commands :shutdown! close!}
                                 (when live?
                                   {:network (:network settings)

@@ -340,10 +340,6 @@
    {:doc "Review the workspace changes one Thread produced."
     :payload {}}
 
-   :chatgpt
-   {:doc "Manage the local Desktop ChatGPT registration from bundled settings."
-    :payload {:required #{:op} :optional #{:id}}}
-
    :workspace-definition
    {:doc "Resolve a source symbol or reopen an authorized definition handle."
     :payload {:required #{:runner-id :workdir :scope}}}

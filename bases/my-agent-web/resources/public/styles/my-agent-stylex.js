@@ -905,6 +905,60 @@
       "minWidth-k7Eaqz": "xeuugli",
       $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:66"
     },
+    composerModelTrigger: {
+      "composer__composerStyles.composerModelTrigger": "composer__composerStyles.composerModelTrigger",
+      "alignItems-kGNEyG": "x6s0dn4",
+      "backgroundColor-kWkggS": "xjbqb8w",
+      "borderStyle-ksu8eU": "xng3xce",
+      "color-kMwMTN": "xo854b3 x1f0c75h",
+      "cursor-kkrTdU": "x1ypdohk",
+      "display-k1xSpc": "x3nfvp2",
+      "fontSize-kGuDYH": "x4z9k3i",
+      "gap-kOIVth": "x1i5ola1",
+      "height-kZKoxP": "x1gnnpzl",
+      "maxWidth-ks0D6T": "xucsts",
+      "minWidth-k7Eaqz": "xeuugli",
+      "paddingInline-kg3NbH": "xzlrgxw",
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:72"
+    },
+    composerModelName: {
+      "composer__composerStyles.composerModelName": "composer__composerStyles.composerModelName",
+      "overflow-kVQacm": "xb3r6kr",
+      "textOverflow-kg5iWk": "xlyipyv",
+      "whiteSpace-khDVqt": "xuxw1ft",
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:86"
+    },
+    composerModelPopover: {
+      "composer__composerStyles.composerModelPopover": "composer__composerStyles.composerModelPopover",
+      "backgroundColor-kWkggS": "xbfg7vj",
+      "borderColor-kVAM5u": "x3m1fhv",
+      "borderRadius-kaIpWk": "x1xw2mtq",
+      "borderStyle-ksu8eU": "x1y0btm7",
+      "borderWidth-kMzoRj": "xmkeg23",
+      "bottom-krVfgx": "xdlbh9d",
+      "boxShadow-kGVxlE": "xhey1pd",
+      "boxSizing-kB7OPa": "x9f619",
+      "color-kMwMTN": "xzam3hi",
+      "fontSize-kGuDYH": "x4z9k3i",
+      "left-kbCHJM": "xcmu3r9",
+      "margin-kogj98": "x1ghz6dp",
+      "maxHeight-kskxy": "x1u4bd8g",
+      "overflowWrap-kHjlTd": "xj0a0fe",
+      "padding-kmVPX3": "x1sk86g5",
+      "right-kCIrl2": "xwukr4l",
+      "top-k87sOh": "x80663w",
+      "width-kzqmXN": "x13fw8lv",
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:91"
+    },
+    composerModelRow: {
+      "composer__composerStyles.composerModelRow": "composer__composerStyles.composerModelRow",
+      "display-k1xSpc": "x78zum5",
+      "flexWrap-kwnvtZ": "x1a02dak",
+      "gap-kOIVth": "x168ap1u",
+      "justifyContent-kjj79g": "x1qughib",
+      "marginTop-keoZOQ": "xa47gdo",
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:111"
+    },
     composerIconButton: {
       "composer__composerStyles.composerIconButton": "composer__composerStyles.composerIconButton",
       "alignItems-kGNEyG": "x6s0dn4",
@@ -919,7 +973,7 @@
       "opacity-kSiTet": "x1t5pwa4",
       "padding-kmVPX3": "x1717udv",
       "width-kzqmXN": "x1849jeq",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:72"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:118"
     },
     composerPrimaryButton: {
       "composer__composerStyles.composerPrimaryButton": "composer__composerStyles.composerPrimaryButton",
@@ -935,7 +989,7 @@
       "opacity-kSiTet": "xk0mbs4",
       "padding-kmVPX3": "x1717udv",
       "width-kzqmXN": "x1849jeq",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:89"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:135"
     },
     composerDangerButton: {
       "composer__composerStyles.composerDangerButton": "composer__composerStyles.composerDangerButton",
@@ -950,7 +1004,7 @@
       "justifyContent-kjj79g": "xl56j7k",
       "padding-kmVPX3": "x1717udv",
       "width-kzqmXN": "x1849jeq",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:110"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:156"
     },
     composerAttachments: {
       "composer__composerStyles.composerAttachments": "composer__composerStyles.composerAttachments",
@@ -961,12 +1015,12 @@
       "flexWrap-kwnvtZ": "x1a02dak",
       "gap-kOIVth": "x168ap1u",
       "paddingTop-kLKAdn": "x1r0yrgj",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:123"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:169"
     },
     composerAttachmentsVisible: {
       "composer__composerStyles.composerAttachmentsVisible": "composer__composerStyles.composerAttachmentsVisible",
       "display-k1xSpc": "x78zum5",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:132"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:178"
     },
     composerAttachment: {
       "composer__composerStyles.composerAttachment": "composer__composerStyles.composerAttachment",
@@ -976,7 +1030,7 @@
       "gap-kOIVth": "x1i5ola1",
       "maxWidth-ks0D6T": "x1chcg4z",
       "position-kVAEAm": "x1n2onr6",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:135"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:181"
     },
     composerAttachmentImage: {
       "composer__composerStyles.composerAttachmentImage": "composer__composerStyles.composerAttachmentImage",
@@ -988,7 +1042,7 @@
       "height-kZKoxP": "x14baz6b",
       "objectFit-kVIFPx": "xl1xv1r",
       "width-kzqmXN": "x1d7z9mz",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:143"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:189"
     },
     composerAttachmentRemove: {
       "composer__composerStyles.composerAttachmentRemove": "composer__composerStyles.composerAttachmentRemove",
@@ -1010,7 +1064,7 @@
       "right-kCIrl2": "x1pzoy33",
       "top-k87sOh": "xndqk7f",
       "width-kzqmXN": "x17z2i9w",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:153"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:199"
     },
     composerAttachmentName: {
       "composer__composerStyles.composerAttachmentName": "composer__composerStyles.composerAttachmentName",
@@ -1021,7 +1075,7 @@
       "textOverflow-kg5iWk": "xlyipyv",
       "whiteSpace-khDVqt": "xuxw1ft",
       "width-kzqmXN": "xh8yej3",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:173"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:219"
     },
     composerError: {
       "composer__composerStyles.composerError": "composer__composerStyles.composerError",
@@ -1032,12 +1086,12 @@
       "lineHeight-kLWn49": "x1u9v6ox",
       "paddingBlock-k8WAf4": "x1i2ekh2",
       "paddingInline-kg3NbH": "xuo94py",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:182"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:228"
     },
     composerTokenInput: {
       "composer__composerStyles.composerTokenInput": "composer__composerStyles.composerTokenInput",
       "display-k1xSpc": "x1lliihq",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:191"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:237"
     },
     composerToken: {
       "composer__composerStyles.composerToken": "composer__composerStyles.composerToken",
@@ -1054,7 +1108,7 @@
       "paddingBlock-k8WAf4": "xsplgde",
       "paddingInline-kg3NbH": "xzlrgxw",
       "verticalAlign-kXLuUW": "x11njtxf",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:194"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:240"
     },
     composerTokenRemove: {
       "composer__composerStyles.composerTokenRemove": "composer__composerStyles.composerTokenRemove",
@@ -1062,12 +1116,12 @@
       "color-kMwMTN": "xo854b3",
       "cursor-kkrTdU": "x1ypdohk",
       "display-k1xSpc": "x3nfvp2",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:209"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:255"
     },
     composerMenu: {
       "composer__composerStyles.composerMenu": "composer__composerStyles.composerMenu",
       "zIndex-kY2c9j": "x1u8a7rm",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:215"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:261"
     },
     composerMenuContent: {
       "composer__composerStyles.composerMenuContent": "composer__composerStyles.composerMenuContent",
@@ -1081,7 +1135,7 @@
       "maxHeight-kskxy": "x1xiyphd",
       "overflow-kVQacm": "xysyzu8",
       "padding-kmVPX3": "x1qgal7",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:218"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:264"
     },
     composerMenuItem: {
       "composer__composerStyles.composerMenuItem": "composer__composerStyles.composerMenuItem",
@@ -1092,7 +1146,7 @@
       "paddingInline-kg3NbH": "xuo94py",
       "textOverflow-kg5iWk": "xlyipyv",
       "whiteSpace-khDVqt": "xuxw1ft",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:230"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:276"
     },
     folioAnnotationDock: {
       "composer__composerStyles.folioAnnotationDock": "composer__composerStyles.folioAnnotationDock",
@@ -1101,7 +1155,7 @@
       "insetInlineStart-kLqNvP": "x169f3pf",
       "maxWidth-ks0D6T": "x199l9p1",
       "zIndex-kY2c9j": "x1u8a7rm",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:239"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:285"
     },
     folioAnnotationList: {
       "composer__composerStyles.folioAnnotationList": "composer__composerStyles.folioAnnotationList",
@@ -1118,7 +1172,7 @@
       "borderWidth-kMzoRj": "xmkeg23",
       "boxShadow-kGVxlE": "xjdkkca",
       "padding-kmVPX3": "x9ms5i6",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:246"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/composer.js:292"
     }
   };
 
@@ -7139,6 +7193,60 @@
       "minWidth-k7Eaqz": "xeuugli",
       $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:66"
     },
+    composerModelTrigger: {
+      "composer__composerStyles.composerModelTrigger": "composer__composerStyles.composerModelTrigger",
+      "alignItems-kGNEyG": "x6s0dn4",
+      "backgroundColor-kWkggS": "xjbqb8w",
+      "borderStyle-ksu8eU": "xng3xce",
+      "color-kMwMTN": "xo854b3 x1f0c75h",
+      "cursor-kkrTdU": "x1ypdohk",
+      "display-k1xSpc": "x3nfvp2",
+      "fontSize-kGuDYH": "x4z9k3i",
+      "gap-kOIVth": "x1i5ola1",
+      "height-kZKoxP": "x1gnnpzl",
+      "maxWidth-ks0D6T": "xucsts",
+      "minWidth-k7Eaqz": "xeuugli",
+      "paddingInline-kg3NbH": "xzlrgxw",
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:72"
+    },
+    composerModelName: {
+      "composer__composerStyles.composerModelName": "composer__composerStyles.composerModelName",
+      "overflow-kVQacm": "xb3r6kr",
+      "textOverflow-kg5iWk": "xlyipyv",
+      "whiteSpace-khDVqt": "xuxw1ft",
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:86"
+    },
+    composerModelPopover: {
+      "composer__composerStyles.composerModelPopover": "composer__composerStyles.composerModelPopover",
+      "backgroundColor-kWkggS": "xbfg7vj",
+      "borderColor-kVAM5u": "x3m1fhv",
+      "borderRadius-kaIpWk": "x1xw2mtq",
+      "borderStyle-ksu8eU": "x1y0btm7",
+      "borderWidth-kMzoRj": "xmkeg23",
+      "bottom-krVfgx": "xdlbh9d",
+      "boxShadow-kGVxlE": "xhey1pd",
+      "boxSizing-kB7OPa": "x9f619",
+      "color-kMwMTN": "xzam3hi",
+      "fontSize-kGuDYH": "x4z9k3i",
+      "left-kbCHJM": "xcmu3r9",
+      "margin-kogj98": "x1ghz6dp",
+      "maxHeight-kskxy": "x1u4bd8g",
+      "overflowWrap-kHjlTd": "xj0a0fe",
+      "padding-kmVPX3": "x1sk86g5",
+      "right-kCIrl2": "xwukr4l",
+      "top-k87sOh": "x80663w",
+      "width-kzqmXN": "x13fw8lv",
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:91"
+    },
+    composerModelRow: {
+      "composer__composerStyles.composerModelRow": "composer__composerStyles.composerModelRow",
+      "display-k1xSpc": "x78zum5",
+      "flexWrap-kwnvtZ": "x1a02dak",
+      "gap-kOIVth": "x168ap1u",
+      "justifyContent-kjj79g": "x1qughib",
+      "marginTop-keoZOQ": "xa47gdo",
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:111"
+    },
     composerIconButton: {
       "composer__composerStyles.composerIconButton": "composer__composerStyles.composerIconButton",
       "alignItems-kGNEyG": "x6s0dn4",
@@ -7153,7 +7261,7 @@
       "opacity-kSiTet": "x1t5pwa4",
       "padding-kmVPX3": "x1717udv",
       "width-kzqmXN": "x1849jeq",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:72"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:118"
     },
     composerPrimaryButton: {
       "composer__composerStyles.composerPrimaryButton": "composer__composerStyles.composerPrimaryButton",
@@ -7169,7 +7277,7 @@
       "opacity-kSiTet": "xk0mbs4",
       "padding-kmVPX3": "x1717udv",
       "width-kzqmXN": "x1849jeq",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:89"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:135"
     },
     composerDangerButton: {
       "composer__composerStyles.composerDangerButton": "composer__composerStyles.composerDangerButton",
@@ -7184,7 +7292,7 @@
       "justifyContent-kjj79g": "xl56j7k",
       "padding-kmVPX3": "x1717udv",
       "width-kzqmXN": "x1849jeq",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:110"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:156"
     },
     composerAttachments: {
       "composer__composerStyles.composerAttachments": "composer__composerStyles.composerAttachments",
@@ -7195,12 +7303,12 @@
       "flexWrap-kwnvtZ": "x1a02dak",
       "gap-kOIVth": "x168ap1u",
       "paddingTop-kLKAdn": "x1r0yrgj",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:123"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:169"
     },
     composerAttachmentsVisible: {
       "composer__composerStyles.composerAttachmentsVisible": "composer__composerStyles.composerAttachmentsVisible",
       "display-k1xSpc": "x78zum5",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:132"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:178"
     },
     composerAttachment: {
       "composer__composerStyles.composerAttachment": "composer__composerStyles.composerAttachment",
@@ -7210,7 +7318,7 @@
       "gap-kOIVth": "x1i5ola1",
       "maxWidth-ks0D6T": "x1chcg4z",
       "position-kVAEAm": "x1n2onr6",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:135"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:181"
     },
     composerAttachmentImage: {
       "composer__composerStyles.composerAttachmentImage": "composer__composerStyles.composerAttachmentImage",
@@ -7222,7 +7330,7 @@
       "height-kZKoxP": "x14baz6b",
       "objectFit-kVIFPx": "xl1xv1r",
       "width-kzqmXN": "x1d7z9mz",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:143"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:189"
     },
     composerAttachmentRemove: {
       "composer__composerStyles.composerAttachmentRemove": "composer__composerStyles.composerAttachmentRemove",
@@ -7244,7 +7352,7 @@
       "right-kCIrl2": "x1pzoy33",
       "top-k87sOh": "xndqk7f",
       "width-kzqmXN": "x17z2i9w",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:153"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:199"
     },
     composerAttachmentName: {
       "composer__composerStyles.composerAttachmentName": "composer__composerStyles.composerAttachmentName",
@@ -7255,7 +7363,7 @@
       "textOverflow-kg5iWk": "xlyipyv",
       "whiteSpace-khDVqt": "xuxw1ft",
       "width-kzqmXN": "xh8yej3",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:173"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:219"
     },
     composerError: {
       "composer__composerStyles.composerError": "composer__composerStyles.composerError",
@@ -7266,12 +7374,12 @@
       "lineHeight-kLWn49": "x1u9v6ox",
       "paddingBlock-k8WAf4": "x1i2ekh2",
       "paddingInline-kg3NbH": "xuo94py",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:182"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:228"
     },
     composerTokenInput: {
       "composer__composerStyles.composerTokenInput": "composer__composerStyles.composerTokenInput",
       "display-k1xSpc": "x1lliihq",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:191"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:237"
     },
     composerToken: {
       "composer__composerStyles.composerToken": "composer__composerStyles.composerToken",
@@ -7288,7 +7396,7 @@
       "paddingBlock-k8WAf4": "xsplgde",
       "paddingInline-kg3NbH": "xzlrgxw",
       "verticalAlign-kXLuUW": "x11njtxf",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:194"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:240"
     },
     composerTokenRemove: {
       "composer__composerStyles.composerTokenRemove": "composer__composerStyles.composerTokenRemove",
@@ -7296,12 +7404,12 @@
       "color-kMwMTN": "xo854b3",
       "cursor-kkrTdU": "x1ypdohk",
       "display-k1xSpc": "x3nfvp2",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:209"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:255"
     },
     composerMenu: {
       "composer__composerStyles.composerMenu": "composer__composerStyles.composerMenu",
       "zIndex-kY2c9j": "x1u8a7rm",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:215"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:261"
     },
     composerMenuContent: {
       "composer__composerStyles.composerMenuContent": "composer__composerStyles.composerMenuContent",
@@ -7315,7 +7423,7 @@
       "maxHeight-kskxy": "x1xiyphd",
       "overflow-kVQacm": "xysyzu8",
       "padding-kmVPX3": "x1qgal7",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:218"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:264"
     },
     composerMenuItem: {
       "composer__composerStyles.composerMenuItem": "composer__composerStyles.composerMenuItem",
@@ -7326,7 +7434,7 @@
       "paddingInline-kg3NbH": "xuo94py",
       "textOverflow-kg5iWk": "xlyipyv",
       "whiteSpace-khDVqt": "xuxw1ft",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:230"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:276"
     },
     folioAnnotationDock: {
       "composer__composerStyles.folioAnnotationDock": "composer__composerStyles.folioAnnotationDock",
@@ -7335,7 +7443,7 @@
       "insetInlineStart-kLqNvP": "x169f3pf",
       "maxWidth-ks0D6T": "x199l9p1",
       "zIndex-kY2c9j": "x1u8a7rm",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:239"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:285"
     },
     folioAnnotationList: {
       "composer__composerStyles.folioAnnotationList": "composer__composerStyles.folioAnnotationList",
@@ -7352,7 +7460,7 @@
       "borderWidth-kMzoRj": "xmkeg23",
       "boxShadow-kGVxlE": "xjdkkca",
       "padding-kmVPX3": "x9ms5i6",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:246"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/composer.js:292"
     }
   };
 
@@ -13372,6 +13480,60 @@
       "minWidth-k7Eaqz": "xeuugli",
       $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:59"
     },
+    composerModelTrigger: {
+      "composer__composerStyles.composerModelTrigger": "composer__composerStyles.composerModelTrigger",
+      "alignItems-kGNEyG": "x6s0dn4",
+      "backgroundColor-kWkggS": "xjbqb8w",
+      "borderStyle-ksu8eU": "xng3xce",
+      "color-kMwMTN": "xo854b3 x1f0c75h",
+      "cursor-kkrTdU": "x1ypdohk",
+      "display-k1xSpc": "x3nfvp2",
+      "fontSize-kGuDYH": "x4z9k3i",
+      "gap-kOIVth": "x1i5ola1",
+      "height-kZKoxP": "x1gnnpzl",
+      "maxWidth-ks0D6T": "xucsts",
+      "minWidth-k7Eaqz": "xeuugli",
+      "paddingInline-kg3NbH": "xzlrgxw",
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:65"
+    },
+    composerModelName: {
+      "composer__composerStyles.composerModelName": "composer__composerStyles.composerModelName",
+      "overflow-kVQacm": "xb3r6kr",
+      "textOverflow-kg5iWk": "xlyipyv",
+      "whiteSpace-khDVqt": "xuxw1ft",
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:79"
+    },
+    composerModelPopover: {
+      "composer__composerStyles.composerModelPopover": "composer__composerStyles.composerModelPopover",
+      "backgroundColor-kWkggS": "xbfg7vj",
+      "borderColor-kVAM5u": "x3m1fhv",
+      "borderRadius-kaIpWk": "x1xw2mtq",
+      "borderStyle-ksu8eU": "x1y0btm7",
+      "borderWidth-kMzoRj": "xmkeg23",
+      "bottom-krVfgx": "xdlbh9d",
+      "boxShadow-kGVxlE": "xhey1pd",
+      "boxSizing-kB7OPa": "x9f619",
+      "color-kMwMTN": "xzam3hi",
+      "fontSize-kGuDYH": "x4z9k3i",
+      "left-kbCHJM": "xcmu3r9",
+      "margin-kogj98": "x1ghz6dp",
+      "maxHeight-kskxy": "x1u4bd8g",
+      "overflowWrap-kHjlTd": "xj0a0fe",
+      "padding-kmVPX3": "x1sk86g5",
+      "right-kCIrl2": "xwukr4l",
+      "top-k87sOh": "x80663w",
+      "width-kzqmXN": "x13fw8lv",
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:84"
+    },
+    composerModelRow: {
+      "composer__composerStyles.composerModelRow": "composer__composerStyles.composerModelRow",
+      "display-k1xSpc": "x78zum5",
+      "flexWrap-kwnvtZ": "x1a02dak",
+      "gap-kOIVth": "x168ap1u",
+      "justifyContent-kjj79g": "x1qughib",
+      "marginTop-keoZOQ": "xa47gdo",
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:104"
+    },
     composerIconButton: {
       "composer__composerStyles.composerIconButton": "composer__composerStyles.composerIconButton",
       "alignItems-kGNEyG": "x6s0dn4",
@@ -13386,7 +13548,7 @@
       "opacity-kSiTet": "x1t5pwa4",
       "padding-kmVPX3": "x1717udv",
       "width-kzqmXN": "x1849jeq",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:65"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:111"
     },
     composerPrimaryButton: {
       "composer__composerStyles.composerPrimaryButton": "composer__composerStyles.composerPrimaryButton",
@@ -13402,7 +13564,7 @@
       "opacity-kSiTet": "xk0mbs4",
       "padding-kmVPX3": "x1717udv",
       "width-kzqmXN": "x1849jeq",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:82"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:128"
     },
     composerDangerButton: {
       "composer__composerStyles.composerDangerButton": "composer__composerStyles.composerDangerButton",
@@ -13417,7 +13579,7 @@
       "justifyContent-kjj79g": "xl56j7k",
       "padding-kmVPX3": "x1717udv",
       "width-kzqmXN": "x1849jeq",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:103"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:149"
     },
     composerAttachments: {
       "composer__composerStyles.composerAttachments": "composer__composerStyles.composerAttachments",
@@ -13428,12 +13590,12 @@
       "flexWrap-kwnvtZ": "x1a02dak",
       "gap-kOIVth": "x168ap1u",
       "paddingTop-kLKAdn": "x1r0yrgj",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:116"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:162"
     },
     composerAttachmentsVisible: {
       "composer__composerStyles.composerAttachmentsVisible": "composer__composerStyles.composerAttachmentsVisible",
       "display-k1xSpc": "x78zum5",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:125"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:171"
     },
     composerAttachment: {
       "composer__composerStyles.composerAttachment": "composer__composerStyles.composerAttachment",
@@ -13443,7 +13605,7 @@
       "gap-kOIVth": "x1i5ola1",
       "maxWidth-ks0D6T": "x1chcg4z",
       "position-kVAEAm": "x1n2onr6",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:128"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:174"
     },
     composerAttachmentImage: {
       "composer__composerStyles.composerAttachmentImage": "composer__composerStyles.composerAttachmentImage",
@@ -13455,7 +13617,7 @@
       "height-kZKoxP": "x14baz6b",
       "objectFit-kVIFPx": "xl1xv1r",
       "width-kzqmXN": "x1d7z9mz",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:136"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:182"
     },
     composerAttachmentRemove: {
       "composer__composerStyles.composerAttachmentRemove": "composer__composerStyles.composerAttachmentRemove",
@@ -13477,7 +13639,7 @@
       "right-kCIrl2": "x1pzoy33",
       "top-k87sOh": "xndqk7f",
       "width-kzqmXN": "x17z2i9w",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:146"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:192"
     },
     composerAttachmentName: {
       "composer__composerStyles.composerAttachmentName": "composer__composerStyles.composerAttachmentName",
@@ -13488,7 +13650,7 @@
       "textOverflow-kg5iWk": "xlyipyv",
       "whiteSpace-khDVqt": "xuxw1ft",
       "width-kzqmXN": "xh8yej3",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:166"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:212"
     },
     composerError: {
       "composer__composerStyles.composerError": "composer__composerStyles.composerError",
@@ -13499,12 +13661,12 @@
       "lineHeight-kLWn49": "x1u9v6ox",
       "paddingBlock-k8WAf4": "x1i2ekh2",
       "paddingInline-kg3NbH": "xuo94py",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:175"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:221"
     },
     composerTokenInput: {
       "composer__composerStyles.composerTokenInput": "composer__composerStyles.composerTokenInput",
       "display-k1xSpc": "x1lliihq",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:184"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:230"
     },
     composerToken: {
       "composer__composerStyles.composerToken": "composer__composerStyles.composerToken",
@@ -13521,7 +13683,7 @@
       "paddingBlock-k8WAf4": "xsplgde",
       "paddingInline-kg3NbH": "xzlrgxw",
       "verticalAlign-kXLuUW": "x11njtxf",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:187"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:233"
     },
     composerTokenRemove: {
       "composer__composerStyles.composerTokenRemove": "composer__composerStyles.composerTokenRemove",
@@ -13529,12 +13691,12 @@
       "color-kMwMTN": "xo854b3",
       "cursor-kkrTdU": "x1ypdohk",
       "display-k1xSpc": "x3nfvp2",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:202"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:248"
     },
     composerMenu: {
       "composer__composerStyles.composerMenu": "composer__composerStyles.composerMenu",
       "zIndex-kY2c9j": "x1u8a7rm",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:208"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:254"
     },
     composerMenuContent: {
       "composer__composerStyles.composerMenuContent": "composer__composerStyles.composerMenuContent",
@@ -13548,7 +13710,7 @@
       "maxHeight-kskxy": "x1xiyphd",
       "overflow-kVQacm": "xysyzu8",
       "padding-kmVPX3": "x1qgal7",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:211"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:257"
     },
     composerMenuItem: {
       "composer__composerStyles.composerMenuItem": "composer__composerStyles.composerMenuItem",
@@ -13559,7 +13721,7 @@
       "paddingInline-kg3NbH": "xuo94py",
       "textOverflow-kg5iWk": "xlyipyv",
       "whiteSpace-khDVqt": "xuxw1ft",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:223"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:269"
     },
     folioAnnotationDock: {
       "composer__composerStyles.folioAnnotationDock": "composer__composerStyles.folioAnnotationDock",
@@ -13568,7 +13730,7 @@
       "insetInlineStart-kLqNvP": "x169f3pf",
       "maxWidth-ks0D6T": "x199l9p1",
       "zIndex-kY2c9j": "x1u8a7rm",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:232"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:278"
     },
     folioAnnotationList: {
       "composer__composerStyles.folioAnnotationList": "composer__composerStyles.folioAnnotationList",
@@ -13585,7 +13747,7 @@
       "borderWidth-kMzoRj": "xmkeg23",
       "boxShadow-kGVxlE": "xjdkkca",
       "padding-kmVPX3": "x9ms5i6",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:239"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/composer.js:285"
     }
   };
 

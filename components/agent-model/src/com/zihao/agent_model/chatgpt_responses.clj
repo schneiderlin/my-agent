@@ -25,7 +25,13 @@
     [(.statusCode response) (.body response)]))
 
 (defn- failure [category status code]
+  ;; Keep :model_call_failed for the graph host and session loop. The public
+  ;; facts survive both streaming and persistence without exposing provider text.
   (let [facts (cond-> {:category category :stage :Invoke :provider "openai"
+                       :chatgpt-code (or code (case category
+                                                :Authentication "authentication_failed"
+                                                :RateLimit "rate_limit_exceeded"
+                                                "request_failed"))
                        :retryable? (boolean (#{:Timeout :Transport :Provider} category))}
                 status (assoc :status-code status))]
     (ex-info "ChatGPT plan request failed"
@@ -37,6 +43,11 @@
 ;; error bodies, headers, exception causes or tool argument parse failures.
 (def ^:private categories
   {"context_length_exceeded" :ContextOverflow
+   "token_expired" :Authentication
+   "access_token_expired" :Authentication
+   "invalid_token" :Authentication
+   "usage_limit_reached" :RateLimit
+   "rate_limit_exceeded" :RateLimit
    "subscription_sharing_usage_limit_exceeded" :RateLimit
    "subscription_sharing_usage_unavailable" :Provider
    "subscription_sharing_user_unavailable" :Provider
@@ -47,11 +58,12 @@
    "chatpass_v2_scope_not_authorized" :Authentication
    "chatpass_v2_invalid_authorization_context" :Authentication})
 
-(defn- provider-failure [status code]
-  (failure (or (categories code)
-               (get {401 :Authentication 403 :Authentication 429 :RateLimit 400 :InvalidRequest}
-                    status :Provider))
-           status (when (categories code) code)))
+(defn- provider-failure [status error]
+  (let [code (some #(when (categories %) %) [(get error "code") (get error "type")])]
+    (failure (or (categories code)
+                 (get {401 :Authentication 403 :Authentication 429 :RateLimit 400 :InvalidRequest}
+                      status :Provider))
+             status code)))
 
 (defn- invalid! [] (throw (failure :InvalidResponse nil nil)))
 
@@ -91,6 +103,16 @@
           (.POST (HttpRequest$BodyPublishers/ofString payload))
           .build))
     (catch InterruptedException _ (throw (Cancelled.)))
+    (catch clojure.lang.ExceptionInfo e
+      (let [{:keys [code error]} (ex-data e)]
+        (throw (failure :Authentication nil
+                        (cond
+                          (= :refresh-failed error) "refresh_failed"
+                          (#{:invalid-grant :reauthorize :token-expired} error) "token_expired"
+                          (= :scope-required error) "chatpass_v2_scope_not_authorized"
+                          (or (= :model_not_found code)
+                              (#{:not-active :not-connected :unknown-account :session-changed} error))
+                          "account_unavailable")))))
     (catch Exception _ (throw (failure :Authentication nil nil)))))
 
 (defn- output-blocks [allowed item]
@@ -154,8 +176,7 @@
           "response.output_item.done" (recur (conj items item))
           "response.completed" (completed response allowed (str text) items)
           ("response.failed" "response.incomplete" "response.cancelled" "error")
-          (throw (provider-failure nil (or (get-in response ["error" "code"])
-                                           (get-in event ["error" "code"]) (get event "code"))))
+          (throw (provider-failure nil (or (get response "error") (get event "error") event)))
           (if (string? type) (recur items) (invalid!)))))))
 
 (defn- exchange! [token! payload allowed emit!]
@@ -165,7 +186,7 @@
       (with-open [reader (BufferedReader. (InputStreamReader. ^InputStream stream StandardCharsets/UTF_8))]
         (if (= 200 status)
           (read-stream reader allowed emit!)
-          (throw (provider-failure status (try (get-in (json/read reader) ["error" "code"])
+          (throw (provider-failure status (try (get (json/read reader) "error")
                                                (catch Exception _ nil)))))))
     (catch InterruptedException _ (throw (Cancelled.)))
     (catch HttpTimeoutException _ (throw (failure :Timeout nil nil)))
@@ -189,5 +210,6 @@
         (emit! (assoc (select-keys result [:usage :stop-reason]) :kind :done))
         (assoc result :model (:model-id config)))
       (catch clojure.lang.ExceptionInfo error
-        (emit! {:kind :error :error (:error (ex-data error))})
-        (throw error)))))
+        (let [data (update (ex-data error) :error assoc :model-id (:model-id config))]
+          (emit! {:kind :error :error (:error data)})
+          (throw (ex-info (ex-message error) data)))))))

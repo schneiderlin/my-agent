@@ -2,8 +2,22 @@
   (:require [clojure.data.json :as json]
             [clojure.test :refer [deftest is]]
             [com.zihao.agent-model.interface :as models]
+            [com.zihao.my-agent-missionary.desktop-plan :as plan]
             [com.zihao.my-agent-missionary.http :as http]
             [com.zihao.my-agent-missionary.model-http :as model-http]))
+
+(deftest only-direct-desktop-owner-can-open-authorization
+  (let [opened (atom [])
+        store {:desktop-plan {:owner (atom "owner") :open-browser! #(swap! opened conj %)}}
+        request #(model-http/handler store %1 {:request-method :post :uri "/api/providers/chatgpt"
+                                                :local-desktop? %2 :headers {"content-type" "application/json"}
+                                                :body (json/write-str {:op "authorize"})})]
+    (with-redefs [plan/command! (fn [_ _] {:url "private-url" :pending true :accounts []})]
+      (is (thrown? clojure.lang.ExceptionInfo (request "owner" false)))
+      (is (thrown? clojure.lang.ExceptionInfo (request "other" true)))
+      (is (empty? @opened))
+      (is (= {:pending true :accounts []} (json/read-str (:body (request "owner" true)) :key-fn keyword)))
+      (is (= ["private-url"] @opened)))))
 
 (deftest preset-creation-and-list-wire-contract
   (let [file (java.io.File/createTempFile "model-http-" ".sqlite")]

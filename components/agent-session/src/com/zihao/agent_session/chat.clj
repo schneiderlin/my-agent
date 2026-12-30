@@ -158,6 +158,7 @@
                      (map (fn [[id group]] [id (:row group)]))
                      (:groups outline)))
         current (when-let [[id status] (first (rseq active))] [id status])
+        last-error (get-in rows [(peek ordered) :data :error])
         questions (when (= :running (:status (second current)))
                     (into [] (comp (map #(get-in rows [% :data]))
                                    (filter #(and (= "ask_user_question" (:tool %)) (= :running (:status %)))))
@@ -168,6 +169,7 @@
                                                     :annotation-drafts :learning-roadmap])
                              :current-turn current :pending-questions questions
                              :statistics (session-statistics totals))
+                (:chatgpt-code last-error) (assoc :plan-error (select-keys last-error [:model-id :chatgpt-code :category]))
                 learning? (assoc :turns (learning-turns turns)))}))
 
 (defn index-signal [id config signal]
