@@ -129,6 +129,7 @@
               ["device-account" :machine/local-account ["设备账户" "授权" "device account"]]
               ["folders" :machine/starting-folders ["目录" "文件夹" "folders"]]
               ["server" :machine/server ["服务器" "连接" "server" "connection"]]
+              ["portal" :machine/portal ["Portal" "手机" "远程访问" "remote access"]]
               ["notifications" :machine/notifications ["通知" "notification"]]
               ["diagnostics" :machine/diagnostics ["诊断" "日志" "logs" "diagnostics"]]
               ["updates" :machine/updates ["更新" "版本" "update" "version"]]]}])
@@ -150,6 +151,7 @@
                      (update :targets (fn [targets]
                                         (filterv (fn [[target _ _ capability]]
                                                    (and (not (and local? (#{"device-account" "server"} target)))
+                                                        (or local? (not= "portal" target))
                                                         (not (and local-available? (= "updates" target)))
                                                         (or (nil? capability)
                                                             (contains? server-capabilities capability))))

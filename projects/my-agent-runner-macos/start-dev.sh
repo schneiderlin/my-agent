@@ -66,9 +66,7 @@ fi
 MY_AGENT_DESKTOP_CLASSPATH=$(cd "$server" && clojure -Spath -M:baml)
 export MY_AGENT_DESKTOP_CLASSPATH
 export DYLD_LIBRARY_PATH="$project/.runtime/native:$base/Frameworks"
-if [[ -f "$runtime/data/local/tailnet.edn" ]]; then
-  export MY_AGENT_TAILNET_WEB="$runtime/tailnet-web"
-  # exec preserves this PID. The publisher exits with this Desktop, not the shared watch.
-  python3 "$project/tailnet-web.py" "$$" </dev/null &
-fi
+export MY_AGENT_TAILNET_WEB="$runtime/tailnet-web"
+# Both remote entry points use the phone bundle. The publisher waits for opt-in.
+python3 "$project/tailnet-web.py" "$$" </dev/null &
 exec "$contents/MacOS/jolt" -m my-agent-runner.desktop --data-dir "$runtime/data"

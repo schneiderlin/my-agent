@@ -62,6 +62,29 @@
                              (.catch (fn [_] (reset! error?* true)))
                              (.finally #(reset! pending?* false)))))]))
 
+(defn- portal-setting [t preview?]
+  (r/with-let [url "/api/desktop/portal"
+               state (r/atom {:pending? true})
+               request! (fn [enabled]
+                          (swap! state assoc :pending? true :error? false)
+                          (-> (cond
+                                preview? (js/Promise.resolve {:enabled (true? enabled)})
+                                (nil? enabled) (chat-surface/get-json! url)
+                                :else (chat-surface/post-json! url {:enabled enabled}))
+                              (.then (fn [response]
+                                       (if (boolean? (:enabled response))
+                                         (reset! state {:enabled (:enabled response)})
+                                         (reset! state {:error? true}))))
+                              (.catch #(swap! state assoc :pending? false :error? true))))
+               _ (request! nil)]
+    (let [{:keys [enabled pending? error?]} @state]
+      [:div {:data-setting-target "portal" :aria-busy pending?}
+       [ds/preference-switch {:id "desktop-portal" :title (t :machine/portal)
+                              :description (t :machine/portal-description)
+                              :checked? (true? enabled) :disabled? (or pending? (nil? enabled))
+                              :attrs {:data-action "desktop/set-portal"} :on-change request!}]
+       (when error? [:p {:role "alert"} (t :machine/portal-error)])])))
+
 (defn current-machine-panel
   [t {:keys [settings connection account update] :as native-host}]
   [ds/current-machine
@@ -70,6 +93,7 @@
     :just-connected? (runner-state/just-connected? native-host)
     :account-busy? (or (= :saving (:status settings))
                        (contains? #{:switching :confirming-sign-out :signing-out} (:status account)))
+    :portal (when (:local? native-host) [portal-setting t (:portal-preview? native-host)])
     :notification [notification-section t settings
                    #(native-host/command! :set-notifications-enabled {:enabled %})]
     :actions {:reconnect #(invoke-native! (if (= :upgrade-required connection) :update-runner "authorize"))

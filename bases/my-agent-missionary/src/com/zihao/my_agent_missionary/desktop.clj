@@ -7,6 +7,7 @@
             [com.zihao.my-agent-missionary.desktop-store :as desktop-store]
             [com.zihao.my-agent-missionary.upgrade :as upgrade]
             [com.zihao.my-agent-missionary.desktop-plan :as plan]
+            [com.zihao.my-agent-missionary.desktop-portal :as portal]
             [com.zihao.my-agent-missionary.desktop-tailnet :as tailnet]
             [com.zihao.my-agent-missionary.server :as server]
             [com.zihao.my-agent-missionary.thread-runtime :as thread-runtime]))
@@ -149,10 +150,18 @@
         (try
           (let [identity ((:local-start! host))
                 mobile (when-not (= "probe" command)
-                         (start-tailnet! dir (:accounts host) identity origin delegate))]
+                         (start-tailnet! dir (:accounts host) identity origin delegate))
+                access (when-not (= "probe" command)
+                         (portal/open! parent (portal/registration-dir) (:accounts host) identity origin (local-handler delegate)))
+                handle (fn [request respond raise]
+                         (if (and access (= "/api/desktop/portal" (:uri request)))
+                           (respond ((:settings access) request))
+                           ((:handler host) request respond raise)))]
             (try
-              (control! host identity delegate origin reply! subscription)
-              (finally (when mobile (mobile)))))
+              (control! (assoc host :handler handle) identity delegate origin reply! subscription)
+              (finally
+                (reset! delegate nil)
+                (try (when access ((:close! access))) (finally (when mobile (mobile)))))))
           (finally
             (reset! delegate nil)
             ((:shutdown! host)))))

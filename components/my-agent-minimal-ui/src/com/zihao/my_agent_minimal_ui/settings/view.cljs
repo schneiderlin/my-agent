@@ -292,7 +292,7 @@
        nil)]))
 
 (defn current-machine
-  [{:keys [t actions just-connected? account-busy? notification]
+  [{:keys [t actions just-connected? account-busy? notification portal]
     {:keys [device-name version connection last-connected directories settings account identities
             local? runner-update-check? update]} :machine}]
   (r/with-let [server-url* (r/atom (:server-url settings))]
@@ -413,6 +413,7 @@
       (when (= :error (:status settings))
         [:p (sx/merge-attrs {:role "alert"} :settingsStatus :settingsStatusError)
          (:message settings)])])
+     (when portal [:section (sx/attrs :settingsSection) portal])
      notification
      [:section (sx/merge-attrs {:data-setting-target "diagnostics" :tab-index -1} :settingsSection :settingsJumpTarget)
       [:div (sx/attrs :settingsSectionHeading)

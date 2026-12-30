@@ -138,8 +138,15 @@ the Runner source, starts a private JVM on loopback and opens the local workspac
 on first use. Restart after Runner, Server or embedded settings changes.
 The Web watch handles chat UI edits and stays up when Desktop stops.
 
-With `data/local/tailnet.edn` configured, the script also runs `tailnet-web.py`
-under Python 3.9+. It checks the phone release on startup and after 30 seconds
+In local mode, Settings → This Mac → Allow access through Portal registers
+My Agent with the current user's FrameProbePortal directory. The default is off.
+Only authorize your own devices in Portal: each gets a separate session as the
+local owner. Turning access off revokes those sessions and removes the loopback
+registration, but does not delete device grants in Portal. The registration file
+contains a secret. Never share it or reuse port 3468 for another service.
+
+With `data/local/tailnet.edn` configured or Portal access enabled, `tailnet-web.py`
+under Python 3.9+ checks the phone release on startup and after 30 seconds
 without changes to the watched bundle, translations, HTML or styles. CSS-only
 edits reuse the compiled bundle. Look for `Tailnet web ready:` in the Desktop
 log. A failed build leaves the previous release available; fix the source or

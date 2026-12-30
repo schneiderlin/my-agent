@@ -51,35 +51,54 @@
       {:status 503 :headers {"retry-after" "5" "cache-control" "no-store"} :body "Preparing My Agent…"})
     :else response))
 
-(defn handler [{:keys [host proxy-key web release]} origin session-token local]
-  (let [external (str "https://" host)
-        prefix (str "/" proxy-key "/")]
+(defn remote-handler [{:keys [web release]} external origin authenticate local]
     (fn [{:keys [headers request-method] :as request} respond raise]
-      ;; Serve prepends the private backend path, including for WS upgrades.
       (let [source (get headers "origin")
-            uri (when (str/starts-with? (:uri request) prefix)
-                  (subs (:uri request) (dec (count prefix))))]
+            uri (:uri request)]
         (if-let [token (and uri
-                 (= "https" (get headers "x-forwarded-proto"))
-                 (= host (get headers "x-forwarded-host"))
-                 (not (contains? headers "tailscale-funnel-request"))
                  (or (= external source)
                      (and (nil? source) (#{:get :head} request-method)
                           (not= uri "/api/flow") (not (contains? headers "upgrade"))))
                  (not-any? #(str/starts-with? uri %)
                            ["/api/runner/" "/api/desktop/" "/desktop/" "/runner/" "/lite" "/api/admin/" "/admin"])
                  (or (not (str/starts-with? uri "/auth/")) (= uri "/auth/methods"))
-                 (session-token (get headers "tailscale-user-login")))]
+                 (authenticate headers))]
           ;; Never send the internal session to the phone or accept its cookies.
           (let [manifest (some-> release deref)]
             (if-let [asset (web-response web manifest uri request)]
               (respond asset)
-              (local (assoc (dissoc request :cookies :session) :uri uri :web-release release :headers
-                            (-> headers (dissoc "authorization" "tailscale-user-login")
+              (local (assoc (dissoc request :cookies :session :local-desktop?) :uri uri :web-release release :headers
+                            (-> headers (dissoc "authorization" "tailscale-user-login" "x-portal-key" "x-portal-device")
                                 (assoc "origin" origin "cookie" (str "desktop-session=" token))))
                      #(respond (shell-response web manifest uri
                                                (update % :headers (fn [h] (into {} (remove (fn [[k _]] (= "set-cookie" (str/lower-case k)))) h))))) raise)))
-          (respond {:status 403 :body ""}))))))
+          (respond {:status 403 :body ""})))))
+
+(defn handler [{:keys [host proxy-key] :as config} origin session-token local]
+  (let [prefix (str "/" proxy-key "/")
+        authenticate (fn [headers]
+                       (when (and (= "https" (get headers "x-forwarded-proto"))
+                                  (= host (get headers "x-forwarded-host"))
+                                  (not (contains? headers "tailscale-funnel-request")))
+                         (session-token (get headers "tailscale-user-login"))))
+        remote (remote-handler config (str "https://" host) origin authenticate local)]
+    (fn [{:keys [uri] :as request} respond raise]
+      ;; Serve prepends the private backend path, including for WS upgrades.
+      (if (str/starts-with? uri prefix)
+        (remote (assoc request :uri (subs uri (dec (count prefix)))) respond raise)
+        (respond {:status 403 :body ""})))))
+
+(defn web-assets []
+  (when-let [web (System/getenv "MY_AGENT_TAILNET_WEB")]
+    (let [release (atom nil)
+          refresh! (fn []
+                     (try
+                       (let [next (json/read-str (slurp (io/file web "current.json") :encoding "UTF-8"))]
+                         (when (not= (get next "version") (get @release "version"))
+                           (reset! release next)))
+                       (catch Exception _ nil)))]
+      (refresh!)
+      {:web web :release release :refresh! refresh!})))
 
 (defn- valid-login? [login]
   (and (string? login) (re-matches #"[^\s,\p{Cntrl}]{1,256}" login)))
@@ -122,19 +141,10 @@
                         (when (<= (get-in @sessions [name :expires_at] 0) (System/currentTimeMillis))
                           (swap! sessions assoc name (issue! name)))
                         (get-in @sessions [name :token]))))
-            web (System/getenv "MY_AGENT_TAILNET_WEB")
-            release (when web (atom nil))
-            read-release! (fn []
-                            (when web
-                              (try
-                                (let [next (json/read-str (slurp (io/file web "current.json") :encoding "UTF-8"))]
-                                  (when (not= (get next "version") (get @release "version"))
-                                    (reset! release next)))
-                                (catch Exception _ nil))))
-            _ (read-release!)
+            assets (web-assets)
             ;; A quiet WebSocket must be revoked even without another HTTP request.
             watcher (future (loop [] (Thread/sleep 1000)
-                              (locking sessions (refresh!)) (read-release!) (recur)))]
-        {:handler (handler (assoc initial :web web :release release) origin token local)
+                              (locking sessions (refresh!)) (when-let [read! (:refresh! assets)] (read!)) (recur)))]
+        {:handler (handler (merge initial assets) origin token local)
          :close! (fn [] (future-cancel watcher)
                    (locking sessions (doseq [name (keys @sessions)] (revoke! name))))}))))

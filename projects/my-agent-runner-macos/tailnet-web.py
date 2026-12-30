@@ -94,6 +94,10 @@ def watch(parent):
     due = None
     while os.getppid() == parent:
         try:
+            local = WEB.parent / 'data' / 'local'
+            if not any((local / name).is_file() for name in ('tailnet.edn', 'portal-enabled')):
+                time.sleep(2)
+                continue
             current = inputs()
             if current != seen:
                 due = time.monotonic() + (30 if seen else 0)

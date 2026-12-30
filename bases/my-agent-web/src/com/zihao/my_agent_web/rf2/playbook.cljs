@@ -1500,7 +1500,7 @@
                       :label-key :settings/current-machine
                       :description-key :settings/current-machine-description}]
           :native-host (assoc current-machine-native :local? true :local-available? true
-                              :runner-update-check? false :identities [])}]
+                              :portal-preview? true :runner-update-check? false :identities [])}]
         [:current-machine-detailed-logging
          {:section-id :settings/current-machine
           :sections [{:id :settings/current-machine :href "/settings/current-machine"
