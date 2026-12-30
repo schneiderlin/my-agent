@@ -8,6 +8,32 @@ The shared UI's Windows scene is in the existing Runner UI Playbook.
 
 ## My Agent Desktop (Windows x64)
 
+### Incremental offline Setup with Carte
+
+From the repository root, with a sibling `build-a-la-carte` checkout, Babashka,
+`innounp.exe`, the dependencies below, prepared offline inputs and the production
+public XML key at `$HOME\.my-agent-release\public.xml`, run:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File projects\my-agent-runner-windows\build-carte.ps1
+```
+
+Pass `-Babashka C:\path\to\bb.exe` to bypass a shim. The wrapper uses the
+repo-local `.runtime` toolchain and invokes `carte build --once windows`.
+It caches under `.runtime/carte-windows`, writes `dist/carte/<version>` in this
+project, and extracts and smoke-tests the actual installer even on a cache hit.
+It does not install, sign or publish. `-Target public`, `native`, `runner` or
+`payload` stops before Setup. Cargo rechecks its own dependency graph. The
+Native Image rule uses the public directory only as an HTTP smoke fixture;
+the installer picks up the current front end independently.
+
+Only to seed a cold Runner cache immediately after a successful `build-package.ps1`
+on the **same sources and tools**, use `-Target runner -TrustedRunnerSha256 HASH`
+with that build's ZIP hash. The hash verifies the bytes, not source provenance.
+Omit both arguments on subsequent builds.
+
+### Full build
+
 Build the host below first, including offline dependencies. Use the same pinned
 Corretto JDK for `JAVA_HOME` and `PATH`, the repository's Node dependencies,
 Rust 1.98.0 and the `schneiderlin/baml` **synapse-baml-0.26** fork (tested at

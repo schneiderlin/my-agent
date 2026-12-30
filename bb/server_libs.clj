@@ -18,7 +18,8 @@
         cli (if (fs/which "clojure") ["clojure"] ["mise" "exec" "--" "clojure"])
         cp (:out (apply process/shell {:dir project :out :string}
                         (into cli ["-Sdeps" (pr-str {:paths [] :aliases {:carte alias}}) "-Spath" "-M:carte"])))]
-    (into [:classes :sdk] (map #(fs/canonicalize (fs/path project %))) (str/split (str/trim cp) #":"))))
+    (into [:classes :sdk] (map #(fs/canonicalize (fs/path project %)))
+          (str/split (str/trim cp) (re-pattern java.io.File/pathSeparator)))))
 
 (defrule component-jar [path]
   (archive/jar (case path :classes (baml/classes) :sdk (baml/sdk) (rt/directory path))))

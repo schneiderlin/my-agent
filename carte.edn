@@ -1,3 +1,4 @@
 {:paths ["bb"]
- :builds {"desktop" desktop-app/-main}
+ :builds {"desktop" desktop-app/-main
+          "windows" windows-desktop/-main}
  :test {:dir "projects/my-agent-missionary"}}

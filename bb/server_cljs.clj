@@ -17,7 +17,7 @@
         cp (:out (apply process/shell {:out :string} (into cli ["-Spath" "-M:dev"])))]
     {:shadow-cli cli
      :shadow-cache (str (fs/absolutize (fs/path work "shadow")))
-     :shadow-cp (into [] (for [path (str/split (str/trim cp) #":") :when (fs/exists? path)]
+     :shadow-cp (into [] (for [path (str/split (str/trim cp) (re-pattern java.io.File/pathSeparator)) :when (fs/exists? path)]
                            [(if (fs/directory? path) :directory :file) path]))}))
 
 (defrule source-index [root]

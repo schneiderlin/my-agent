@@ -59,8 +59,26 @@
 (defn smoke! []
   (disposable! (fn [root] (native! (isolated root) (stage! root)))))
 
-(defn check-package! [app]
-  (disposable! (fn [root] (native! (isolated root) app))))
+(defn check-setup! [tmp setup version source public-key]
+  (s/run! {:cwd tmp :timeout 240} ["innounp.exe" "-x" "-m" setup])
+  (let [app (io/file tmp "{tmp}/runner-package")
+        config (json/read-str (slurp (io/file app "resources/desktop-channel.json")) :key-fn keyword)]
+    (check (and (true? (:enabled config)) (false? (:isolated config)) (= version (:version config))
+                (= (:source config) source) (= (:publicKey config) (str/trim (slurp public-key))))
+           "Setup missing production channel")
+    (disposable! (fn [root] (native! (isolated root) app)))
+    app))
+
+(defn -main [setup version source public-key python]
+  (try
+    (disposable!
+      (fn [tmp]
+        (let [app (check-setup! tmp setup version source public-key)
+              ctx (isolated tmp)]
+          (println (s/run! (assoc ctx :timeout 300)
+                           [python "-B" (io/file project "native-image/desktop_smoke.py")
+                            (io/file app "resources/server") tmp])))))
+    (finally (shutdown-agents))))
 
 (defn- replacement! [ctx install package & flags]
   (apply ps! ctx "-File" (io/file project "install-client.ps1") "-PackageDirectory" package

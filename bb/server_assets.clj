@@ -17,7 +17,7 @@
                         (into cli ["-Spath" "-M"])))
         fork (or (System/getenv "SYNAPSE_BAML_FORK_ROOT") "../baml")]
     {:content "content/my-agent/articles"
-     :article-cp (into [] (for [entry (str/split (str/trim cp) #":")
+     :article-cp (into [] (for [entry (str/split (str/trim cp) (re-pattern java.io.File/pathSeparator))
                                 :let [p (fs/path article-project entry)] :when (fs/exists? p)]
                             [(if (fs/directory? p) :directory :file) (str (fs/canonicalize p))]))
      :baml (str (fs/canonicalize fork))
@@ -65,16 +65,19 @@
       (rt/file p))
     (rt/directory "third_party")
     (fs/with-temp-dir [tmp {}]
-      (let [licenses (fs/path tmp "licenses") main (fs/path tmp "web.js") site (fs/path tmp "articles.js")]
+      (let [base (if (fs/windows?) (fs/create-dir (fs/path tmp "server")) tmp)
+            licenses (fs/path base "licenses") main (fs/path tmp "web.js") site (fs/path tmp "articles.js")]
         ;; package-notices.py reads the numbered external JARs and rewrites both bundles.
-        (rt/materialize! (get-in libraries [:entries "jvm-libraries.txt"]) (fs/path tmp "jvm-libraries.txt"))
+        (rt/materialize! (get-in libraries [:entries "jvm-libraries.txt"]) (fs/path base "jvm-libraries.txt"))
         (fs/create-dirs (fs/path tmp "lib"))
         (doseq [[i [kind p]] (map-indexed vector (input :classpath)) :when (= kind :file)]
-          (fs/create-sym-link (fs/path tmp "lib" (str i ".jar")) (fs/absolutize p)))
+          (let [dest (fs/path tmp "lib" (str i ".jar"))]
+            (if (fs/windows?) (fs/copy p dest) (fs/create-sym-link dest (fs/absolutize p)))))
         (rt/materialize! (get-in web [:entries "main.js"]) main)
         (rt/materialize! (get-in article [:entries "main.js"]) site)
-        (process/shell {:extra-env {"PATH" (str (System/getenv "PATH") ":" cargo "/bin")}}
-                       "python3" "scripts/package-notices.py" "--desktop" (str licenses) (str main) (str site))
+        (apply process/shell {:extra-env {"PATH" (str (System/getenv "PATH") java.io.File/pathSeparator cargo "/bin")}}
+               (concat [(if (fs/windows?) "python" "python3") "scripts/package-notices.py" "--desktop"]
+                       (when (fs/windows?) ["--native-image"]) (map str [licenses main site])))
         (tree/directory
           {"licenses" (rt/import-directory! licenses)
            "public" (tree/directory

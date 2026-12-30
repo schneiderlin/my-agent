@@ -114,13 +114,7 @@
     (io/copy (io/file project "dist" setup) (io/file dir setup))
     (s/disposable!
       (fn [tmp]
-        (s/run! {:cwd tmp :timeout 240} ["innounp.exe" "-x" "-m" (io/file dir setup)])
-        (let [app (io/file tmp "{tmp}/runner-package")
-              config (json/read-str (slurp (io/file app "resources/desktop-channel.json")) :key-fn keyword)]
-          (check (and (true? (:enabled config)) (false? (:isolated config)) (= version (:version config))
-                      (= (:source config) (second channel)) (= (:publicKey config) (str/trim (slurp (last channel)))))
-                 "Setup missing production channel")
-          (installer/check-package! app)
+        (let [app (installer/check-setup! tmp (io/file dir setup) version (second channel) (last channel))]
           (publish! dir version)
           (let [response (s/ps! {:cwd app} "-File" "resources/desktop-update.ps1" "-Check")]
             (check (some #(= version (:version %)) (get-in (json/read-str response :key-fn keyword) [:manifest :releases]))
