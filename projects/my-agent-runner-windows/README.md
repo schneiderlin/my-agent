@@ -217,6 +217,24 @@ Windows SDK, CMake >= 3.20, Git, Python 3.11+, Clojure CLI and Node/npm. The bun
 **21.0.12.1** and `clj-kondo.exe` **2026.08.04** on PATH. The scoped UI
 alias and npm lockfile avoid unrelated workspace services/submodules. The build fetches webview 0.12.0 at exactly
 `3ab4b5d722438fc8a13e6ca830c5e2372d19a01d` (same as macOS).
+
+`native/desktop-webview.cmake` is a verbatim Synapse build module. Normal
+builds need no Synapse checkout or credentials. To refresh it, change the
+revision below and run this from the My Agent root in Git Bash with a local
+Synapse checkout. Review the single-file diff before distribution.
+
+```sh
+revision=d4079c17d066a0fa7b97d534541b3ed026c52862
+module=projects/my-agent-runner-windows/native/desktop-webview.cmake
+git -C ../synapse show "$revision:scripts/desktop-webview/windows.cmake" > "$module.tmp" && mv "$module.tmp" "$module"
+```
+
+Carte tracks the entire `native` directory. A module change invalidates the
+Runner build. Rebuild the Runner ZIP before staging Desktop: the ZIP now owns
+both `licenses/webview-LICENSE` and `licenses/webview2/LICENSE.txt`, so staging
+from cache needs no CMake build tree. The offline Evergreen installer still
+comes from `prepare-offline-dependencies.ps1`.
+
 Provide a trusted, redistributable OpenSSL **3.5+** x64 directory containing
 `libcrypto-3-x64.dll`, `libssl-3-x64.dll` and its LICENSE/NOTICE files.
 Jolt's HTTP transport loads Windows roots through `org.openssl.winstore:`.

@@ -37,11 +37,10 @@
   (doseq [[base entries]
           {"dist/My Agent Runner" ["webview.dll" "desktop_shell.dll" "resources/runner-ui.js"
                                    "AppIcon.ico" "licenses/THIRD_PARTY_NOTICES.md" "licenses/wire_edn.cljs"
-                                   "licenses/Jolt-NOTICE" "licenses/webview-LICENSE"]
+                                   "licenses/Jolt-NOTICE" "licenses/webview-LICENSE" "licenses/webview2/LICENSE.txt"]
            ".runtime/desktop-build/server" ["my-agent-server.exe" "bridge_java.dll" "BAML-LICENSE"
                                             "public/js/my-agent-web-rf2/main.js" "public/styles/my-agent-stylex.js"
-                                            "licenses/rust.txt" "licenses/npm.txt" "licenses/jvm-embedded.txt" "jvm-libraries.txt"]
-           ".runtime/shell-build/_deps/webview2_sdk-src" ["LICENSE.txt"]}
+                                            "licenses/rust.txt" "licenses/npm.txt" "licenses/jvm-embedded.txt" "jvm-libraries.txt"]}
           entry entries]
     (put! (io/file root base entry) ""))
   (doseq [script scripts] (io/copy (io/file project script) (io/file root script)))

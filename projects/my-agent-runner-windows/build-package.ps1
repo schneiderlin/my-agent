@@ -9,7 +9,6 @@ $project = $PSScriptRoot
 $repo = Split-Path (Split-Path $project)
 $runtime = Join-Path $project '.runtime'
 $package = Join-Path $project 'dist\My Agent Runner'
-$commit = '3ab4b5d722438fc8a13e6ca830c5e2372d19a01d'
 $source = Get-Content "$repo\components\my-agent-runner\src\my_agent_runner\version.clj" -Raw
 if ($source -notmatch '\(def version "([0-9]+\.[0-9]+\.[0-9]+)"\)') { throw 'Cannot read Runner app-version.' }
 $appVersion = $Matches[1]
@@ -42,22 +41,17 @@ $tools = Join-Path $msvc.FullName 'bin\Hostx64\x64'
 # Only the generated package is replaced; persistent data is never installed here.
 if (Test-Path $package) { Remove-Item $package -Recurse -Force }
 New-Item -ItemType Directory -Force $runtime, "$runtime\native", "$package\resources", "$package\licenses" | Out-Null
-$source = Join-Path $runtime 'webview'
-if (!(Test-Path "$source\.git")) { Run git @('clone', '--no-checkout', 'https://github.com/webview/webview.git', $source) }
-Run git @('-C', $source, 'fetch', '--depth', '1', 'origin', $commit)
-Run git @('-C', $source, 'checkout', '--detach', $commit)
 # Ignore unrelated inherited vcpkg settings; this build has no vcpkg dependency.
 $oldToolchain = $env:CMAKE_TOOLCHAIN_FILE
 try {
   Remove-Item Env:CMAKE_TOOLCHAIN_FILE -ErrorAction SilentlyContinue
   Run cmake @('-S', "$project\native", '-B', "$runtime\shell-build", '-G', 'Visual Studio 17 2022', '-A', 'x64',
-    "-DWEBVIEW_SOURCE_DIR:PATH=$source")
+    '-DDESKTOP_WEBVIEW_BUILD_DLL=ON')
   Run cmake @('--build', "$runtime\shell-build", '--config', 'Release', '--parallel')
+  Run cmake @('--install', "$runtime\shell-build", '--config', 'Release', '--component', 'desktop-webview', '--prefix', $package)
 } finally { $env:CMAKE_TOOLCHAIN_FILE = $oldToolchain }
-foreach ($dll in @('webview.dll', 'desktop_shell.dll')) {
-  Copy-Item "$runtime\shell-build\Release\$dll" "$runtime\native" -Force
-  Copy-Item "$runtime\native\$dll" $package -Force
-}
+Copy-Item "$runtime\shell-build\Release\desktop_shell.dll" $package -Force
+Copy-Item "$package\webview.dll", "$package\desktop_shell.dll" "$runtime\native" -Force
 if (!$SkipUi) {
   Copy-Item "$project\package.json", "$project\package-lock.json" $runtime -Force
   Run npm.cmd @('ci', '--prefix', $runtime, '--ignore-scripts', '--no-audit', '--no-fund')
@@ -153,7 +147,6 @@ $crt = Get-ChildItem "$vs\VC\Redist\MSVC" -Directory |
   Sort-Object Name -Descending | Select-Object -First 1
 if (!$crt) { throw 'MSVC x64 app-local redistributable CRT DLLs not found.' }
 Copy-Item "$($crt.FullName)\x64\Microsoft.VC143.CRT\*.dll" $package -Force
-Copy-Item "$source\LICENSE" "$package\licenses\webview-LICENSE" -Force
 Copy-Item "$(Split-Path $Jolt)\LICENSE" "$package\licenses\Jolt-LICENSE" -Force
 Copy-Item "$(Split-Path $Jolt)\NOTICE" "$package\licenses\Jolt-NOTICE" -Force
 Copy-Item "$(Split-Path $Jolt)\licenses" "$package\licenses\jolt-dependencies" -Recurse -Force

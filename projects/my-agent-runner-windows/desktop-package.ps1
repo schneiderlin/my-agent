@@ -14,7 +14,8 @@ function New-DesktopPackage($destination, $version, $source, $publicKeyFile, [bo
   if (Test-Path -LiteralPath $destination) { throw 'Desktop staging directory must be fresh.' }
   $runner = "$PSScriptRoot\dist\My Agent Runner"
   foreach ($entry in 'my-agent-runner.exe','AppIcon.ico','webview.dll','desktop_shell.dll','resources\runner-ui.js',
-                     'licenses\THIRD_PARTY_NOTICES.md','licenses\wire_edn.cljs','licenses\Jolt-NOTICE','licenses\webview-LICENSE') {
+                     'licenses\THIRD_PARTY_NOTICES.md','licenses\wire_edn.cljs','licenses\Jolt-NOTICE',
+                     'licenses\webview-LICENSE','licenses\webview2\LICENSE.txt') {
     if (!(Test-Path "$runner\$entry" -PathType Leaf)) { throw "Incomplete Runner: $entry" }
   }
   foreach ($entry in 'server','desktop-channel.json','desktop-update.ps1') {
@@ -36,8 +37,6 @@ function New-DesktopPackage($destination, $version, $source, $publicKeyFile, [bo
   $resources = "$destination\resources"
   Copy-Item -LiteralPath $server -Destination $resources -Recurse
   Copy-Item "$PSScriptRoot\desktop-update.ps1" $resources
-  [void][IO.Directory]::CreateDirectory("$destination\licenses\webview2")
-  Copy-Item "$PSScriptRoot\.runtime\shell-build\_deps\webview2_sdk-src\LICENSE.txt" "$destination\licenses\webview2"
   if (!$source -and !$publicKeyFile) { return }
   if (!$source -or !$publicKeyFile) { throw 'Supply both DesktopSource and DesktopPublicKey.' }
   $key = Open-Key (Get-Content -Raw -LiteralPath $publicKeyFile)

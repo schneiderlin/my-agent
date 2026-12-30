@@ -39,8 +39,7 @@
     (fs/with-temp-dir [tmp {:prefix "ma-"}]
       (doseq [rel ["installer.iss" "build-offline-installer.ps1" "desktop-package.ps1" "desktop-update.ps1"
                    "install-client.ps1" "notification-identity.ps1" "assert-not-running.ps1" "uninstall-client.ps1"
-                   ".runtime/offline/MicrosoftEdgeWebView2RuntimeInstallerX64.exe"
-                   ".runtime/shell-build/_deps/webview2_sdk-src/LICENSE.txt"]]
+                   ".runtime/offline/MicrosoftEdgeWebView2RuntimeInstallerX64.exe"]]
         (let [dest (fs/path tmp rel)]
           (fs/create-dirs (fs/parent dest))
           (rt/materialize! (rt/file (fs/path win rel)) dest)))

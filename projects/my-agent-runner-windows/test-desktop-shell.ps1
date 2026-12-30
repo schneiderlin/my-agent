@@ -14,8 +14,9 @@ $testData = Join-Path $build 'test-app-data'
 $toolchain = $env:CMAKE_TOOLCHAIN_FILE
 $env:CMAKE_TOOLCHAIN_FILE = $null
 try {
-    if ($Rebuild -or -not (Test-Path (Join-Path $build 'CMakeCache.txt'))) {
-        cmake -S (Join-Path $project 'native') -B $build -G 'Visual Studio 17 2022' -A x64
+    $cache = Join-Path $build 'CMakeCache.txt'
+    if ($Rebuild -or -not (Test-Path $cache) -or (Select-String -Path $cache -Pattern '^DESKTOP_WEBVIEW_BUILD_DLL:BOOL=ON$' -Quiet)) {
+        cmake -S (Join-Path $project 'native') -B $build -G 'Visual Studio 17 2022' -A x64 -DDESKTOP_WEBVIEW_BUILD_DLL=OFF
         if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed' }
     }
     cmake --build $build --config Release --target desktop_shell_test --parallel
