@@ -32,7 +32,8 @@
                                                 :Authentication "authentication_failed"
                                                 :RateLimit "rate_limit_exceeded"
                                                 "request_failed"))
-                       :retryable? (boolean (#{:Timeout :Transport :Provider} category))}
+                       :retryable? (or (boolean (#{:Timeout :Transport :Provider} category))
+                                       (= code "refresh_rate_limited"))}
                 status (assoc :status-code status))]
     (ex-info "ChatGPT plan request failed"
              (cond-> {:code :model_call_failed :error facts
@@ -118,10 +119,19 @@
           .build))
     (catch InterruptedException _ (throw (Cancelled.)))
     (catch clojure.lang.ExceptionInfo e
-      (let [{:keys [code error]} (ex-data e)]
-        (throw (failure :Authentication nil
+      (let [{:keys [code error category status-code]} (ex-data e)
+            status (when (and (integer? status-code) (<= 100 status-code 599)) status-code)
+            category (or (#{:Timeout :Transport :RateLimit :Provider :InvalidResponse :Configuration :Internal} category)
+                         :Authentication)]
+        (throw (failure category status
                         (cond
-                          (= :refresh-failed error) "refresh_failed"
+                          (= :Transport category) "refresh_network_error"
+                          (= :Timeout category) "refresh_timeout"
+                          (= :RateLimit category) "refresh_rate_limited"
+                          (= :Provider category) "refresh_provider_error"
+                          (= :InvalidResponse category) "refresh_invalid_response"
+                          (= :Configuration category) "credential_storage_error"
+                          (or (= :Internal category) (= :refresh-failed error)) "refresh_failed"
                           (#{:invalid-grant :reauthorize :token-expired} error) "token_expired"
                           (= :scope-required error) "chatpass_v2_scope_not_authorized"
                           (or (= :model_not_found code)

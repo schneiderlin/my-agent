@@ -58,7 +58,7 @@
   (some #(when (instance? SQLException %) %)
         (take 16 (take-while some? (iterate ex-cause error)))))
 
-(defn- write-diagnostic! [^java.io.File file record error]
+(defn write-diagnostic! [^java.io.File file record error]
   ;; A Windows GUI child cannot rely on inherited stderr. Open per incident
   ;; so clearing Logs while Desktop is running doesn't lose subsequent errors.
   (let [write! (fn [^java.io.PrintWriter writer]

@@ -121,8 +121,13 @@
 (defn- run-child! [dir assets command store reply!]
   (let [delegate (atom nil)
         pending (atom {})
+        parent (.getParentFile (io/file dir))
+        diagnostic-file (io/file (if (= "local" (some-> parent .getName)) (.getParentFile parent) dir)
+                                 "Logs" "desktop-server.log")
         subscription (when (= "start-siwc" command)
-                       (assoc (plan/open! (io/file (.getParentFile (io/file dir)) "chatgpt"))
+                       (assoc (plan/open! (io/file parent "chatgpt")
+                                          #(server/write-diagnostic! diagnostic-file
+                                             (assoc % :event :chatgpt/failed :level :warn :at (System/currentTimeMillis)) nil))
                               :browser-pending pending
                               :open-browser! (partial open-browser! reply! pending)))
         local (local-handler delegate)
@@ -137,10 +142,7 @@
                                 :desktop-resources (when (and channel (.isFile channel)
                                                               (not (get (json/read-str (slurp channel)) "isolated")))
                                                      resources)
-                                :diagnostic-file (let [parent (.getParentFile (io/file dir))]
-                                                   (io/file (if (= "local" (some-> parent .getName))
-                                                              (.getParentFile parent) dir)
-                                                            "Logs" "desktop-server.log"))
+                                :diagnostic-file diagnostic-file
                                 :external-runtimes (thread-runtime/parse-enabled-property
                                                     (System/getProperty "my-agent.dev.external-runtimes"))
                                 :desktop-plan subscription}))]

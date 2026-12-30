@@ -10,7 +10,32 @@
 
 ;; Only local commits hold the service monitor. Grant rotation has a separate
 ;; lock per registration so a slow provider never stalls other accounts.
-(deftype Service [^Path file state])
+(deftype Service [^Path file state report!])
+
+(defn- failure [^Service s operation e]
+  ;; An initial login also fetches models, and fetching models can rotate a
+  ;; token. Report only the innermost failed operation, never the raw cause.
+  (if (::reported (ex-data e)) e
+    (let [{:keys [error status-code]} (ex-data e)
+          status (when (and (integer? status-code) (<= 100 status-code 599)) status-code)
+          reason (or (#{:dns :network :connect :tls :timeout :invalid-grant :token-request-failed
+                        :request-failed :invalid-response :invalid-grant-response :invalid-discovery
+                        :invalid-identity :wrong-account :wrong-client :invalid-issuer :invalid-callback
+                        :authorization-denied :scope-required :storage :no-models :session-changed
+                        :not-connected :unknown-account :revocation-unconfirmed} error) :unavailable)
+          category (cond
+                     (or (= 408 status) (= :timeout reason)) :Timeout
+                     (#{:dns :network :connect :tls} reason) :Transport
+                     (= 429 status) :RateLimit
+                     (and status (>= status 500)) :Provider
+                     (#{:invalid-response :invalid-grant-response :invalid-discovery :no-models} reason) :InvalidResponse
+                     (= :storage reason) :Configuration
+                     (= :unavailable reason) :Internal
+                     :else :Authentication)
+          facts (cond-> {:operation operation :error reason :category category}
+                  status (assoc :status-code status))]
+      (when-let [report! (.-report! s)] (report! facts))
+      (ex-info (name reason) (assoc facts ::reported true)))))
 
 (def ^:private windows? (= "\\" java.io.File/separator))
 
@@ -26,7 +51,7 @@
       (Files/move tmp file (into-array CopyOption [StandardCopyOption/ATOMIC_MOVE StandardCopyOption/REPLACE_EXISTING]))
       (finally (Files/deleteIfExists tmp)))))
 
-(defn service [dir]
+(defn service [dir & [report!]]
   (try
     (let [^Path root (if (instance? Path dir) dir (.toPath (io/file dir)))
           file (.resolve root "credentials.json")
@@ -40,7 +65,7 @@
       (when-not windows? (Files/setPosixFilePermissions file (PosixFilePermissions/fromString "rw-------")))
       (let [db (json/read-str (Files/readString file) :key-fn keyword)]
         (check! (and (oauth/present? (:host db)) (vector? (:accounts db))) :storage)
-        (Service. file (atom {:db (dissoc db :active)}))))
+        (Service. file (atom {:db (dissoc db :active)}) report!)))
     (catch Exception _ (check! false :storage))))
 
 (defn- database [^Service s]
@@ -109,9 +134,12 @@
                       (cancel! s)
                       (disconnect! s db a nil)
                       a))]
-      (when (and (:refresh account) (not (try (oauth/revoke! account) (catch Exception _ false))))
-        (locking s
-          (when @(.-state s) (swap! (.-state s) assoc :error :revocation-unconfirmed)))))))
+      (when (:refresh account)
+        (try (oauth/revoke! account)
+             (catch Exception e
+               (failure s :revoke e)
+               (locking s
+                 (when @(.-state s) (swap! (.-state s) assoc :error :revocation-unconfirmed)))))))))
 
 (defn- save-session! [s db account label]
   (let [id (or (:id account) (str (random-uuid)))
@@ -130,20 +158,22 @@
       (check! (connected? account) :not-connected)
       (if (> (:expires account) (+ 60 (oauth/now)))
         (:access account)
-        (let [renewed (try (oauth/refresh! account)
-                           (catch Exception e
-                             (locking s
-                               (let [db (database s) current (account! db id)]
-                                 (when (and (= :invalid-grant (:error (ex-data e)))
-                                            (= (:refresh account) (:refresh current)))
-                                   (disconnect! s db current :reauthorize))))
-                             (check! false :refresh-failed)))]
-          (locking s
-            (let [db (database s) current (account! db id)]
-              (check! (= (:refresh account) (:refresh current)) :session-changed)
-              (save-session! s db (merge renewed (select-keys current [:label :catalog])) nil)
-              (check! (connected? renewed) :scope-required)
-              (:access renewed))))))))
+        (try
+          (let [renewed (oauth/refresh! account)]
+            (locking s
+              (let [db (database s) current (account! db id)]
+                (check! (= (:refresh account) (:refresh current)) :session-changed)
+                (save-session! s db (merge renewed (select-keys current [:label :catalog])) nil)
+                (check! (connected? renewed) :scope-required)
+                (:access renewed))))
+          (catch InterruptedException e (throw e))
+          (catch Exception e
+            (when (= :invalid-grant (:error (ex-data e)))
+              (locking s
+                (let [db (database s) current (account! db id)]
+                  (when (= (:refresh account) (:refresh current))
+                    (disconnect! s db current :reauthorize)))))
+            (throw (failure s :refresh-token e))))))))
 
 (defn- catalog-row [{:keys [slug display_name context_window visibility input_modalities
                             supported_reasoning_levels default_reasoning_level]}]
@@ -156,13 +186,15 @@
         (some #{default_reasoning_level} efforts) (assoc :default-effort default_reasoning_level)))))
 
 (defn refresh-catalog! [s id]
-  (let [token (access-token! s id)
-        catalog (into [] (keep catalog-row) (oauth/models token))]
-    (check! (seq catalog) :no-models)
-    (locking s
-      (let [db (database s) account (account! db id)]
-        (check! (= token (:access account)) :session-changed)
-        (commit! s (replace-account db (assoc account :catalog catalog)) nil)))))
+  (try
+    (let [token (access-token! s id)
+          catalog (into [] (keep catalog-row) (oauth/models token))]
+      (check! (seq catalog) :no-models)
+      (locking s
+        (let [db (database s) account (account! db id)]
+          (check! (= token (:access account)) :session-changed)
+          (commit! s (replace-account db (assoc account :catalog catalog)) nil))))
+    (catch Exception e (throw (failure s :list-models e)))))
 
 (defn- complete! [^Service s listener account label attempt params]
   (try
@@ -191,7 +223,7 @@
     (catch Exception e
       (locking s
         (when (identical? listener (:pending @(.-state s)))
-          (swap! (.-state s) assoc :pending nil :error (or (:error (ex-data e)) :authorization-failed)))))))
+          (swap! (.-state s) assoc :pending nil :error (:error (ex-data (failure s :authorize e)))))))))
 
 (defn authorize! [^Service s id & [label]]
   (locking s

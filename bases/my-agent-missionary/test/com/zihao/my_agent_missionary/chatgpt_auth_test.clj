@@ -253,6 +253,32 @@
           (is (= "access-b" (auth/access-token! s b)))
           (is (= "access-a" (auth/access-token! s a))))))))
 
+(deftest refresh-diagnostics-distinguish-transient-failures-from-revocation
+  (with-service
+    (fn [original grant dir]
+      (let [id (register! original grant "a")
+            _ (auth/close! original)
+            records (atom [])
+            p (plan/open! dir #(swap! records conj %))
+            later (+ 3600 (oauth/now))]
+        (try
+          (with-redefs [oauth/now (constantly later)]
+            (doseq [[response category reason status]
+                    [[nil :Transport :network nil]
+                     [[408 "private"] :Timeout :token-request-failed 408]
+                     [[429 "{\"error\":\"invalid_grant\"}"] :RateLimit :token-request-failed 429]
+                     [[503 "<html>private</html>"] :Provider :token-request-failed 503]
+                     [[200 "private"] :InvalidResponse :invalid-response 200]
+                     [[400 "{\"error\":\"invalid_grant\",\"error_description\":\"private\"}"] :Authentication :invalid-grant 400]]]
+              (reset! records [])
+              (reset! grant (fn [_] (or response (throw (ex-info "private" {:error :network :token "private"})))))
+              (let [result (await-command! p "refresh" id)]
+                (is (= reason (:error result)))
+                (is (= (not= :invalid-grant reason) (get-in result [:accounts 0 :connected])))
+                (is (= [(cond-> {:operation :refresh-token :category category :error reason}
+                          status (assoc :status-code status))] @records)))))
+          (finally (plan/close! p)))))))
+
 (deftest serialized-refresh-and-terminal-failure
   (with-service
     (fn [s grant _]

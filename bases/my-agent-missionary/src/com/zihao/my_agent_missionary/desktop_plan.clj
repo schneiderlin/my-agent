@@ -41,8 +41,8 @@
           (when (= id (registration plan user config)) token)))
       (throw (ex-info "ChatGPT account unavailable" {:code :model_not_found}))))
 
-(defn open! [dir]
-  (let [plan {:service (auth/service dir) :owner (atom nil) :state (atom {})}]
+(defn open! [dir & [report!]]
+  (let [plan {:service (auth/service dir report!) :owner (atom nil) :state (atom {})}]
     (assoc plan :chatgpt-models (partial available plan) :chatgpt-token! (partial token! plan))))
 
 (defn close! [{:keys [state service owner]}]

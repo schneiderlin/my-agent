@@ -182,6 +182,22 @@
                  (get-in @events [0 :error :chatgpt-code])))
           (is (not (str/includes? (pr-str [error @events]) "secret"))))))))
 
+(deftest failed-token-refresh-preserves-safe-retry-facts
+  (doseq [[category status reason code retry?]
+          [[:Transport nil :network "refresh_network_error" true]
+           [:Timeout nil :timeout "refresh_timeout" true]
+           [:RateLimit 429 :token-request-failed "refresh_rate_limited" true]
+           [:Provider 503 :token-request-failed "refresh_provider_error" true]
+           [:Authentication 400 :invalid-grant "token_expired" false]]]
+    (let [events (atom [])
+          opts (options {:chatgpt-token! (fn [_ _] (throw (ex-info "private" {:category category :status-code status
+                                                                               :error reason :token "private"})))})
+          error (run-task ((:round-task opts) [] #(swap! events conj %)))
+          facts (:error (ex-data error))]
+      (is (= [category status code retry?] ((juxt :category :status-code :chatgpt-code :retryable?) facts)))
+      (is (= facts (get-in @events [0 :error])))
+      (is (not (str/includes? (pr-str [error @events]) "private"))))))
+
 (deftest source-not-model-name-selects-credentials
   (let [reads (atom 0) catalogue {:read-key (fn [_ _] (swap! reads inc) "custom-key")
                                   :chatgpt-token! (fn [_ _] (throw (ex-info "secret" {:token "secret"})))}

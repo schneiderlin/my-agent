@@ -56,15 +56,22 @@
               (.POST builder (HttpRequest$BodyPublishers/ofString (form params))))
           response (.send ^HttpClient @http (.build builder) (HttpResponse$BodyHandlers/ofString))]
       [(.statusCode response) (.body response)])
-    (catch Exception _ (check! false :network))))
+    (catch java.net.http.HttpTimeoutException _ (check! false :timeout))
+    (catch java.net.UnknownHostException _ (check! false :dns))
+    (catch java.net.ConnectException _ (check! false :connect))
+    (catch javax.net.ssl.SSLException _ (check! false :tls))
+    (catch java.io.IOException _ (check! false :network))))
 
 (defn- parse-json [s]
   (try (json/read-str s :key-fn keyword)
        (catch Exception _ (check! false :invalid-response))))
 
+(defn- http-error! [status error]
+  (throw (ex-info (name error) {:error error :status-code status})))
+
 (defn- fetch [url bearer]
   (let [[status body] (request url nil bearer)]
-    (check! (= 200 status) :request-failed)
+    (when-not (= 200 status) (http-error! status :request-failed))
     (parse-json body)))
 
 (defn models [token]
@@ -84,12 +91,11 @@
     url))
 
 (defn revoke! [{:keys [client refresh]}]
-  (let [send! (fn []
-                (try (first (request (endpoint :revocation_endpoint)
-                                     {:token refresh :token_type_hint "refresh_token" :client_id client} nil))
-                     (catch Exception _ 503)))
-        status (send!)]
-    (= 200 (if (>= status 500) (do (Thread/sleep 250) (send!)) status))))
+  (let [send! #(first (request (endpoint :revocation_endpoint)
+                               {:token refresh :token_type_hint "refresh_token" :client_id client} nil))
+        initial (try (send!) (catch Exception _ nil))
+        status (if (or (nil? initial) (>= initial 500)) (do (Thread/sleep 250) (send!)) initial)]
+    (when-not (= 200 status) (http-error! status :revocation-unconfirmed))))
 
 (defn- signing-key [kid]
   (let [keys (:keys (fetch (endpoint :jwks_uri) nil))
@@ -131,11 +137,15 @@
 (defn- grant [client params]
   (let [[status body] (request (str issuer "/api/accounts/oauth/token")
                                (assoc params :client_id client :resource resource) nil)
-        result (parse-json body)
+        ;; Gateways can return HTML or an empty body. Preserve the HTTP failure.
+        result (try (parse-json body)
+                    (catch clojure.lang.ExceptionInfo _
+                      (http-error! status (if (= 200 status) :invalid-response :token-request-failed))))
         error (:error result)
         code (if (map? error) (:code error) error)]
-    (check! (and (= 200 status) (nil? error))
-            (if (and (< status 500) (terminal-errors code)) :invalid-grant :token-request-failed))
+    (when (or (not= 200 status) error)
+      (http-error! status (if (and (not (#{408 429} status)) (< status 500) (terminal-errors code))
+                            :invalid-grant :token-request-failed)))
     result))
 
 (defn- credentials [client account nonce response refresh?]
