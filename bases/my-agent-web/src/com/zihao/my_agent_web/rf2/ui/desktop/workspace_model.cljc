@@ -11,7 +11,7 @@
   (workspace/initial-state
    {:root nil
     :hidden {:detail {:panel {:kind :panel :id :detail-panel :tabs [:detail] :selected :detail}}}
-    :views {:detail {:type :detail :title "Thread Detail"}}} []))
+    :views {:detail {:type :detail :title "Thread Detail" :grow? false}}} []))
 
 (defn active-conversation [{:keys [layout active-conversation-id recent-panel-ids] :as state}]
   (let [conversation? #(= :conversation (get-in layout [:views % :type]))

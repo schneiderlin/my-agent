@@ -26,6 +26,15 @@
     (is (= (root needs) (root closed)))
     (is (empty? (workspace/visible-panels (apply-command closed {:op :close-tab :view-id :needs}))))))
 
+(deftest restored-detail-keeps-its-width-when-a-conversation-closes
+  (let [preset {:version 1 :root {:kind :split :axis :x :weights [2 3 5 2]
+                                  :children (mapv #(hash-map :kind :panel :tabs [%] :selected 0)
+                                                  [:conversation :conversation :conversation :detail])}}
+        state (model/restore-preset desktop/initial preset {})
+        closed (apply-command state {:op :close-tab :workspace-width 1224
+                                     :view-id (get-in (root state) [:children 1 :selected])})]
+    (is (= [288 720 200] (mapv #(get-in % [:rect 2]) (:panels (geo/geometry (root closed) 1224 800)))))))
+
 (deftest proposition-sources-share-a-panel-and-reuse-tabs-by-id
   (let [open (fn [state tab kind id]
                (apply-command state {:op :open-tab :edge :right :view-id tab

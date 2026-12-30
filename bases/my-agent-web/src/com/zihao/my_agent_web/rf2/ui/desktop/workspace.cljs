@@ -294,7 +294,8 @@
                                                (if thread-id (conversation thread-id visible?) (empty-slot t))))
                              :spaces (fn [{:keys [id space-query]}]
                                        [spaces/panel {:query (or space-query {})
-                                                      :close! #(dispatch [command-id {:op :close-tab :view-id id}])}])
+                                                      :close! #(dispatch [command-id {:op :close-tab :view-id id
+                                                                                     :workspace-width (workspace-width)}])}])
                              :detail (fn [record]
                                        (if (desktop-model/active-thread-id state)
                                          (detail record)
