@@ -1478,6 +1478,10 @@
   flex: 0 auto;
 }
 
+.x5mp9sv:not(#\#):not(#\#) {
+  flex: 1 0 0;
+}
+
 .x1cqoux5:not(#\#):not(#\#) {
   flex: 1 1 0;
 }
@@ -2608,10 +2612,6 @@
 
 .x1x8hz3t:not(#\#):not(#\#):not(#\#) {
   grid-auto-columns: 18px;
-}
-
-.xu6a5m6:not(#\#):not(#\#):not(#\#) {
-  grid-auto-columns: 1fr;
 }
 
 .x1mt1orb:not(#\#):not(#\#):not(#\#) {

@@ -1255,6 +1255,12 @@
         {:app-ns "my-agent-web" :module-id :new-thread-agent :component runner-scene-id
          :title "New Thread · Agent"
          :states [[:directory directory]
+                  [:chatgpt-effort
+                   (-> directory
+                       (update :model-options conj {:value "astra" :label "GPT-6.3 Astra · ChatGPT · Personal"
+                                                    :reasoning-efforts ["low" "medium" "high" "xhigh" "max" "ultra" "persistent"]
+                                                    :default-reasoning-effort "medium"})
+                       (model/set-new-thread-model "astra"))]
                   [:bot-sandbox (-> directory
                                    (assoc :runners [] :space-directory
                                           {:bots {"tutor" {:id "tutor" :name "Tutor" :owner :me}}

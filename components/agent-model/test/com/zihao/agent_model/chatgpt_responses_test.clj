@@ -12,7 +12,7 @@
 (def config
   {:user-id "alice" :provider-source :chatgpt-plan :provider-id "p" :model-id "m"
    :protocol :openai-responses :remote-model "gpt-6.2-sol" :base-url "https://other.invalid"
-   :max-output-tokens 1000 :creation-context {:agents-md "repo"}
+   :max-output-tokens 1000 :effort "high" :creation-context {:agents-md "repo"}
    :agent-definition {:prompt "frozen" :tools [{:name "read" :description "Read"
                                               :input-schema {"type" "object"}}]}})
 
@@ -90,6 +90,7 @@
         (is (= ["before" "later"] ((juxt #(get % "previous") #(get-in % ["retained" 0 "text"]))
                                     (json/read-str (get-in c ["input" 0 "content"])))))
         (doseq [body [a b c]]
+          (is (= "high" (get-in body ["reasoning" "effort"])))
           (is (= [true false] (mapv body ["stream" "store"])))
           (is (not-any? #(contains? body %) ["previous_response_id" "max_output_tokens" "background" "user"])))
         (is (not (str/includes? (pr-str [a b c @events @traces first-round result summary]) "secret")))))))

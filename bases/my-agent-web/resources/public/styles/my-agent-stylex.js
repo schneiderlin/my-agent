@@ -6209,15 +6209,16 @@
       "borderRadius-kaIpWk": "x1xw2mtq",
       "borderStyle-ksu8eU": "x1y0btm7",
       "borderWidth-kMzoRj": "xmkeg23",
-      "display-k1xSpc": "xrvj5dj",
+      "display-k1xSpc": "x78zum5",
+      "flexWrap-kwnvtZ": "x1a02dak",
       "gap-kOIVth": "x1ed6fcf",
-      "gridAutoColumns-klIVar": "xu6a5m6",
-      "gridAutoFlow-kprqdN": "x1mt1orb",
       "padding-kmVPX3": "x9ms5i6",
       $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:202"
     },
     effortOption: {
       "shell__shellStyles.effortOption": "shell__shellStyles.effortOption",
+      "flex-kUk6DE": "x5mp9sv",
+      "whiteSpace-khDVqt": "xuxw1ft",
       "backgroundColor-kWkggS": "xjbqb8w x1xbp5r9",
       "borderColor-kVAM5u": "x9r1u3d",
       "borderRadius-kaIpWk": "x1xw2mtq",
@@ -6230,7 +6231,7 @@
       "minHeight-kAzted": "x1rz828m",
       "outline-kI3sdo": "xtyp3i9",
       "outlineOffset-kInvED": "x1g40iwv",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:214"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:213"
     },
     effortOptionSelected: {
       "shell__shellStyles.effortOptionSelected": "shell__shellStyles.effortOptionSelected",
@@ -6238,7 +6239,7 @@
       "borderColor-kVAM5u": "x1kqwip6",
       "color-kMwMTN": "x4j61rs",
       "fontWeight-k63SB2": "x1xlr1w8",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:228"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:229"
     },
     iconButton: {
       "shell__shellStyles.iconButton": "shell__shellStyles.iconButton",
@@ -6259,14 +6260,14 @@
       "outlineOffset-kInvED": "x1y3gkto",
       "padding-kmVPX3": "x1717udv",
       "width-kzqmXN": "x1691je0",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:234"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:235"
     },
     iconButtonHover: {
       "shell__shellStyles.iconButtonHover": "shell__shellStyles.iconButtonHover",
       "backgroundColor-kWkggS": "x1xbp5r9",
       "borderColor-kVAM5u": "x16znfdb",
       "color-kMwMTN": "x1f0c75h",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:253"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:254"
     },
     workspace: {
       "shell__shellStyles.workspace": "shell__shellStyles.workspace",
@@ -6275,12 +6276,12 @@
       "minHeight-kAzted": "x2lwn1j",
       "minWidth-k7Eaqz": "xeuugli",
       "position-kVAEAm": "x1n2onr6",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:258"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:259"
     },
     workspaceDrawerOpen: {
       "shell__shellStyles.workspaceDrawerOpen": "shell__shellStyles.workspaceDrawerOpen",
       "gridTemplateColumns-kumcoG": "x871eh",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:265"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:266"
     },
     chatSheet: {
       "shell__shellStyles.chatSheet": "shell__shellStyles.chatSheet",
@@ -6291,7 +6292,7 @@
       "minWidth-k7Eaqz": "xeuugli",
       "overflow-kVQacm": "xb3r6kr",
       "position-kVAEAm": "x1n2onr6",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:268"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:269"
     },
     sheetMasthead: {
       "shell__shellStyles.sheetMasthead": "shell__shellStyles.sheetMasthead",
@@ -6303,7 +6304,7 @@
       "justifyContent-kjj79g": "x1qughib",
       "minHeight-kAzted": "xmku9ua",
       "padding-kmVPX3": "x1itair6",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:277"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:278"
     },
     learningMastheadActions: {
       "shell__shellStyles.learningMastheadActions": "shell__shellStyles.learningMastheadActions",
@@ -6312,7 +6313,7 @@
       "flex-kUk6DE": "x3psx0u",
       "gap-kOIVth": "x883omv",
       "marginLeft-koQZXg": "xcco8mr",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:287"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:288"
     },
     chatBody: {
       "shell__shellStyles.chatBody": "shell__shellStyles.chatBody",
@@ -6321,17 +6322,17 @@
       "flexDirection-kXwgrk": "xdt5ytf",
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:294"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:295"
     },
     chatBodyLearningWaiting: {
       "shell__shellStyles.chatBodyLearningWaiting": "shell__shellStyles.chatBodyLearningWaiting",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:301"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:302"
     },
     chatBodyLearningCollapsed: {
       "shell__shellStyles.chatBodyLearningCollapsed": "shell__shellStyles.chatBodyLearningCollapsed",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:304"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:305"
     },
     runningStatus: {
       "shell__shellStyles.runningStatus": "shell__shellStyles.runningStatus",
@@ -6346,13 +6347,13 @@
       "letterSpacing-kb6lSQ": "x9pfba7",
       "padding-kmVPX3": "x16lpjog",
       "textTransform-kP9fke": "xtvhhri",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:307"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:308"
     },
     runningStatusWaiting: {
       "shell__shellStyles.runningStatusWaiting": "shell__shellStyles.runningStatusWaiting",
       "backgroundColor-kWkggS": "xzur3x9",
       "color-kMwMTN": "x15u823f",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:320"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:321"
     },
     conversation: {
       "shell__shellStyles.conversation": "shell__shellStyles.conversation",
@@ -6361,7 +6362,7 @@
       "flexDirection-kXwgrk": "xdt5ytf",
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:324"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:325"
     },
     conversationLearningWaiting: {
       "shell__shellStyles.conversationLearningWaiting": "shell__shellStyles.conversationLearningWaiting",
@@ -6369,14 +6370,14 @@
       "maxHeight-kskxy": "x7ab17h",
       "minHeight-kAzted": "x1edz59j",
       "@media (max-width: 620px)_minHeight-kYIKP1": "xx9fb44",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:331"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:332"
     },
     conversationLearningCollapsed: {
       "shell__shellStyles.conversationLearningCollapsed": "shell__shellStyles.conversationLearningCollapsed",
       "flex-kUk6DE": "x1cqoux5",
       "maxHeight-kskxy": "x7ab17h",
       "minHeight-kAzted": "x2lwn1j",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:339"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:340"
     },
     learningQuestionDock: {
       "shell__shellStyles.learningQuestionDock": "shell__shellStyles.learningQuestionDock",
@@ -6389,7 +6390,7 @@
       "overscrollBehavior-kZeWKH": "xish69e",
       "overflowX-kXHlph": "x6ikm8r",
       "overflowY-kORKVm": "x1odjw0f",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:344"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:345"
     },
     learningQuestionDockCollapsed: {
       "shell__shellStyles.learningQuestionDockCollapsed": "shell__shellStyles.learningQuestionDockCollapsed",
@@ -6397,7 +6398,7 @@
       "maxHeight-kskxy": "xkgu5aw",
       "minHeight-kAzted": "x7ywyr2",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:355"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:356"
     },
     detailsTab: {
       "shell__shellStyles.detailsTab": "shell__shellStyles.detailsTab",
@@ -6413,7 +6414,7 @@
       "gap-kOIVth": "x883omv",
       "justifyContent-kjj79g": "x1nhvcw1",
       "paddingTop-kLKAdn": "xyamay9",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:361"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:362"
     },
     verticalLabel: {
       "shell__shellStyles.verticalLabel": "shell__shellStyles.verticalLabel",
@@ -6424,7 +6425,7 @@
       "textOrientation-kcEaeG": "xkl006f",
       "textTransform-kP9fke": "xtvhhri",
       "writingMode-kW8zPn": "x98t3bc",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:375"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:376"
     },
     detailsDrawer: {
       "shell__shellStyles.detailsDrawer": "shell__shellStyles.detailsDrawer",
@@ -6436,7 +6437,7 @@
       "flexDirection-kXwgrk": "xdt5ytf",
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:384"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:385"
     },
     mobileAppRoot: {
       "shell__shellStyles.mobileAppRoot": "shell__shellStyles.mobileAppRoot",
@@ -6446,27 +6447,27 @@
       "height-kZKoxP": "xtdtrs8",
       "minHeight-kAzted": "x1ov3xa9",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:394"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:395"
     },
     mobileAppRootEmbedded: {
       "shell__shellStyles.mobileAppRootEmbedded": "shell__shellStyles.mobileAppRootEmbedded",
       "height-kZKoxP": "x5yr21d",
       "minHeight-kAzted": "x2lwn1j",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:402"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:403"
     },
     mobileMain: {
       "shell__shellStyles.mobileMain": "shell__shellStyles.mobileMain",
       "height-kZKoxP": "x5yr21d",
       "minHeight-kAzted": "x2lwn1j",
       "overflowY-kORKVm": "x1odjw0f",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:406"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:407"
     },
     mobileListPage: {
       "shell__shellStyles.mobileListPage": "shell__shellStyles.mobileListPage",
       "boxSizing-kB7OPa": "x9f619",
       "minHeight-kAzted": "x1us19tq",
       "padding-kmVPX3": "x1w5jbol",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:411"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:412"
     },
     mobileKicker: {
       "shell__shellStyles.mobileKicker": "shell__shellStyles.mobileKicker",
@@ -6476,7 +6477,7 @@
       "fontWeight-k63SB2": "xuv8nkb",
       "letterSpacing-kb6lSQ": "x1labic3",
       "textTransform-kP9fke": "xtvhhri",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:416"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:417"
     },
     mobileChat: {
       "shell__shellStyles.mobileChat": "shell__shellStyles.mobileChat",
@@ -6487,7 +6488,7 @@
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
       "position-kVAEAm": "x1n2onr6",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:424"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:425"
     },
     mobileTopbar: {
       "shell__shellStyles.mobileTopbar": "shell__shellStyles.mobileTopbar",
@@ -6500,7 +6501,7 @@
       "flex-kUk6DE": "x3psx0u",
       "gap-kOIVth": "xmmi0ta",
       "padding-kmVPX3": "xff4jc2",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:433"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:434"
     },
     mobileIconButton: {
       "shell__shellStyles.mobileIconButton": "shell__shellStyles.mobileIconButton",
@@ -6519,13 +6520,13 @@
       "opacity-kSiTet": "x1t5pwa4",
       "padding-kmVPX3": "x1717udv",
       "width-kzqmXN": "x1691je0",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:444"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:445"
     },
     mobileTopbarTitle: {
       "shell__shellStyles.mobileTopbarTitle": "shell__shellStyles.mobileTopbarTitle",
       "flex-kUk6DE": "x98rzlu",
       "minWidth-k7Eaqz": "xeuugli",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:461"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:462"
     },
     mobileTopbarHeading: {
       "shell__shellStyles.mobileTopbarHeading": "shell__shellStyles.mobileTopbarHeading",
@@ -6537,7 +6538,7 @@
       "overflow-kVQacm": "xb3r6kr",
       "textOverflow-kg5iWk": "xlyipyv",
       "whiteSpace-khDVqt": "xuxw1ft",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:465"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:466"
     },
     mobileChatBody: {
       "shell__shellStyles.mobileChatBody": "shell__shellStyles.mobileChatBody",
@@ -6546,7 +6547,7 @@
       "flexDirection-kXwgrk": "xdt5ytf",
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:475"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:476"
     },
     mobileConversation: {
       "shell__shellStyles.mobileConversation": "shell__shellStyles.mobileConversation",
@@ -6555,7 +6556,7 @@
       "flexDirection-kXwgrk": "xdt5ytf",
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:482"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:483"
     },
     mobileComposer: {
       "shell__shellStyles.mobileComposer": "shell__shellStyles.mobileComposer",
@@ -6563,14 +6564,14 @@
       "borderTopStyle-kPef9Z": "x13fuv20",
       "borderTopWidth-kEafiO": "x178xt8z",
       "flex-kUk6DE": "x3psx0u",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:489"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:490"
     },
     mobileDetailsLayer: {
       "shell__shellStyles.mobileDetailsLayer": "shell__shellStyles.mobileDetailsLayer",
       "inset-kpwlN0": "x10a8y8t",
       "position-kVAEAm": "xixxii4",
       "zIndex-kY2c9j": "x1i7x82i",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:495"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:496"
     },
     mobileDetailsBackdrop: {
       "shell__shellStyles.mobileDetailsBackdrop": "shell__shellStyles.mobileDetailsBackdrop",
@@ -6579,7 +6580,7 @@
       "cursor-kkrTdU": "x1ypdohk",
       "inset-kpwlN0": "x10a8y8t",
       "position-kVAEAm": "x10l6tqk",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:500"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:501"
     },
     mobileDetailsDrawer: {
       "shell__shellStyles.mobileDetailsDrawer": "shell__shellStyles.mobileDetailsDrawer",
@@ -6591,7 +6592,7 @@
       "overflow-kVQacm": "xb3r6kr",
       "position-kVAEAm": "x10l6tqk",
       "width-kzqmXN": "x1x1bxnm",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:507"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:508"
     },
     mobileDetailsHeader: {
       "shell__shellStyles.mobileDetailsHeader": "shell__shellStyles.mobileDetailsHeader",
@@ -6603,14 +6604,14 @@
       "gap-kOIVth": "x1v2ro7d",
       "justifyContent-kjj79g": "x13a6bvl",
       "padding-kmVPX3": "x1dqiyqe",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:517"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:518"
     },
     mobileDetailsBody: {
       "shell__shellStyles.mobileDetailsBody": "shell__shellStyles.mobileDetailsBody",
       "flex-kUk6DE": "x98rzlu",
       "minHeight-kAzted": "x2lwn1j",
       "overflowY-kORKVm": "x1odjw0f",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:527"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:528"
     },
     drawerHeader: {
       "shell__shellStyles.drawerHeader": "shell__shellStyles.drawerHeader",
@@ -6621,14 +6622,14 @@
       "display-k1xSpc": "x78zum5",
       "justifyContent-kjj79g": "x13a6bvl",
       "padding-kmVPX3": "x100uz4",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:532"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:533"
     },
     drawerBody: {
       "shell__shellStyles.drawerBody": "shell__shellStyles.drawerBody",
       "flex-kUk6DE": "x98rzlu",
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:541"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:542"
     },
     detailsPanel: {
       "shell__shellStyles.detailsPanel": "shell__shellStyles.detailsPanel",
@@ -6638,7 +6639,7 @@
       "height-kZKoxP": "x5yr21d",
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:546"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:547"
     },
     detailsContent: {
       "shell__shellStyles.detailsContent": "shell__shellStyles.detailsContent",
@@ -6646,7 +6647,7 @@
       "flex-kUk6DE": "x98rzlu",
       "flexDirection-kXwgrk": "xdt5ytf",
       "minHeight-kAzted": "x2lwn1j",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:554"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:555"
     },
     detailBody: {
       "shell__shellStyles.detailBody": "shell__shellStyles.detailBody",
@@ -6654,7 +6655,7 @@
       "minHeight-kAzted": "x2lwn1j",
       "overflowY-kORKVm": "x1odjw0f",
       "padding-kmVPX3": "xc7ga6q",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:560"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:561"
     },
     detailSection: {
       "shell__shellStyles.detailSection": "shell__shellStyles.detailSection",
@@ -6665,7 +6666,7 @@
       "borderWidth-kMzoRj": "xmkeg23",
       "marginBottom-k1K539": "xyorhqc",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:566"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:567"
     },
     detailSectionHeader: {
       "shell__shellStyles.detailSectionHeader": "shell__shellStyles.detailSectionHeader",
@@ -6679,12 +6680,12 @@
       "letterSpacing-kb6lSQ": "x7447wj",
       "padding-kmVPX3": "xmodlgq",
       "textTransform-kP9fke": "xtvhhri",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:575"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:576"
     },
     detailSectionBody: {
       "shell__shellStyles.detailSectionBody": "shell__shellStyles.detailSectionBody",
       "padding-kmVPX3": "x7z7khe",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:587"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:588"
     },
     detailInlineList: {
       "shell__shellStyles.detailInlineList": "shell__shellStyles.detailInlineList",
@@ -6693,21 +6694,21 @@
       "flexWrap-kwnvtZ": "x1a02dak",
       "fontSize-kGuDYH": "xyeytgb",
       "gap-kOIVth": "xjo5v5k",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:590"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:591"
     },
     detailStack: {
       "shell__shellStyles.detailStack": "shell__shellStyles.detailStack",
       "display-k1xSpc": "x78zum5",
       "flexDirection-kXwgrk": "xdt5ytf",
       "gap-kOIVth": "x167g77z",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:597"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:598"
     },
     detailForm: {
       "shell__shellStyles.detailForm": "shell__shellStyles.detailForm",
       "display-k1xSpc": "x78zum5",
       "flexDirection-kXwgrk": "xdt5ytf",
       "gap-kOIVth": "x167g77z",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:602"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:603"
     },
     detailPath: {
       "shell__shellStyles.detailPath": "shell__shellStyles.detailPath",
@@ -6722,7 +6723,7 @@
       "lineHeight-kLWn49": "xfrs9s4",
       "overflowWrap-kHjlTd": "xj0a0fe",
       "padding-kmVPX3": "xup17s2",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:607"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:608"
     },
     detailCollapsible: {
       "shell__shellStyles.detailCollapsible": "shell__shellStyles.detailCollapsible",
@@ -6732,7 +6733,7 @@
       "borderStyle-ksu8eU": "x1y0btm7",
       "borderWidth-kMzoRj": "xmkeg23",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:622"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:623"
     },
     detailCollapsibleTrigger: {
       "shell__shellStyles.detailCollapsibleTrigger": "shell__shellStyles.detailCollapsibleTrigger",
@@ -6754,7 +6755,7 @@
       "textAlign-k9WMMc": "xdpxx8g",
       "textTransform-kP9fke": "xtvhhri",
       "width-kzqmXN": "xh8yej3",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:630"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:631"
     },
     detailCollapsiblePanel: {
       "shell__shellStyles.detailCollapsiblePanel": "shell__shellStyles.detailCollapsiblePanel",
@@ -6762,7 +6763,7 @@
       "borderTopStyle-kPef9Z": "x13fuv20",
       "borderTopWidth-kEafiO": "x178xt8z",
       "padding-kmVPX3": "xskserf",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:650"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:651"
     },
     detailRowDisclosure: {
       "shell__shellStyles.detailRowDisclosure": "shell__shellStyles.detailRowDisclosure",
@@ -6772,7 +6773,7 @@
       "borderStyle-ksu8eU": "x1y0btm7",
       "borderWidth-kMzoRj": "xmkeg23",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:658"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:659"
     },
     detailRowTrigger: {
       "shell__shellStyles.detailRowTrigger": "shell__shellStyles.detailRowTrigger",
@@ -6791,7 +6792,7 @@
       "padding-kmVPX3": "x1qmqqgu",
       "textAlign-k9WMMc": "xdpxx8g",
       "width-kzqmXN": "xh8yej3",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:666"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:667"
     },
     detailRowPanel: {
       "shell__shellStyles.detailRowPanel": "shell__shellStyles.detailRowPanel",
@@ -6803,7 +6804,7 @@
       "lineHeight-kLWn49": "x1evy7pa",
       "overflowWrap-kHjlTd": "xj0a0fe",
       "padding-kmVPX3": "xw7j2vy",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:683"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:684"
     },
     detailMeta: {
       "shell__shellStyles.detailMeta": "shell__shellStyles.detailMeta",
@@ -6811,7 +6812,7 @@
       "fontFamily-kMv6JI": "xmsun05",
       "fontSize-kGuDYH": "x9b3uko",
       "lineHeight-kLWn49": "x1evy7pa",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:693"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:694"
     },
     detailEmpty: {
       "shell__shellStyles.detailEmpty": "shell__shellStyles.detailEmpty",
@@ -6820,19 +6821,19 @@
       "fontSize-kGuDYH": "x1cup61c",
       "lineHeight-kLWn49": "x1evy7pa",
       "padding-kmVPX3": "xztvwtv",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:699"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:700"
     },
     detailMeter: {
       "shell__shellStyles.detailMeter": "shell__shellStyles.detailMeter",
       "padding-kmVPX3": "xlzad01",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:706"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:707"
     },
     detailMeterContent: {
       "shell__shellStyles.detailMeterContent": "shell__shellStyles.detailMeterContent",
       "display-k1xSpc": "x78zum5",
       "flexDirection-kXwgrk": "xdt5ytf",
       "gap-kOIVth": "x1j9xkj6",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:709"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:710"
     },
     detailMeterLabel: {
       "shell__shellStyles.detailMeterLabel": "shell__shellStyles.detailMeterLabel",
@@ -6840,7 +6841,7 @@
       "fontFamily-kMv6JI": "xmsun05",
       "fontSize-kGuDYH": "x9b3uko",
       "lineHeight-kLWn49": "x37zpob",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:714"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:715"
     },
     detailMeterTrack: {
       "shell__shellStyles.detailMeterTrack": "shell__shellStyles.detailMeterTrack",
@@ -6851,13 +6852,13 @@
       "borderWidth-kMzoRj": "xmkeg23",
       "height-kZKoxP": "xols6we",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:720"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:721"
     },
     detailMeterFill: {
       "shell__shellStyles.detailMeterFill": "shell__shellStyles.detailMeterFill",
       "height-kZKoxP": "x5yr21d",
       "minWidth-k7Eaqz": "xgc0pbm",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:729"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:730"
     },
     detailCode: {
       "shell__shellStyles.detailCode": "shell__shellStyles.detailCode",
@@ -6875,7 +6876,7 @@
       "padding-kmVPX3": "xskserf",
       "whiteSpace-khDVqt": "x126k92a",
       "wordBreak-kTgw9": "x13faqbe",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:733"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:734"
     },
     modalOverlay: {
       "shell__shellStyles.modalOverlay": "shell__shellStyles.modalOverlay",
@@ -6887,7 +6888,7 @@
       "padding-kmVPX3": "xggk2y7",
       "position-kVAEAm": "xixxii4",
       "zIndex-kY2c9j": "x1478y4x",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:749"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:750"
     },
     modal: {
       "shell__shellStyles.modal": "shell__shellStyles.modal",
@@ -6901,7 +6902,7 @@
       "maxHeight-kskxy": "xy2oaap",
       "overflow-kVQacm": "xb3r6kr",
       "width-kzqmXN": "x1cy49o3",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:759"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:760"
     },
     modalHeader: {
       "shell__shellStyles.modalHeader": "shell__shellStyles.modalHeader",
@@ -6912,14 +6913,14 @@
       "display-k1xSpc": "x78zum5",
       "justifyContent-kjj79g": "x1qughib",
       "padding-kmVPX3": "xwown0",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:771"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:772"
     },
     modalTitle: {
       "shell__shellStyles.modalTitle": "shell__shellStyles.modalTitle",
       "fontFamily-kMv6JI": "xt26sga",
       "fontSize-kGuDYH": "xypbdpq",
       "margin-kogj98": "x1ghz6dp",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:780"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:781"
     },
     modalBody: {
       "shell__shellStyles.modalBody": "shell__shellStyles.modalBody",
@@ -6929,7 +6930,7 @@
       "minHeight-kAzted": "x2lwn1j",
       "overflowY-kORKVm": "x1odjw0f",
       "padding-kmVPX3": "xcaa3tu",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:785"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:786"
     },
     modalFooter: {
       "shell__shellStyles.modalFooter": "shell__shellStyles.modalFooter",
@@ -6941,7 +6942,7 @@
       "gap-kOIVth": "x167g77z",
       "justifyContent-kjj79g": "x13a6bvl",
       "padding-kmVPX3": "x140b5qe",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:793"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:794"
     },
     label: {
       "shell__shellStyles.label": "shell__shellStyles.label",
@@ -6954,7 +6955,7 @@
       "gap-kOIVth": "x17d4w8g",
       "letterSpacing-kb6lSQ": "x1dor1uw",
       "textTransform-kP9fke": "xtvhhri",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:803"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:804"
     },
     linkButton: {
       "shell__shellStyles.linkButton": "shell__shellStyles.linkButton",
@@ -6967,7 +6968,7 @@
       "padding-kmVPX3": "x1717udv",
       "textAlign-k9WMMc": "xdpxx8g",
       "textDecoration-kybGjl": "x1bvjpef",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:814"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:815"
     },
     fieldHeaderRow: {
       "shell__shellStyles.fieldHeaderRow": "shell__shellStyles.fieldHeaderRow",
@@ -6976,7 +6977,7 @@
       "gap-kOIVth": "x167g77z",
       "justifyContent-kjj79g": "x1qughib",
       "minWidth-k7Eaqz": "xeuugli",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:825"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:826"
     },
     fieldHeaderAction: {
       "shell__shellStyles.fieldHeaderAction": "shell__shellStyles.fieldHeaderAction",
@@ -6999,7 +7000,7 @@
       "outlineOffset-kInvED": "x1y3gkto",
       "padding-kmVPX3": "x1dumkz1",
       "whiteSpace-khDVqt": "xuxw1ft",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:832"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:833"
     },
     folderEmptyState: {
       "shell__shellStyles.folderEmptyState": "shell__shellStyles.folderEmptyState",
@@ -7013,7 +7014,7 @@
       "flexDirection-kXwgrk": "xdt5ytf",
       "gap-kOIVth": "x883omv",
       "padding-kmVPX3": "x6yrr3s",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:853"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:854"
     },
     folderEmptyCopy: {
       "shell__shellStyles.folderEmptyCopy": "shell__shellStyles.folderEmptyCopy",
@@ -7022,12 +7023,12 @@
       "fontSize-kGuDYH": "x1cup61c",
       "lineHeight-kLWn49": "xfrs9s4",
       "margin-kogj98": "x1ghz6dp",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:865"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:866"
     },
     workspaceDetailsAvailable: {
       "shell__shellStyles.workspaceDetailsAvailable": "shell__shellStyles.workspaceDetailsAvailable",
       "gridTemplateColumns-kumcoG": "x455il0",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:872"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:873"
     },
     detailRefreshStatus: {
       "shell__shellStyles.detailRefreshStatus": "shell__shellStyles.detailRefreshStatus",
@@ -7039,7 +7040,7 @@
       "fontFamily-kMv6JI": "xmsun05",
       "fontSize-kGuDYH": "x9b3uko",
       "padding-kmVPX3": "xhrpmxf",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:875"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:876"
     },
     detailLoadError: {
       "shell__shellStyles.detailLoadError": "shell__shellStyles.detailLoadError",
@@ -7051,7 +7052,7 @@
       "gap-kOIVth": "x883omv",
       "lineHeight-kLWn49": "x1evy7pa",
       "padding-kmVPX3": "x5rnbve",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:885"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:886"
     },
     detailSkeleton: {
       "shell__shellStyles.detailSkeleton": "shell__shellStyles.detailSkeleton",
@@ -7060,7 +7061,7 @@
       "gap-kOIVth": "x883omv",
       "overflow-kVQacm": "xb3r6kr",
       "padding-kmVPX3": "xc7ga6q",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:895"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:896"
     },
     detailSkeletonSection: {
       "shell__shellStyles.detailSkeletonSection": "shell__shellStyles.detailSkeletonSection",
@@ -7073,7 +7074,7 @@
       "flexDirection-kXwgrk": "xdt5ytf",
       "gap-kOIVth": "xmmi0ta",
       "padding-kmVPX3": "x7z7khe",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:902"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:903"
     },
     detailSkeletonLabel: {
       "shell__shellStyles.detailSkeletonLabel": "shell__shellStyles.detailSkeletonLabel",
@@ -7083,19 +7084,19 @@
       "marginBottom-k1K539": "xahult9",
       "opacity-kSiTet": "x1ks1olk",
       "width-kzqmXN": "x1iy3nof",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:913"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:914"
     },
     detailSkeletonLine: {
       "shell__shellStyles.detailSkeletonLine": "shell__shellStyles.detailSkeletonLine",
       "backgroundColor-kWkggS": "x1ttc42c",
       "borderRadius-kaIpWk": "xnazypp",
       "height-kZKoxP": "x1kpxq89",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:921"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:922"
     },
     detailStatistics: {
       "shell__shellStyles.detailStatistics": "shell__shellStyles.detailStatistics",
       "marginBlock-kqGvvJ": "xjvwokm",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:926"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:927"
     },
     detailStatisticRow: {
       "shell__shellStyles.detailStatisticRow": "shell__shellStyles.detailStatisticRow",
@@ -7109,7 +7110,7 @@
       "fontSize-kGuDYH": "xyeytgb",
       "gridTemplateColumns-kumcoG": "xju1xpo",
       "paddingBlock-k8WAf4": "xifx94n",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:929"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:930"
     },
     detailStatisticValue: {
       "shell__shellStyles.detailStatisticValue": "shell__shellStyles.detailStatisticValue",
@@ -7118,7 +7119,7 @@
       "fontWeight-k63SB2": "x19s9jnd",
       "marginInlineStart-keTefX": "x1lziwak",
       "textAlign-k9WMMc": "xp4054r",
-      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:941"
+      $$css: "my-agent:components/my-agent-classic-ui/stylex/shell.js:942"
     }
   };
 
@@ -12497,15 +12498,16 @@
       "borderRadius-kaIpWk": "x1xw2mtq",
       "borderStyle-ksu8eU": "x1y0btm7",
       "borderWidth-kMzoRj": "xmkeg23",
-      "display-k1xSpc": "xrvj5dj",
+      "display-k1xSpc": "x78zum5",
+      "flexWrap-kwnvtZ": "x1a02dak",
       "gap-kOIVth": "x1ed6fcf",
-      "gridAutoColumns-klIVar": "xu6a5m6",
-      "gridAutoFlow-kprqdN": "x1mt1orb",
       "padding-kmVPX3": "x9ms5i6",
       $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:202"
     },
     effortOption: {
       "shell__shellStyles.effortOption": "shell__shellStyles.effortOption",
+      "flex-kUk6DE": "x5mp9sv",
+      "whiteSpace-khDVqt": "xuxw1ft",
       "backgroundColor-kWkggS": "xjbqb8w x1xbp5r9",
       "borderColor-kVAM5u": "x9r1u3d",
       "borderRadius-kaIpWk": "x1xw2mtq",
@@ -12518,7 +12520,7 @@
       "minHeight-kAzted": "x1rz828m",
       "outline-kI3sdo": "xtyp3i9",
       "outlineOffset-kInvED": "x1g40iwv",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:214"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:213"
     },
     effortOptionSelected: {
       "shell__shellStyles.effortOptionSelected": "shell__shellStyles.effortOptionSelected",
@@ -12526,7 +12528,7 @@
       "borderColor-kVAM5u": "x1kqwip6",
       "color-kMwMTN": "x4j61rs",
       "fontWeight-k63SB2": "x1xlr1w8",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:228"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:229"
     },
     iconButton: {
       "shell__shellStyles.iconButton": "shell__shellStyles.iconButton",
@@ -12547,14 +12549,14 @@
       "outlineOffset-kInvED": "x1y3gkto",
       "padding-kmVPX3": "x1717udv",
       "width-kzqmXN": "x1691je0",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:234"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:235"
     },
     iconButtonHover: {
       "shell__shellStyles.iconButtonHover": "shell__shellStyles.iconButtonHover",
       "backgroundColor-kWkggS": "x1xbp5r9",
       "borderColor-kVAM5u": "x16znfdb",
       "color-kMwMTN": "x1f0c75h",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:253"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:254"
     },
     workspace: {
       "shell__shellStyles.workspace": "shell__shellStyles.workspace",
@@ -12563,12 +12565,12 @@
       "minHeight-kAzted": "x2lwn1j",
       "minWidth-k7Eaqz": "xeuugli",
       "position-kVAEAm": "x1n2onr6",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:258"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:259"
     },
     workspaceDrawerOpen: {
       "shell__shellStyles.workspaceDrawerOpen": "shell__shellStyles.workspaceDrawerOpen",
       "gridTemplateColumns-kumcoG": "x871eh",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:265"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:266"
     },
     chatSheet: {
       "shell__shellStyles.chatSheet": "shell__shellStyles.chatSheet",
@@ -12579,7 +12581,7 @@
       "minWidth-k7Eaqz": "xeuugli",
       "overflow-kVQacm": "xb3r6kr",
       "position-kVAEAm": "x1n2onr6",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:268"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:269"
     },
     sheetMasthead: {
       "shell__shellStyles.sheetMasthead": "shell__shellStyles.sheetMasthead",
@@ -12591,7 +12593,7 @@
       "justifyContent-kjj79g": "x1qughib",
       "minHeight-kAzted": "xmku9ua",
       "padding-kmVPX3": "x1itair6",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:277"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:278"
     },
     learningMastheadActions: {
       "shell__shellStyles.learningMastheadActions": "shell__shellStyles.learningMastheadActions",
@@ -12600,7 +12602,7 @@
       "flex-kUk6DE": "x3psx0u",
       "gap-kOIVth": "x883omv",
       "marginLeft-koQZXg": "xcco8mr",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:287"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:288"
     },
     chatBody: {
       "shell__shellStyles.chatBody": "shell__shellStyles.chatBody",
@@ -12609,17 +12611,17 @@
       "flexDirection-kXwgrk": "xdt5ytf",
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:294"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:295"
     },
     chatBodyLearningWaiting: {
       "shell__shellStyles.chatBodyLearningWaiting": "shell__shellStyles.chatBodyLearningWaiting",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:301"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:302"
     },
     chatBodyLearningCollapsed: {
       "shell__shellStyles.chatBodyLearningCollapsed": "shell__shellStyles.chatBodyLearningCollapsed",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:304"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:305"
     },
     runningStatus: {
       "shell__shellStyles.runningStatus": "shell__shellStyles.runningStatus",
@@ -12634,13 +12636,13 @@
       "letterSpacing-kb6lSQ": "x9pfba7",
       "padding-kmVPX3": "x16lpjog",
       "textTransform-kP9fke": "xtvhhri",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:307"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:308"
     },
     runningStatusWaiting: {
       "shell__shellStyles.runningStatusWaiting": "shell__shellStyles.runningStatusWaiting",
       "backgroundColor-kWkggS": "xzur3x9",
       "color-kMwMTN": "x15u823f",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:320"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:321"
     },
     conversation: {
       "shell__shellStyles.conversation": "shell__shellStyles.conversation",
@@ -12649,7 +12651,7 @@
       "flexDirection-kXwgrk": "xdt5ytf",
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:324"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:325"
     },
     conversationLearningWaiting: {
       "shell__shellStyles.conversationLearningWaiting": "shell__shellStyles.conversationLearningWaiting",
@@ -12657,14 +12659,14 @@
       "maxHeight-kskxy": "x7ab17h",
       "minHeight-kAzted": "x1edz59j",
       "@media (max-width: 620px)_minHeight-kYIKP1": "xx9fb44",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:331"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:332"
     },
     conversationLearningCollapsed: {
       "shell__shellStyles.conversationLearningCollapsed": "shell__shellStyles.conversationLearningCollapsed",
       "flex-kUk6DE": "x1cqoux5",
       "maxHeight-kskxy": "x7ab17h",
       "minHeight-kAzted": "x2lwn1j",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:339"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:340"
     },
     learningQuestionDock: {
       "shell__shellStyles.learningQuestionDock": "shell__shellStyles.learningQuestionDock",
@@ -12677,7 +12679,7 @@
       "overscrollBehavior-kZeWKH": "xish69e",
       "overflowX-kXHlph": "x6ikm8r",
       "overflowY-kORKVm": "x1odjw0f",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:344"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:345"
     },
     learningQuestionDockCollapsed: {
       "shell__shellStyles.learningQuestionDockCollapsed": "shell__shellStyles.learningQuestionDockCollapsed",
@@ -12685,7 +12687,7 @@
       "maxHeight-kskxy": "xkgu5aw",
       "minHeight-kAzted": "x7ywyr2",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:355"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:356"
     },
     detailsTab: {
       "shell__shellStyles.detailsTab": "shell__shellStyles.detailsTab",
@@ -12701,7 +12703,7 @@
       "gap-kOIVth": "x883omv",
       "justifyContent-kjj79g": "x1nhvcw1",
       "paddingTop-kLKAdn": "xyamay9",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:361"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:362"
     },
     verticalLabel: {
       "shell__shellStyles.verticalLabel": "shell__shellStyles.verticalLabel",
@@ -12712,7 +12714,7 @@
       "textOrientation-kcEaeG": "xkl006f",
       "textTransform-kP9fke": "xtvhhri",
       "writingMode-kW8zPn": "x98t3bc",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:375"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:376"
     },
     detailsDrawer: {
       "shell__shellStyles.detailsDrawer": "shell__shellStyles.detailsDrawer",
@@ -12724,7 +12726,7 @@
       "flexDirection-kXwgrk": "xdt5ytf",
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:384"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:385"
     },
     mobileAppRoot: {
       "shell__shellStyles.mobileAppRoot": "shell__shellStyles.mobileAppRoot",
@@ -12734,27 +12736,27 @@
       "height-kZKoxP": "xtdtrs8",
       "minHeight-kAzted": "x1ov3xa9",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:394"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:395"
     },
     mobileAppRootEmbedded: {
       "shell__shellStyles.mobileAppRootEmbedded": "shell__shellStyles.mobileAppRootEmbedded",
       "height-kZKoxP": "x5yr21d",
       "minHeight-kAzted": "x2lwn1j",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:402"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:403"
     },
     mobileMain: {
       "shell__shellStyles.mobileMain": "shell__shellStyles.mobileMain",
       "height-kZKoxP": "x5yr21d",
       "minHeight-kAzted": "x2lwn1j",
       "overflowY-kORKVm": "x1odjw0f",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:406"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:407"
     },
     mobileListPage: {
       "shell__shellStyles.mobileListPage": "shell__shellStyles.mobileListPage",
       "boxSizing-kB7OPa": "x9f619",
       "minHeight-kAzted": "x1us19tq",
       "padding-kmVPX3": "x1w5jbol",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:411"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:412"
     },
     mobileKicker: {
       "shell__shellStyles.mobileKicker": "shell__shellStyles.mobileKicker",
@@ -12764,7 +12766,7 @@
       "fontWeight-k63SB2": "xuv8nkb",
       "letterSpacing-kb6lSQ": "x1labic3",
       "textTransform-kP9fke": "xtvhhri",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:416"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:417"
     },
     mobileChat: {
       "shell__shellStyles.mobileChat": "shell__shellStyles.mobileChat",
@@ -12775,7 +12777,7 @@
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
       "position-kVAEAm": "x1n2onr6",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:424"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:425"
     },
     mobileTopbar: {
       "shell__shellStyles.mobileTopbar": "shell__shellStyles.mobileTopbar",
@@ -12788,7 +12790,7 @@
       "flex-kUk6DE": "x3psx0u",
       "gap-kOIVth": "xmmi0ta",
       "padding-kmVPX3": "xff4jc2",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:433"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:434"
     },
     mobileIconButton: {
       "shell__shellStyles.mobileIconButton": "shell__shellStyles.mobileIconButton",
@@ -12807,13 +12809,13 @@
       "opacity-kSiTet": "x1t5pwa4",
       "padding-kmVPX3": "x1717udv",
       "width-kzqmXN": "x1691je0",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:444"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:445"
     },
     mobileTopbarTitle: {
       "shell__shellStyles.mobileTopbarTitle": "shell__shellStyles.mobileTopbarTitle",
       "flex-kUk6DE": "x98rzlu",
       "minWidth-k7Eaqz": "xeuugli",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:461"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:462"
     },
     mobileTopbarHeading: {
       "shell__shellStyles.mobileTopbarHeading": "shell__shellStyles.mobileTopbarHeading",
@@ -12825,7 +12827,7 @@
       "overflow-kVQacm": "xb3r6kr",
       "textOverflow-kg5iWk": "xlyipyv",
       "whiteSpace-khDVqt": "xuxw1ft",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:465"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:466"
     },
     mobileChatBody: {
       "shell__shellStyles.mobileChatBody": "shell__shellStyles.mobileChatBody",
@@ -12834,7 +12836,7 @@
       "flexDirection-kXwgrk": "xdt5ytf",
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:475"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:476"
     },
     mobileConversation: {
       "shell__shellStyles.mobileConversation": "shell__shellStyles.mobileConversation",
@@ -12843,7 +12845,7 @@
       "flexDirection-kXwgrk": "xdt5ytf",
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:482"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:483"
     },
     mobileComposer: {
       "shell__shellStyles.mobileComposer": "shell__shellStyles.mobileComposer",
@@ -12851,14 +12853,14 @@
       "borderTopStyle-kPef9Z": "x13fuv20",
       "borderTopWidth-kEafiO": "x178xt8z",
       "flex-kUk6DE": "x3psx0u",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:489"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:490"
     },
     mobileDetailsLayer: {
       "shell__shellStyles.mobileDetailsLayer": "shell__shellStyles.mobileDetailsLayer",
       "inset-kpwlN0": "x10a8y8t",
       "position-kVAEAm": "xixxii4",
       "zIndex-kY2c9j": "x1i7x82i",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:495"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:496"
     },
     mobileDetailsBackdrop: {
       "shell__shellStyles.mobileDetailsBackdrop": "shell__shellStyles.mobileDetailsBackdrop",
@@ -12867,7 +12869,7 @@
       "cursor-kkrTdU": "x1ypdohk",
       "inset-kpwlN0": "x10a8y8t",
       "position-kVAEAm": "x10l6tqk",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:500"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:501"
     },
     mobileDetailsDrawer: {
       "shell__shellStyles.mobileDetailsDrawer": "shell__shellStyles.mobileDetailsDrawer",
@@ -12879,7 +12881,7 @@
       "overflow-kVQacm": "xb3r6kr",
       "position-kVAEAm": "x10l6tqk",
       "width-kzqmXN": "x1x1bxnm",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:507"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:508"
     },
     mobileDetailsHeader: {
       "shell__shellStyles.mobileDetailsHeader": "shell__shellStyles.mobileDetailsHeader",
@@ -12891,14 +12893,14 @@
       "gap-kOIVth": "x1v2ro7d",
       "justifyContent-kjj79g": "x13a6bvl",
       "padding-kmVPX3": "x1dqiyqe",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:517"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:518"
     },
     mobileDetailsBody: {
       "shell__shellStyles.mobileDetailsBody": "shell__shellStyles.mobileDetailsBody",
       "flex-kUk6DE": "x98rzlu",
       "minHeight-kAzted": "x2lwn1j",
       "overflowY-kORKVm": "x1odjw0f",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:527"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:528"
     },
     drawerHeader: {
       "shell__shellStyles.drawerHeader": "shell__shellStyles.drawerHeader",
@@ -12909,14 +12911,14 @@
       "display-k1xSpc": "x78zum5",
       "justifyContent-kjj79g": "x13a6bvl",
       "padding-kmVPX3": "x100uz4",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:532"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:533"
     },
     drawerBody: {
       "shell__shellStyles.drawerBody": "shell__shellStyles.drawerBody",
       "flex-kUk6DE": "x98rzlu",
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:541"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:542"
     },
     detailsPanel: {
       "shell__shellStyles.detailsPanel": "shell__shellStyles.detailsPanel",
@@ -12926,7 +12928,7 @@
       "height-kZKoxP": "x5yr21d",
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:546"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:547"
     },
     detailsContent: {
       "shell__shellStyles.detailsContent": "shell__shellStyles.detailsContent",
@@ -12934,7 +12936,7 @@
       "flex-kUk6DE": "x98rzlu",
       "flexDirection-kXwgrk": "xdt5ytf",
       "minHeight-kAzted": "x2lwn1j",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:554"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:555"
     },
     detailBody: {
       "shell__shellStyles.detailBody": "shell__shellStyles.detailBody",
@@ -12942,7 +12944,7 @@
       "minHeight-kAzted": "x2lwn1j",
       "overflowY-kORKVm": "x1odjw0f",
       "padding-kmVPX3": "xc7ga6q",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:560"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:561"
     },
     detailSection: {
       "shell__shellStyles.detailSection": "shell__shellStyles.detailSection",
@@ -12953,7 +12955,7 @@
       "borderWidth-kMzoRj": "xmkeg23",
       "marginBottom-k1K539": "xyorhqc",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:566"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:567"
     },
     detailSectionHeader: {
       "shell__shellStyles.detailSectionHeader": "shell__shellStyles.detailSectionHeader",
@@ -12967,12 +12969,12 @@
       "letterSpacing-kb6lSQ": "x7447wj",
       "padding-kmVPX3": "xmodlgq",
       "textTransform-kP9fke": "xtvhhri",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:575"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:576"
     },
     detailSectionBody: {
       "shell__shellStyles.detailSectionBody": "shell__shellStyles.detailSectionBody",
       "padding-kmVPX3": "x7z7khe",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:587"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:588"
     },
     detailInlineList: {
       "shell__shellStyles.detailInlineList": "shell__shellStyles.detailInlineList",
@@ -12981,21 +12983,21 @@
       "flexWrap-kwnvtZ": "x1a02dak",
       "fontSize-kGuDYH": "xyeytgb",
       "gap-kOIVth": "xjo5v5k",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:590"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:591"
     },
     detailStack: {
       "shell__shellStyles.detailStack": "shell__shellStyles.detailStack",
       "display-k1xSpc": "x78zum5",
       "flexDirection-kXwgrk": "xdt5ytf",
       "gap-kOIVth": "x167g77z",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:597"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:598"
     },
     detailForm: {
       "shell__shellStyles.detailForm": "shell__shellStyles.detailForm",
       "display-k1xSpc": "x78zum5",
       "flexDirection-kXwgrk": "xdt5ytf",
       "gap-kOIVth": "x167g77z",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:602"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:603"
     },
     detailPath: {
       "shell__shellStyles.detailPath": "shell__shellStyles.detailPath",
@@ -13010,7 +13012,7 @@
       "lineHeight-kLWn49": "xfrs9s4",
       "overflowWrap-kHjlTd": "xj0a0fe",
       "padding-kmVPX3": "xup17s2",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:607"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:608"
     },
     detailCollapsible: {
       "shell__shellStyles.detailCollapsible": "shell__shellStyles.detailCollapsible",
@@ -13020,7 +13022,7 @@
       "borderStyle-ksu8eU": "x1y0btm7",
       "borderWidth-kMzoRj": "xmkeg23",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:622"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:623"
     },
     detailCollapsibleTrigger: {
       "shell__shellStyles.detailCollapsibleTrigger": "shell__shellStyles.detailCollapsibleTrigger",
@@ -13042,7 +13044,7 @@
       "textAlign-k9WMMc": "xdpxx8g",
       "textTransform-kP9fke": "xtvhhri",
       "width-kzqmXN": "xh8yej3",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:630"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:631"
     },
     detailCollapsiblePanel: {
       "shell__shellStyles.detailCollapsiblePanel": "shell__shellStyles.detailCollapsiblePanel",
@@ -13050,7 +13052,7 @@
       "borderTopStyle-kPef9Z": "x13fuv20",
       "borderTopWidth-kEafiO": "x178xt8z",
       "padding-kmVPX3": "xskserf",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:650"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:651"
     },
     detailRowDisclosure: {
       "shell__shellStyles.detailRowDisclosure": "shell__shellStyles.detailRowDisclosure",
@@ -13060,7 +13062,7 @@
       "borderStyle-ksu8eU": "x1y0btm7",
       "borderWidth-kMzoRj": "xmkeg23",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:658"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:659"
     },
     detailRowTrigger: {
       "shell__shellStyles.detailRowTrigger": "shell__shellStyles.detailRowTrigger",
@@ -13079,7 +13081,7 @@
       "padding-kmVPX3": "x1qmqqgu",
       "textAlign-k9WMMc": "xdpxx8g",
       "width-kzqmXN": "xh8yej3",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:666"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:667"
     },
     detailRowPanel: {
       "shell__shellStyles.detailRowPanel": "shell__shellStyles.detailRowPanel",
@@ -13091,7 +13093,7 @@
       "lineHeight-kLWn49": "x1evy7pa",
       "overflowWrap-kHjlTd": "xj0a0fe",
       "padding-kmVPX3": "xw7j2vy",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:683"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:684"
     },
     detailMeta: {
       "shell__shellStyles.detailMeta": "shell__shellStyles.detailMeta",
@@ -13099,7 +13101,7 @@
       "fontFamily-kMv6JI": "xmsun05",
       "fontSize-kGuDYH": "x9b3uko",
       "lineHeight-kLWn49": "x1evy7pa",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:693"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:694"
     },
     detailEmpty: {
       "shell__shellStyles.detailEmpty": "shell__shellStyles.detailEmpty",
@@ -13108,19 +13110,19 @@
       "fontSize-kGuDYH": "x1cup61c",
       "lineHeight-kLWn49": "x1evy7pa",
       "padding-kmVPX3": "xztvwtv",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:699"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:700"
     },
     detailMeter: {
       "shell__shellStyles.detailMeter": "shell__shellStyles.detailMeter",
       "padding-kmVPX3": "xlzad01",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:706"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:707"
     },
     detailMeterContent: {
       "shell__shellStyles.detailMeterContent": "shell__shellStyles.detailMeterContent",
       "display-k1xSpc": "x78zum5",
       "flexDirection-kXwgrk": "xdt5ytf",
       "gap-kOIVth": "x1j9xkj6",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:709"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:710"
     },
     detailMeterLabel: {
       "shell__shellStyles.detailMeterLabel": "shell__shellStyles.detailMeterLabel",
@@ -13128,7 +13130,7 @@
       "fontFamily-kMv6JI": "xmsun05",
       "fontSize-kGuDYH": "x9b3uko",
       "lineHeight-kLWn49": "x37zpob",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:714"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:715"
     },
     detailMeterTrack: {
       "shell__shellStyles.detailMeterTrack": "shell__shellStyles.detailMeterTrack",
@@ -13139,13 +13141,13 @@
       "borderWidth-kMzoRj": "xmkeg23",
       "height-kZKoxP": "xols6we",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:720"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:721"
     },
     detailMeterFill: {
       "shell__shellStyles.detailMeterFill": "shell__shellStyles.detailMeterFill",
       "height-kZKoxP": "x5yr21d",
       "minWidth-k7Eaqz": "xgc0pbm",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:729"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:730"
     },
     detailCode: {
       "shell__shellStyles.detailCode": "shell__shellStyles.detailCode",
@@ -13163,7 +13165,7 @@
       "padding-kmVPX3": "xskserf",
       "whiteSpace-khDVqt": "x126k92a",
       "wordBreak-kTgw9": "x13faqbe",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:733"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:734"
     },
     modalOverlay: {
       "shell__shellStyles.modalOverlay": "shell__shellStyles.modalOverlay",
@@ -13175,7 +13177,7 @@
       "padding-kmVPX3": "xggk2y7",
       "position-kVAEAm": "xixxii4",
       "zIndex-kY2c9j": "x1478y4x",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:749"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:750"
     },
     modal: {
       "shell__shellStyles.modal": "shell__shellStyles.modal",
@@ -13189,7 +13191,7 @@
       "maxHeight-kskxy": "xy2oaap",
       "overflow-kVQacm": "xb3r6kr",
       "width-kzqmXN": "x1cy49o3",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:759"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:760"
     },
     modalHeader: {
       "shell__shellStyles.modalHeader": "shell__shellStyles.modalHeader",
@@ -13200,14 +13202,14 @@
       "display-k1xSpc": "x78zum5",
       "justifyContent-kjj79g": "x1qughib",
       "padding-kmVPX3": "xwown0",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:771"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:772"
     },
     modalTitle: {
       "shell__shellStyles.modalTitle": "shell__shellStyles.modalTitle",
       "fontFamily-kMv6JI": "xt26sga",
       "fontSize-kGuDYH": "xypbdpq",
       "margin-kogj98": "x1ghz6dp",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:780"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:781"
     },
     modalBody: {
       "shell__shellStyles.modalBody": "shell__shellStyles.modalBody",
@@ -13217,7 +13219,7 @@
       "minHeight-kAzted": "x2lwn1j",
       "overflowY-kORKVm": "x1odjw0f",
       "padding-kmVPX3": "xcaa3tu",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:785"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:786"
     },
     modalFooter: {
       "shell__shellStyles.modalFooter": "shell__shellStyles.modalFooter",
@@ -13229,7 +13231,7 @@
       "gap-kOIVth": "x167g77z",
       "justifyContent-kjj79g": "x13a6bvl",
       "padding-kmVPX3": "x140b5qe",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:793"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:794"
     },
     label: {
       "shell__shellStyles.label": "shell__shellStyles.label",
@@ -13242,7 +13244,7 @@
       "gap-kOIVth": "x17d4w8g",
       "letterSpacing-kb6lSQ": "x1dor1uw",
       "textTransform-kP9fke": "xtvhhri",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:803"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:804"
     },
     linkButton: {
       "shell__shellStyles.linkButton": "shell__shellStyles.linkButton",
@@ -13255,7 +13257,7 @@
       "padding-kmVPX3": "x1717udv",
       "textAlign-k9WMMc": "xdpxx8g",
       "textDecoration-kybGjl": "x1bvjpef",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:814"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:815"
     },
     fieldHeaderRow: {
       "shell__shellStyles.fieldHeaderRow": "shell__shellStyles.fieldHeaderRow",
@@ -13264,7 +13266,7 @@
       "gap-kOIVth": "x167g77z",
       "justifyContent-kjj79g": "x1qughib",
       "minWidth-k7Eaqz": "xeuugli",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:825"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:826"
     },
     fieldHeaderAction: {
       "shell__shellStyles.fieldHeaderAction": "shell__shellStyles.fieldHeaderAction",
@@ -13287,7 +13289,7 @@
       "outlineOffset-kInvED": "x1y3gkto",
       "padding-kmVPX3": "x1dumkz1",
       "whiteSpace-khDVqt": "xuxw1ft",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:832"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:833"
     },
     folderEmptyState: {
       "shell__shellStyles.folderEmptyState": "shell__shellStyles.folderEmptyState",
@@ -13301,7 +13303,7 @@
       "flexDirection-kXwgrk": "xdt5ytf",
       "gap-kOIVth": "x883omv",
       "padding-kmVPX3": "x6yrr3s",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:853"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:854"
     },
     folderEmptyCopy: {
       "shell__shellStyles.folderEmptyCopy": "shell__shellStyles.folderEmptyCopy",
@@ -13310,12 +13312,12 @@
       "fontSize-kGuDYH": "x1cup61c",
       "lineHeight-kLWn49": "xfrs9s4",
       "margin-kogj98": "x1ghz6dp",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:865"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:866"
     },
     workspaceDetailsAvailable: {
       "shell__shellStyles.workspaceDetailsAvailable": "shell__shellStyles.workspaceDetailsAvailable",
       "gridTemplateColumns-kumcoG": "x455il0",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:872"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:873"
     },
     detailRefreshStatus: {
       "shell__shellStyles.detailRefreshStatus": "shell__shellStyles.detailRefreshStatus",
@@ -13327,7 +13329,7 @@
       "fontFamily-kMv6JI": "xmsun05",
       "fontSize-kGuDYH": "x9b3uko",
       "padding-kmVPX3": "xhrpmxf",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:875"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:876"
     },
     detailLoadError: {
       "shell__shellStyles.detailLoadError": "shell__shellStyles.detailLoadError",
@@ -13339,7 +13341,7 @@
       "gap-kOIVth": "x883omv",
       "lineHeight-kLWn49": "x1evy7pa",
       "padding-kmVPX3": "x5rnbve",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:885"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:886"
     },
     detailSkeleton: {
       "shell__shellStyles.detailSkeleton": "shell__shellStyles.detailSkeleton",
@@ -13348,7 +13350,7 @@
       "gap-kOIVth": "x883omv",
       "overflow-kVQacm": "xb3r6kr",
       "padding-kmVPX3": "xc7ga6q",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:895"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:896"
     },
     detailSkeletonSection: {
       "shell__shellStyles.detailSkeletonSection": "shell__shellStyles.detailSkeletonSection",
@@ -13361,7 +13363,7 @@
       "flexDirection-kXwgrk": "xdt5ytf",
       "gap-kOIVth": "xmmi0ta",
       "padding-kmVPX3": "x7z7khe",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:902"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:903"
     },
     detailSkeletonLabel: {
       "shell__shellStyles.detailSkeletonLabel": "shell__shellStyles.detailSkeletonLabel",
@@ -13371,19 +13373,19 @@
       "marginBottom-k1K539": "xahult9",
       "opacity-kSiTet": "x1ks1olk",
       "width-kzqmXN": "x1iy3nof",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:913"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:914"
     },
     detailSkeletonLine: {
       "shell__shellStyles.detailSkeletonLine": "shell__shellStyles.detailSkeletonLine",
       "backgroundColor-kWkggS": "x1ttc42c",
       "borderRadius-kaIpWk": "xnazypp",
       "height-kZKoxP": "x1kpxq89",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:921"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:922"
     },
     detailStatistics: {
       "shell__shellStyles.detailStatistics": "shell__shellStyles.detailStatistics",
       "marginBlock-kqGvvJ": "xjvwokm",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:926"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:927"
     },
     detailStatisticRow: {
       "shell__shellStyles.detailStatisticRow": "shell__shellStyles.detailStatisticRow",
@@ -13397,7 +13399,7 @@
       "fontSize-kGuDYH": "xyeytgb",
       "gridTemplateColumns-kumcoG": "xju1xpo",
       "paddingBlock-k8WAf4": "xifx94n",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:929"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:930"
     },
     detailStatisticValue: {
       "shell__shellStyles.detailStatisticValue": "shell__shellStyles.detailStatisticValue",
@@ -13406,7 +13408,7 @@
       "fontWeight-k63SB2": "x19s9jnd",
       "marginInlineStart-keTefX": "x1lziwak",
       "textAlign-k9WMMc": "xp4054r",
-      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:941"
+      $$css: "my-agent:components/my-agent-graphite-ui/stylex/shell.js:942"
     }
   };
 
@@ -18708,15 +18710,16 @@
       "shell__shellStyles.effortOptions": "shell__shellStyles.effortOptions",
       "backgroundColor-kWkggS": "xq0kyp4",
       "borderRadius-kaIpWk": "x1xw2mtq",
-      "display-k1xSpc": "xrvj5dj",
+      "display-k1xSpc": "x78zum5",
+      "flexWrap-kwnvtZ": "x1a02dak",
       "gap-kOIVth": "x1ed6fcf",
-      "gridAutoColumns-klIVar": "xu6a5m6",
-      "gridAutoFlow-kprqdN": "x1mt1orb",
       "padding-kmVPX3": "x9ms5i6",
       $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:196"
     },
     effortOption: {
       "shell__shellStyles.effortOption": "shell__shellStyles.effortOption",
+      "flex-kUk6DE": "x5mp9sv",
+      "whiteSpace-khDVqt": "xuxw1ft",
       "backgroundColor-kWkggS": "xjbqb8w x1xbp5r9",
       "borderRadius-kaIpWk": "x1xw2mtq",
       "borderStyle-ksu8eU": "xng3xce",
@@ -18727,14 +18730,14 @@
       "minHeight-kAzted": "x1rz828m",
       "outline-kI3sdo": "xtyp3i9",
       "outlineOffset-kInvED": "x1g40iwv",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:205"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:204"
     },
     effortOptionSelected: {
       "shell__shellStyles.effortOptionSelected": "shell__shellStyles.effortOptionSelected",
       "backgroundColor-kWkggS": "x1ahhr0g",
       "color-kMwMTN": "x4j61rs",
       "fontWeight-k63SB2": "x1xlr1w8",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:217"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:218"
     },
     iconButton: {
       "shell__shellStyles.iconButton": "shell__shellStyles.iconButton",
@@ -18753,13 +18756,13 @@
       "outlineOffset-kInvED": "x1y3gkto",
       "padding-kmVPX3": "x1717udv",
       "width-kzqmXN": "x1691je0",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:222"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:223"
     },
     iconButtonHover: {
       "shell__shellStyles.iconButtonHover": "shell__shellStyles.iconButtonHover",
       "backgroundColor-kWkggS": "x1xbp5r9",
       "color-kMwMTN": "x1f0c75h",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:239"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:240"
     },
     workspace: {
       "shell__shellStyles.workspace": "shell__shellStyles.workspace",
@@ -18768,12 +18771,12 @@
       "minHeight-kAzted": "x2lwn1j",
       "minWidth-k7Eaqz": "xeuugli",
       "position-kVAEAm": "x1n2onr6",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:243"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:244"
     },
     workspaceDrawerOpen: {
       "shell__shellStyles.workspaceDrawerOpen": "shell__shellStyles.workspaceDrawerOpen",
       "gridTemplateColumns-kumcoG": "x871eh",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:250"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:251"
     },
     chatSheet: {
       "shell__shellStyles.chatSheet": "shell__shellStyles.chatSheet",
@@ -18784,7 +18787,7 @@
       "minWidth-k7Eaqz": "xeuugli",
       "overflow-kVQacm": "xb3r6kr",
       "position-kVAEAm": "x1n2onr6",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:253"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:254"
     },
     sheetMasthead: {
       "shell__shellStyles.sheetMasthead": "shell__shellStyles.sheetMasthead",
@@ -18793,7 +18796,7 @@
       "justifyContent-kjj79g": "x1qughib",
       "minHeight-kAzted": "x8nclml",
       "padding-kmVPX3": "x1ypint1",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:262"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:263"
     },
     learningMastheadActions: {
       "shell__shellStyles.learningMastheadActions": "shell__shellStyles.learningMastheadActions",
@@ -18802,7 +18805,7 @@
       "flex-kUk6DE": "x3psx0u",
       "gap-kOIVth": "x883omv",
       "marginLeft-koQZXg": "xcco8mr",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:269"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:270"
     },
     chatBody: {
       "shell__shellStyles.chatBody": "shell__shellStyles.chatBody",
@@ -18811,17 +18814,17 @@
       "flexDirection-kXwgrk": "xdt5ytf",
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:276"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:277"
     },
     chatBodyLearningWaiting: {
       "shell__shellStyles.chatBodyLearningWaiting": "shell__shellStyles.chatBodyLearningWaiting",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:283"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:284"
     },
     chatBodyLearningCollapsed: {
       "shell__shellStyles.chatBodyLearningCollapsed": "shell__shellStyles.chatBodyLearningCollapsed",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:286"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:287"
     },
     runningStatus: {
       "shell__shellStyles.runningStatus": "shell__shellStyles.runningStatus",
@@ -18831,13 +18834,13 @@
       "fontSize-kGuDYH": "xyeytgb",
       "fontWeight-k63SB2": "xk50ysn",
       "padding-kmVPX3": "x328et1",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:289"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:290"
     },
     runningStatusWaiting: {
       "shell__shellStyles.runningStatusWaiting": "shell__shellStyles.runningStatusWaiting",
       "backgroundColor-kWkggS": "xzur3x9",
       "color-kMwMTN": "x15u823f",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:297"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:298"
     },
     conversation: {
       "shell__shellStyles.conversation": "shell__shellStyles.conversation",
@@ -18846,7 +18849,7 @@
       "flexDirection-kXwgrk": "xdt5ytf",
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:301"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:302"
     },
     conversationLearningWaiting: {
       "shell__shellStyles.conversationLearningWaiting": "shell__shellStyles.conversationLearningWaiting",
@@ -18854,14 +18857,14 @@
       "maxHeight-kskxy": "x7ab17h",
       "minHeight-kAzted": "x1edz59j",
       "@media (max-width: 620px)_minHeight-kYIKP1": "xx9fb44",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:308"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:309"
     },
     conversationLearningCollapsed: {
       "shell__shellStyles.conversationLearningCollapsed": "shell__shellStyles.conversationLearningCollapsed",
       "flex-kUk6DE": "x1cqoux5",
       "maxHeight-kskxy": "x7ab17h",
       "minHeight-kAzted": "x2lwn1j",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:316"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:317"
     },
     learningQuestionDock: {
       "shell__shellStyles.learningQuestionDock": "shell__shellStyles.learningQuestionDock",
@@ -18874,7 +18877,7 @@
       "overscrollBehavior-kZeWKH": "xish69e",
       "overflowX-kXHlph": "x6ikm8r",
       "overflowY-kORKVm": "x1odjw0f",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:321"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:322"
     },
     learningQuestionDockCollapsed: {
       "shell__shellStyles.learningQuestionDockCollapsed": "shell__shellStyles.learningQuestionDockCollapsed",
@@ -18882,7 +18885,7 @@
       "maxHeight-kskxy": "xkgu5aw",
       "minHeight-kAzted": "x7ywyr2",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:332"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:333"
     },
     detailsDrawer: {
       "shell__shellStyles.detailsDrawer": "shell__shellStyles.detailsDrawer",
@@ -18891,7 +18894,7 @@
       "flexDirection-kXwgrk": "xdt5ytf",
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:338"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:339"
     },
     mobileAppRoot: {
       "shell__shellStyles.mobileAppRoot": "shell__shellStyles.mobileAppRoot",
@@ -18901,27 +18904,27 @@
       "height-kZKoxP": "xtdtrs8",
       "minHeight-kAzted": "x1ov3xa9",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:345"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:346"
     },
     mobileAppRootEmbedded: {
       "shell__shellStyles.mobileAppRootEmbedded": "shell__shellStyles.mobileAppRootEmbedded",
       "height-kZKoxP": "x5yr21d",
       "minHeight-kAzted": "x2lwn1j",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:353"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:354"
     },
     mobileMain: {
       "shell__shellStyles.mobileMain": "shell__shellStyles.mobileMain",
       "height-kZKoxP": "x5yr21d",
       "minHeight-kAzted": "x2lwn1j",
       "overflowY-kORKVm": "x1odjw0f",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:357"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:358"
     },
     mobileListPage: {
       "shell__shellStyles.mobileListPage": "shell__shellStyles.mobileListPage",
       "boxSizing-kB7OPa": "x9f619",
       "minHeight-kAzted": "x1us19tq",
       "padding-kmVPX3": "x1w5jbol",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:362"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:363"
     },
     mobileKicker: {
       "shell__shellStyles.mobileKicker": "shell__shellStyles.mobileKicker",
@@ -18931,7 +18934,7 @@
       "fontWeight-k63SB2": "xuv8nkb",
       "letterSpacing-kb6lSQ": "x1labic3",
       "textTransform-kP9fke": "xtvhhri",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:367"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:368"
     },
     mobileChat: {
       "shell__shellStyles.mobileChat": "shell__shellStyles.mobileChat",
@@ -18942,7 +18945,7 @@
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
       "position-kVAEAm": "x1n2onr6",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:375"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:376"
     },
     mobileTopbar: {
       "shell__shellStyles.mobileTopbar": "shell__shellStyles.mobileTopbar",
@@ -18952,7 +18955,7 @@
       "flex-kUk6DE": "x3psx0u",
       "gap-kOIVth": "xmmi0ta",
       "padding-kmVPX3": "xff4jc2",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:384"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:385"
     },
     mobileIconButton: {
       "shell__shellStyles.mobileIconButton": "shell__shellStyles.mobileIconButton",
@@ -18969,13 +18972,13 @@
       "opacity-kSiTet": "x1t5pwa4",
       "padding-kmVPX3": "x1717udv",
       "width-kzqmXN": "x1691je0",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:392"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:393"
     },
     mobileTopbarTitle: {
       "shell__shellStyles.mobileTopbarTitle": "shell__shellStyles.mobileTopbarTitle",
       "flex-kUk6DE": "x98rzlu",
       "minWidth-k7Eaqz": "xeuugli",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:407"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:408"
     },
     mobileTopbarHeading: {
       "shell__shellStyles.mobileTopbarHeading": "shell__shellStyles.mobileTopbarHeading",
@@ -18987,7 +18990,7 @@
       "overflow-kVQacm": "xb3r6kr",
       "textOverflow-kg5iWk": "xlyipyv",
       "whiteSpace-khDVqt": "xuxw1ft",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:411"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:412"
     },
     mobileChatBody: {
       "shell__shellStyles.mobileChatBody": "shell__shellStyles.mobileChatBody",
@@ -18996,7 +18999,7 @@
       "flexDirection-kXwgrk": "xdt5ytf",
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:421"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:422"
     },
     mobileConversation: {
       "shell__shellStyles.mobileConversation": "shell__shellStyles.mobileConversation",
@@ -19005,19 +19008,19 @@
       "flexDirection-kXwgrk": "xdt5ytf",
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:428"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:429"
     },
     mobileComposer: {
       "shell__shellStyles.mobileComposer": "shell__shellStyles.mobileComposer",
       "flex-kUk6DE": "x3psx0u",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:435"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:436"
     },
     mobileDetailsLayer: {
       "shell__shellStyles.mobileDetailsLayer": "shell__shellStyles.mobileDetailsLayer",
       "inset-kpwlN0": "x10a8y8t",
       "position-kVAEAm": "xixxii4",
       "zIndex-kY2c9j": "x1i7x82i",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:438"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:439"
     },
     mobileDetailsBackdrop: {
       "shell__shellStyles.mobileDetailsBackdrop": "shell__shellStyles.mobileDetailsBackdrop",
@@ -19026,7 +19029,7 @@
       "cursor-kkrTdU": "x1ypdohk",
       "inset-kpwlN0": "x10a8y8t",
       "position-kVAEAm": "x10l6tqk",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:443"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:444"
     },
     mobileDetailsDrawer: {
       "shell__shellStyles.mobileDetailsDrawer": "shell__shellStyles.mobileDetailsDrawer",
@@ -19038,7 +19041,7 @@
       "overflow-kVQacm": "xb3r6kr",
       "position-kVAEAm": "x10l6tqk",
       "width-kzqmXN": "x1x1bxnm",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:450"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:451"
     },
     mobileDetailsHeader: {
       "shell__shellStyles.mobileDetailsHeader": "shell__shellStyles.mobileDetailsHeader",
@@ -19047,14 +19050,14 @@
       "gap-kOIVth": "x1v2ro7d",
       "justifyContent-kjj79g": "x13a6bvl",
       "padding-kmVPX3": "x1dqiyqe",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:460"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:461"
     },
     mobileDetailsBody: {
       "shell__shellStyles.mobileDetailsBody": "shell__shellStyles.mobileDetailsBody",
       "flex-kUk6DE": "x98rzlu",
       "minHeight-kAzted": "x2lwn1j",
       "overflowY-kORKVm": "x1odjw0f",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:467"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:468"
     },
     drawerHeader: {
       "shell__shellStyles.drawerHeader": "shell__shellStyles.drawerHeader",
@@ -19062,14 +19065,14 @@
       "display-k1xSpc": "x78zum5",
       "justifyContent-kjj79g": "x13a6bvl",
       "padding-kmVPX3": "x100uz4",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:472"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:473"
     },
     drawerBody: {
       "shell__shellStyles.drawerBody": "shell__shellStyles.drawerBody",
       "flex-kUk6DE": "x98rzlu",
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:478"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:479"
     },
     detailsPanel: {
       "shell__shellStyles.detailsPanel": "shell__shellStyles.detailsPanel",
@@ -19079,7 +19082,7 @@
       "height-kZKoxP": "x5yr21d",
       "minHeight-kAzted": "x2lwn1j",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:483"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:484"
     },
     detailsContent: {
       "shell__shellStyles.detailsContent": "shell__shellStyles.detailsContent",
@@ -19087,7 +19090,7 @@
       "flex-kUk6DE": "x98rzlu",
       "flexDirection-kXwgrk": "xdt5ytf",
       "minHeight-kAzted": "x2lwn1j",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:491"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:492"
     },
     detailBody: {
       "shell__shellStyles.detailBody": "shell__shellStyles.detailBody",
@@ -19095,12 +19098,12 @@
       "minHeight-kAzted": "x2lwn1j",
       "overflowY-kORKVm": "x1odjw0f",
       "padding-kmVPX3": "x1ifpib",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:497"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:498"
     },
     detailSection: {
       "shell__shellStyles.detailSection": "shell__shellStyles.detailSection",
       "marginBottom-k1K539": "x1hq5gj4",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:503"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:504"
     },
     detailSectionHeader: {
       "shell__shellStyles.detailSectionHeader": "shell__shellStyles.detailSectionHeader",
@@ -19108,12 +19111,12 @@
       "fontFamily-kMv6JI": "xt26sga",
       "fontSize-kGuDYH": "xgpeb6w",
       "fontWeight-k63SB2": "x1s688f",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:506"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:507"
     },
     detailSectionBody: {
       "shell__shellStyles.detailSectionBody": "shell__shellStyles.detailSectionBody",
       "paddingTop-kLKAdn": "x1y1aw1k",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:512"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:513"
     },
     detailInlineList: {
       "shell__shellStyles.detailInlineList": "shell__shellStyles.detailInlineList",
@@ -19122,21 +19125,21 @@
       "flexWrap-kwnvtZ": "x1a02dak",
       "fontSize-kGuDYH": "xyeytgb",
       "gap-kOIVth": "xjo5v5k",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:515"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:516"
     },
     detailStack: {
       "shell__shellStyles.detailStack": "shell__shellStyles.detailStack",
       "display-k1xSpc": "x78zum5",
       "flexDirection-kXwgrk": "xdt5ytf",
       "gap-kOIVth": "x167g77z",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:522"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:523"
     },
     detailForm: {
       "shell__shellStyles.detailForm": "shell__shellStyles.detailForm",
       "display-k1xSpc": "x78zum5",
       "flexDirection-kXwgrk": "xdt5ytf",
       "gap-kOIVth": "x167g77z",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:527"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:528"
     },
     detailPath: {
       "shell__shellStyles.detailPath": "shell__shellStyles.detailPath",
@@ -19145,12 +19148,12 @@
       "fontSize-kGuDYH": "x18xktdw",
       "lineHeight-kLWn49": "xfrs9s4",
       "overflowWrap-kHjlTd": "xj0a0fe",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:532"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:533"
     },
     detailCollapsible: {
       "shell__shellStyles.detailCollapsible": "shell__shellStyles.detailCollapsible",
       "minWidth-k7Eaqz": "xeuugli",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:541"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:542"
     },
     detailCollapsibleTrigger: {
       "shell__shellStyles.detailCollapsibleTrigger": "shell__shellStyles.detailCollapsibleTrigger",
@@ -19170,17 +19173,17 @@
       "padding-kmVPX3": "x10j55lm",
       "textAlign-k9WMMc": "xdpxx8g",
       "width-kzqmXN": "xh8yej3",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:544"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:545"
     },
     detailCollapsiblePanel: {
       "shell__shellStyles.detailCollapsiblePanel": "shell__shellStyles.detailCollapsiblePanel",
       "paddingLeft-kE3dHu": "x5tiur9",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:562"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:563"
     },
     detailRowDisclosure: {
       "shell__shellStyles.detailRowDisclosure": "shell__shellStyles.detailRowDisclosure",
       "minWidth-k7Eaqz": "xeuugli",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:567"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:568"
     },
     detailRowTrigger: {
       "shell__shellStyles.detailRowTrigger": "shell__shellStyles.detailRowTrigger",
@@ -19199,7 +19202,7 @@
       "padding-kmVPX3": "xokocfn",
       "textAlign-k9WMMc": "xdpxx8g",
       "width-kzqmXN": "xh8yej3",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:570"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:571"
     },
     detailRowPanel: {
       "shell__shellStyles.detailRowPanel": "shell__shellStyles.detailRowPanel",
@@ -19208,7 +19211,7 @@
       "lineHeight-kLWn49": "x1evy7pa",
       "overflowWrap-kHjlTd": "xj0a0fe",
       "padding-kmVPX3": "xtspeb",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:587"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:588"
     },
     detailMeta: {
       "shell__shellStyles.detailMeta": "shell__shellStyles.detailMeta",
@@ -19216,7 +19219,7 @@
       "fontFamily-kMv6JI": "xmsun05",
       "fontSize-kGuDYH": "x9b3uko",
       "lineHeight-kLWn49": "x1evy7pa",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:594"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:595"
     },
     detailEmpty: {
       "shell__shellStyles.detailEmpty": "shell__shellStyles.detailEmpty",
@@ -19225,19 +19228,19 @@
       "fontSize-kGuDYH": "x1cup61c",
       "lineHeight-kLWn49": "x1evy7pa",
       "padding-kmVPX3": "xztvwtv",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:600"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:601"
     },
     detailMeter: {
       "shell__shellStyles.detailMeter": "shell__shellStyles.detailMeter",
       "padding-kmVPX3": "xlzad01",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:607"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:608"
     },
     detailMeterContent: {
       "shell__shellStyles.detailMeterContent": "shell__shellStyles.detailMeterContent",
       "display-k1xSpc": "x78zum5",
       "flexDirection-kXwgrk": "xdt5ytf",
       "gap-kOIVth": "x1j9xkj6",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:610"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:611"
     },
     detailMeterLabel: {
       "shell__shellStyles.detailMeterLabel": "shell__shellStyles.detailMeterLabel",
@@ -19245,7 +19248,7 @@
       "fontFamily-kMv6JI": "xmsun05",
       "fontSize-kGuDYH": "x9b3uko",
       "lineHeight-kLWn49": "x37zpob",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:615"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:616"
     },
     detailMeterTrack: {
       "shell__shellStyles.detailMeterTrack": "shell__shellStyles.detailMeterTrack",
@@ -19256,13 +19259,13 @@
       "borderWidth-kMzoRj": "xmkeg23",
       "height-kZKoxP": "xols6we",
       "overflow-kVQacm": "xb3r6kr",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:621"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:622"
     },
     detailMeterFill: {
       "shell__shellStyles.detailMeterFill": "shell__shellStyles.detailMeterFill",
       "height-kZKoxP": "x5yr21d",
       "minWidth-k7Eaqz": "xgc0pbm",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:630"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:631"
     },
     detailCode: {
       "shell__shellStyles.detailCode": "shell__shellStyles.detailCode",
@@ -19280,7 +19283,7 @@
       "padding-kmVPX3": "xskserf",
       "whiteSpace-khDVqt": "x126k92a",
       "wordBreak-kTgw9": "x13faqbe",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:634"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:635"
     },
     modalOverlay: {
       "shell__shellStyles.modalOverlay": "shell__shellStyles.modalOverlay",
@@ -19292,7 +19295,7 @@
       "padding-kmVPX3": "xggk2y7",
       "position-kVAEAm": "xixxii4",
       "zIndex-kY2c9j": "x1478y4x",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:650"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:651"
     },
     modal: {
       "shell__shellStyles.modal": "shell__shellStyles.modal",
@@ -19304,7 +19307,7 @@
       "maxHeight-kskxy": "xy2oaap",
       "overflow-kVQacm": "xb3r6kr",
       "width-kzqmXN": "x1cy49o3",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:660"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:661"
     },
     modalHeader: {
       "shell__shellStyles.modalHeader": "shell__shellStyles.modalHeader",
@@ -19312,14 +19315,14 @@
       "display-k1xSpc": "x78zum5",
       "justifyContent-kjj79g": "x1qughib",
       "padding-kmVPX3": "xwown0",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:670"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:671"
     },
     modalTitle: {
       "shell__shellStyles.modalTitle": "shell__shellStyles.modalTitle",
       "fontFamily-kMv6JI": "xt26sga",
       "fontSize-kGuDYH": "xypbdpq",
       "margin-kogj98": "x1ghz6dp",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:676"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:677"
     },
     modalBody: {
       "shell__shellStyles.modalBody": "shell__shellStyles.modalBody",
@@ -19329,7 +19332,7 @@
       "minHeight-kAzted": "x2lwn1j",
       "overflowY-kORKVm": "x1odjw0f",
       "padding-kmVPX3": "xcaa3tu",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:681"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:682"
     },
     modalFooter: {
       "shell__shellStyles.modalFooter": "shell__shellStyles.modalFooter",
@@ -19338,7 +19341,7 @@
       "gap-kOIVth": "x167g77z",
       "justifyContent-kjj79g": "x13a6bvl",
       "padding-kmVPX3": "x140b5qe",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:689"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:690"
     },
     label: {
       "shell__shellStyles.label": "shell__shellStyles.label",
@@ -19349,7 +19352,7 @@
       "fontSize-kGuDYH": "xyeytgb",
       "fontWeight-k63SB2": "xo1l8bm",
       "gap-kOIVth": "x17d4w8g",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:696"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:697"
     },
     linkButton: {
       "shell__shellStyles.linkButton": "shell__shellStyles.linkButton",
@@ -19362,7 +19365,7 @@
       "padding-kmVPX3": "x1717udv",
       "textAlign-k9WMMc": "xdpxx8g",
       "textDecoration-kybGjl": "x1bvjpef",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:705"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:706"
     },
     fieldHeaderRow: {
       "shell__shellStyles.fieldHeaderRow": "shell__shellStyles.fieldHeaderRow",
@@ -19371,7 +19374,7 @@
       "gap-kOIVth": "x167g77z",
       "justifyContent-kjj79g": "x1qughib",
       "minWidth-k7Eaqz": "xeuugli",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:716"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:717"
     },
     fieldHeaderAction: {
       "shell__shellStyles.fieldHeaderAction": "shell__shellStyles.fieldHeaderAction",
@@ -19394,7 +19397,7 @@
       "outlineOffset-kInvED": "x1y3gkto",
       "padding-kmVPX3": "x1dumkz1",
       "whiteSpace-khDVqt": "xuxw1ft",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:723"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:724"
     },
     folderEmptyState: {
       "shell__shellStyles.folderEmptyState": "shell__shellStyles.folderEmptyState",
@@ -19405,7 +19408,7 @@
       "flexDirection-kXwgrk": "xdt5ytf",
       "gap-kOIVth": "x883omv",
       "padding-kmVPX3": "x6yrr3s",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:744"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:745"
     },
     folderEmptyCopy: {
       "shell__shellStyles.folderEmptyCopy": "shell__shellStyles.folderEmptyCopy",
@@ -19414,7 +19417,7 @@
       "fontSize-kGuDYH": "x1cup61c",
       "lineHeight-kLWn49": "xfrs9s4",
       "margin-kogj98": "x1ghz6dp",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:753"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:754"
     },
     detailRefreshStatus: {
       "shell__shellStyles.detailRefreshStatus": "shell__shellStyles.detailRefreshStatus",
@@ -19426,7 +19429,7 @@
       "fontFamily-kMv6JI": "xmsun05",
       "fontSize-kGuDYH": "x9b3uko",
       "padding-kmVPX3": "xhrpmxf",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:760"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:761"
     },
     detailLoadError: {
       "shell__shellStyles.detailLoadError": "shell__shellStyles.detailLoadError",
@@ -19438,7 +19441,7 @@
       "gap-kOIVth": "x883omv",
       "lineHeight-kLWn49": "x1evy7pa",
       "padding-kmVPX3": "x5rnbve",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:770"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:771"
     },
     detailSkeleton: {
       "shell__shellStyles.detailSkeleton": "shell__shellStyles.detailSkeleton",
@@ -19447,7 +19450,7 @@
       "gap-kOIVth": "x883omv",
       "overflow-kVQacm": "xb3r6kr",
       "padding-kmVPX3": "xc7ga6q",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:780"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:781"
     },
     detailSkeletonSection: {
       "shell__shellStyles.detailSkeletonSection": "shell__shellStyles.detailSkeletonSection",
@@ -19460,7 +19463,7 @@
       "flexDirection-kXwgrk": "xdt5ytf",
       "gap-kOIVth": "xmmi0ta",
       "padding-kmVPX3": "x7z7khe",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:787"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:788"
     },
     detailSkeletonLabel: {
       "shell__shellStyles.detailSkeletonLabel": "shell__shellStyles.detailSkeletonLabel",
@@ -19470,19 +19473,19 @@
       "marginBottom-k1K539": "xahult9",
       "opacity-kSiTet": "x1ks1olk",
       "width-kzqmXN": "x1iy3nof",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:798"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:799"
     },
     detailSkeletonLine: {
       "shell__shellStyles.detailSkeletonLine": "shell__shellStyles.detailSkeletonLine",
       "backgroundColor-kWkggS": "x1ttc42c",
       "borderRadius-kaIpWk": "xnazypp",
       "height-kZKoxP": "x1kpxq89",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:806"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:807"
     },
     detailStatistics: {
       "shell__shellStyles.detailStatistics": "shell__shellStyles.detailStatistics",
       "marginBlock-kqGvvJ": "xjvwokm",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:811"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:812"
     },
     detailStatisticRow: {
       "shell__shellStyles.detailStatisticRow": "shell__shellStyles.detailStatisticRow",
@@ -19493,7 +19496,7 @@
       "fontSize-kGuDYH": "xyeytgb",
       "gridTemplateColumns-kumcoG": "xju1xpo",
       "paddingBlock-k8WAf4": "xifx94n",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:814"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:815"
     },
     detailStatisticValue: {
       "shell__shellStyles.detailStatisticValue": "shell__shellStyles.detailStatisticValue",
@@ -19502,7 +19505,7 @@
       "fontWeight-k63SB2": "x19s9jnd",
       "marginInlineStart-keTefX": "x1lziwak",
       "textAlign-k9WMMc": "xp4054r",
-      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:823"
+      $$css: "my-agent:components/my-agent-minimal-ui/stylex/shell.js:824"
     }
   };
 

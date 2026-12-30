@@ -196,13 +196,14 @@ export const shellStyles = stylex.create({
   effortOptions: {
     backgroundColor: paper,
     borderRadius: radiusControl,
-    display: 'grid',
+    display: 'flex',
+    flexWrap: 'wrap',
     gap: '3px',
-    gridAutoColumns: '1fr',
-    gridAutoFlow: 'column',
     padding: '3px',
   },
   effortOption: {
+    flex: '1 0 0',
+    whiteSpace: 'nowrap',
     backgroundColor: {default: 'transparent', ':hover': paperRaised},
     borderRadius: radiusControl,
     borderStyle: 'none',

@@ -44,7 +44,9 @@
               (ok {:keys [{:kid "test" :kty "RSA" :e (encode (.toByteArray (.getPublicExponent key)))
                            :n (encode (.toByteArray (.getModulus key)))}]}))
     "/v1/models" (if (#{"access-a" "access-b"} bearer)
-                   (ok {:models [{:slug "z" :display_name "Zed" :visibility "list" :extra 42} {:visibility "hide"}
+                   (ok {:models [{:slug "z" :display_name "Zed" :visibility "list" :extra 42
+                                  :supported_reasoning_levels [{:effort "low"} {:effort "medium"} {:effort "persistent"}]
+                                  :default_reasoning_level "medium"} {:visibility "hide"}
                                  {:slug "a" :visibility "list"}]}) [401 ""])
     ("/api/accounts/oauth/token" "/end") (grant params)))
 
@@ -125,6 +127,11 @@
           (is (= ["z" "a" "z" "a"] (mapv :remote-model (choices))))
           (is (apply distinct? (map :id (choices))))
           (is (= ["Zed" "a" "Zed" "a"] (mapv :name (choices))))
+          (is (= ["low" "medium" "persistent"] (:effort-options (first (choices)))))
+          (is (= "medium" (:effort (resolve! (first (choices))))))
+          (is (= "persistent" (:effort (models/resolve-config catalogue "local" (:id (first (choices))) "persistent"))))
+          (is (nil? (:effort (resolve! (second (choices))))))
+          (is (thrown? Exception (models/resolve-config catalogue "local" (:id (second (choices))) "medium")))
           (is (not (str/includes? (Files/readString (.resolve dir "credentials.json")) "extra")))
           (is (empty? (models/list-models catalogue "other")))
           (is (empty? (models/list-models stored "local")))

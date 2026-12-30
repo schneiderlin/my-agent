@@ -3,13 +3,13 @@
   (:import [java.nio.charset StandardCharsets]
            [java.util UUID]))
 
-(defn- model [{:keys [id label]} {:keys [slug display_name context_window]}]
+(defn- model [{:keys [id label]} {:keys [slug display_name context_window effort-options default-effort]}]
   {:id (str (UUID/nameUUIDFromBytes (.getBytes (str id ":" slug) StandardCharsets/UTF_8)))
    :provider-id (str "chatgpt-plan:" id) :provider-label label :provider-source :chatgpt-plan
    :protocol :openai-responses :name display_name :remote-model slug
    ;; A local compaction reserve, never a Responses request parameter.
    :context-window context_window :max-output-tokens (min 16384 (quot context_window 4))
-   :supports-images false :effort-options []})
+   :supports-images false :effort-options (or effort-options []) :default-effort default-effort})
 
 (defn- status [{:keys [service state]}]
   (let [{:keys [working error]} @state
