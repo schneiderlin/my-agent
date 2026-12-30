@@ -386,7 +386,7 @@
     (reset! local-server* nil)
     (local/stop! server)))
 
-(declare startup! stop-runtime-for-account-change! start-update-timer!)
+(declare startup! stop-runtime-for-account-change! start-update-timer! open-browser!)
 
 (defn- watch-local! [server]
   (future
@@ -410,7 +410,8 @@
   (credentials/secure-dir! (data-dir))
   (when (get-in @opts* [:launch :chatgpt?])
     (credentials/secure-dir! (fs/path (data-dir) "chatgpt")))
-  (let [server (local/start! (assoc (:launch @opts*) :import-file import-file) (fs/path (data-dir) "server"))
+  (let [server (local/start! (assoc (:launch @opts*) :import-file import-file :open-browser! open-browser!)
+                             (fs/path (data-dir) "server"))
         identity (:identity server)]
     (reset! local-server* server)
     (try

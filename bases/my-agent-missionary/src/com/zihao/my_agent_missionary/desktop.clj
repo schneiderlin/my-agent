@@ -70,7 +70,10 @@
                                  (when busy (reset! delegate accept))
                                  (reply! {:busy busy})))
           "resume" (do (when resume-index! (resume-index!)) (reset! delegate accept) (reply! {:ready true}))
-          (reply! {:error :unsupported}))
+          (if-let [[_ status id] (re-matches #"browser-(ok|failed) (\S+)" command)]
+            (when-let [result (some-> subscription :browser-pending deref (get id))]
+              (deliver result (= "ok" status)))
+            (reply! {:error :unsupported})))
         (recur)))))
 
 (defn run-rehearsal!
@@ -105,18 +108,22 @@
       (println "Desktop Tailnet disabled:" (.getSimpleName (class e)))
       nil)))
 
-(defn- open-browser! [url]
-  (when (str/starts-with? url "https://auth.openai.com/api/accounts/authorize?")
+(defn- open-browser! [reply! pending url]
+  (let [id (str (random-uuid))
+        result (promise)]
+    (swap! pending assoc id result)
     (try
-      (let [p (.start (ProcessBuilder. ^java.util.List ["/usr/bin/open" url]))]
-        (and (.waitFor p 5 java.util.concurrent.TimeUnit/SECONDS) (zero? (.exitValue p))))
-      (catch Exception _ false))))
+      (reply! {:browser-id id :url url})
+      (deref result 5000 false)
+      (finally (swap! pending dissoc id)))))
 
 (defn- run-child! [dir assets command reply!]
   (let [delegate (atom nil)
+        pending (atom {})
         subscription (when (and (= "start-siwc" command) (.exists (io/file dir "datalevin-only.edn")))
                        (assoc (plan/open! (io/file (.getParentFile (io/file dir)) "chatgpt"))
-                              :open-browser! open-browser!))
+                              :browser-pending pending
+                              :open-browser! (partial open-browser! reply! pending)))
         local (local-handler delegate)
         ;; Only the direct listener may manage accounts, never the Tailnet delegate.
         listener (server/listen! #(local (assoc %1 :local-desktop? true) %2 %3) "127.0.0.1" 0)]
