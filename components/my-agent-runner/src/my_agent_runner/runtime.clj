@@ -77,7 +77,7 @@
                          (#{:bash :runner-plugin} kind)
                          {:execution (tool-execution/start! (:processes rt) scope
                                        (if (= :bash kind)
-                                         (select-keys tool [:command :env])
+                                         (assoc (select-keys tool [:command :env]) :dir (:workdir tool))
                                          (plugins/launch-request (:plugin-dir rt) tool)))}
                          :else {:outside true}))]
         (cond

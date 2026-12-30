@@ -62,6 +62,15 @@
         (spit (str (fs/path project "marker")) "original")
         (is (= "succeeded" (:kind (run! 1 "switch_worktree" {:path sibling}))))
         (is (= "succeeded" (:kind (run! 2 "write_file" {:path "marker" :content "switched"}))))
+        (fs/create-dirs (fs/path sibling "nested"))
+        (spit (str (fs/path sibling "nested" "marker")) "nested")
+        (let [cmd (if (fs/windows?) "[Console]::Write($env:TAG + (Get-Content -Raw marker))"
+                                    "printf %s \"$TAG\"; cat marker")
+              bash #(run! %1 "bash" {:command cmd :workdir %2 :env {"TAG" "dir:"}})]
+          (is (= "dir:nested" (:output (bash 8 "nested"))))
+          (is (= "dir:original" (:output (bash 9 project))))
+          (is (= "failed" (:kind (run! 10 "bash" {:command "echo ran > unexpected" :workdir "missing"}))))
+          (is (not (fs/exists? (fs/path sibling "unexpected")))))
         (is (= "switched" (:output (run! 3 "bash" {:command (if (fs/windows?)
                                                               "Get-Content -Raw marker"
                                                               "cat marker")}))))
