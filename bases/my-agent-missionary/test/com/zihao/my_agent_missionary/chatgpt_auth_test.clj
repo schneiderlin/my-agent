@@ -45,6 +45,7 @@
                            :n (encode (.toByteArray (.getModulus key)))}]}))
     "/v1/models" (if (#{"access-a" "access-b"} bearer)
                    (ok {:models [{:slug "z" :display_name "Zed" :visibility "list" :extra 42
+                                  :input_modalities ["text" "image"]
                                   :supported_reasoning_levels [{:effort "low"} {:effort "medium"} {:effort "persistent"}]
                                   :default_reasoning_level "medium"} {:visibility "hide"}
                                  {:slug "a" :visibility "list"}]}) [401 ""])
@@ -127,6 +128,7 @@
           (is (= ["z" "a" "z" "a"] (mapv :remote-model (choices))))
           (is (apply distinct? (map :id (choices))))
           (is (= ["Zed" "a" "Zed" "a"] (mapv :name (choices))))
+          (is (= [true false] (mapv (comp :supports-images resolve!) (take 2 (choices)))))
           (is (= ["low" "medium" "persistent"] (:effort-options (first (choices)))))
           (is (= "medium" (:effort (resolve! (first (choices))))))
           (is (= "persistent" (:effort (models/resolve-config catalogue "local" (:id (first (choices))) "persistent"))))

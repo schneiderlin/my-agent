@@ -45,6 +45,55 @@
 (def done {:type "response.completed" :response {:status "completed" :usage {:input_tokens 11 :output_tokens 3}}})
 (def delta {:type "response.output_text.delta" :delta "你好"})
 
+(deftest uploads-and-tool-images-reach-their-own-input-items
+  (let [body (atom nil)
+        opts (b/options-for {:catalogue {:chatgpt-token! (constantly "secret")}
+                             :read-image (fn [user id]
+                                           (when (= "alice" user)
+                                             (case id
+                                               "upload" {:media_type "image/png" :bytes (byte-array [1 2])}
+                                               "tool" {:media_type "image/jpeg" :bytes (byte-array [3])}
+                                               nil)))})
+        run (fn [images? journal]
+              (let [tasks (opts "session" {:config (assoc config :supports-images images?)})]
+                (run-task ((:round-task tasks) journal (fn [_])))))
+        upload {:role :user :text "look" :images [{:id "upload"}]}
+        tool {:role :tool :id "call_1" :text "loaded" :images [{:id "tool"}]}]
+    (with-redefs [responses/send! (fn [req] (reset! body (request-body req)) (stream delta done))]
+      (is (:ok? (run true [upload {:role :assistant :content [{"id" "call_1" "name" "read" "args" {}}]} tool])))
+      (is (= [{"type" "input_text" "text" "look"}
+              {"type" "input_image" "image_url" "data:image/png;base64,AQI="}]
+             (get-in @body ["input" 0 "content"])))
+      (is (= {"type" "function_call_output" "call_id" "call_1"
+              "output" [{"type" "input_text" "text" "loaded"}
+                        {"type" "input_image" "image_url" "data:image/jpeg;base64,Aw=="}]}
+             (get-in @body ["input" 2])))
+      (is (:ok? (run false [tool])))
+      (let [output (get-in @body ["input" 0 "output"])]
+        (is (str/includes? output "text-only"))
+        (is (not (str/includes? output "view_media"))))
+      (is (= :images_not_supported (:code (ex-data (run false [upload])))))
+      (is (= :image_unavailable (:code (ex-data (run true [(assoc upload :images [{:id "missing"}])]))))))))
+
+(deftest missing-cache-usage-is-not-a-cache-miss
+  (let [opts (options {:chatgpt-token! (constantly "secret")})]
+    (doseq [[cached expected] [[nil [nil nil]] [0 [0 11]] [8 [8 3]]]]
+      (with-redefs [responses/send! (fn [_] (stream delta (cond-> done cached
+                                                           (assoc-in [:response :usage :input_tokens_details :cached_tokens] cached))))]
+        (is (= expected ((juxt :cached-input-tokens :uncached-input-tokens)
+                         (:usage (run-task ((:round-task opts) [] (fn [_])))))))))))
+
+(deftest cache-routing-follows-the-thread-across-rounds
+  (let [sessions (atom [])
+        options-for (b/options-for {:catalogue {:chatgpt-token! (constantly "secret")}})]
+    (with-redefs [responses/send! (fn [^HttpRequest req]
+                                   (swap! sessions conj (.orElse (.firstValue (.headers req) "session-id") nil))
+                                   (stream delta done))]
+      (doseq [id ["thread-a" "thread-b" "thread-a"]]
+        (let [opts (options-for id {:config config})]
+          (is (:ok? (run-task ((:round-task opts) [{:role :user :text "hello"}] (fn [_])))))))
+      (is (= ["thread-a" "thread-b" "thread-a"] @sessions)))))
+
 (deftest stateless-tool-round-trip-and-compaction
   (let [reads (atom []) requests (atom []) events (atom []) traces (atom [])
         catalogue {:chatgpt-token! (fn [user cfg] (str "secret" (count (swap! reads conj [user cfg]))))}

@@ -73,11 +73,23 @@
                       :name (get block "name") :arguments (json/write-str (get block "args"))}
     (get block "text") {:role "assistant" :content (get block "text")}))
 
+(defn- input-content [content]
+  (if (every? #(string? (:text %)) content)
+    (apply str (map :text content))
+    (mapv (fn [{:keys [text media_type data_base64]}]
+            (cond
+              (string? text) {:type "input_text" :text text}
+              (and (#{"image/png" "image/jpeg" "image/webp" "image/gif"} media_type)
+                   (seq data_base64))
+              {:type "input_image" :image_url (str "data:" media_type ";base64," data_base64)}
+              :else (throw (ex-info "Image asset unavailable or unsupported" {:code :image_unavailable}))))
+          content)))
+
 (defn- input-items [{:keys [role content id]}]
   (case role
     :assistant (keep assistant-input content)
-    :user [{:role "user" :content (apply str (map :text content))}]
-    :tool [{:type "function_call_output" :call_id id :output (apply str (map :text content))}]))
+    :user [{:role "user" :content (input-content content)}]
+    :tool [{:type "function_call_output" :call_id id :output (input-content content)}]))
 
 (defn- body [{:keys [remote-model effort]} prompt tools messages]
   (when (str/blank? remote-model)
@@ -91,13 +103,15 @@
                                    {:type "function" :name name :description description
                                     :parameters input-schema :strict false}) tools)}])))
 
-(defn- request [token! ^String payload]
+(defn- request [token! session-id ^String payload]
   (try
     (let [token (token!)]
       (when (or (not (string? token)) (str/blank? token))
         (throw (IllegalArgumentException.)))
       (-> (HttpRequest/newBuilder (URI/create "https://api.openai.com/v1/responses"))
           (.header "Authorization" (str "Bearer " token))
+          ;; ChatGPT plan cache routing uses this header, not the body prompt_cache_key.
+          (.header "session-id" session-id)
           (.header "Content-Type" "application/json")
           (.header "Accept" "text/event-stream")
           (.POST (HttpRequest$BodyPublishers/ofString payload))
@@ -134,9 +148,9 @@
 
 (defn- usage [data]
   (when data
-    (let [input (get data "input_tokens") cached (get-in data ["input_tokens_details" "cached_tokens"] 0)]
+    (let [input (get data "input_tokens") cached (get-in data ["input_tokens_details" "cached_tokens"])]
       {:input-tokens input :output-tokens (get data "output_tokens")
-       :cached-input-tokens cached :uncached-input-tokens (when input (- input cached))
+       :cached-input-tokens cached :uncached-input-tokens (when (and input cached) (- input cached))
        :reasoning-tokens (get-in data ["output_tokens_details" "reasoning_tokens"])})))
 
 (defn- completed [response allowed deltas items]
@@ -179,10 +193,10 @@
           (throw (provider-failure nil (or (get response "error") (get event "error") event)))
           (if (string? type) (recur items) (invalid!)))))))
 
-(defn- exchange! [token! payload allowed emit!]
+(defn- exchange! [token! session-id payload allowed emit!]
   (try
     (when (Thread/interrupted) (throw (Cancelled.)))
-    (let [[status stream] (send! (request token! payload))]
+    (let [[status stream] (send! (request token! session-id payload))]
       (with-open [reader (BufferedReader. (InputStreamReader. ^InputStream stream StandardCharsets/UTF_8))]
         (if (= 200 status)
           (read-stream reader allowed emit!)
@@ -201,7 +215,7 @@
       (let [payload (json/write-str (body config prompt tools messages))
             allowed (set (map :name tools))
             ;; Interrupting JDK 21 send or its InputStream aborts the exchange.
-            task (m/via (async/executor m/blk) (exchange! token! payload allowed emit!))
+            task (m/via (async/executor m/blk) (exchange! token! (:session-id config) payload allowed emit!))
             result (m/? (m/timeout task 120000))]
         (m/check)
         (when-not result (throw (failure :Timeout nil nil)))

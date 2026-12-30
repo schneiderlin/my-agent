@@ -185,7 +185,10 @@
    is the run's own, named after the slot, because an extraction has no Session."
   [{:keys [catalogue program session-prefix]} user-id model-id]
   (let [config (models/resolve-config catalogue user-id model-id nil)
-        session (str session-prefix ":" user-id ":" model-id)
+        ;; Keep the local user ID out of the ChatGPT session header.
+        session (if (= :chatgpt-plan (:provider-source config))
+                  (str (random-uuid))
+                  (str session-prefix ":" user-id ":" model-id))
         turn-config {:user-id user-id :config config :session session :program program}]
     (fn [request] (turn catalogue turn-config request))))
 

@@ -63,7 +63,9 @@
            (:content message)
            (into [] (mapcat (fn [part]
                              (if-let [asset (asset-id part)]
-                               (let [media (read-image asset)]
+                               (let [media (when read-image (read-image asset))]
+                                 (when-not (seq media)
+                                   (throw (ex-info "Image asset unavailable" {:code :image_unavailable})))
                                  (if (map? media) [media] media))
                                [{:text (or (:text part) (get part "text"))}])))
                  (message-content message)))))
@@ -86,23 +88,23 @@
                {:text (str "[Historical image unavailable: asset:" id "]")}
                (throw e)))))))
 
-(defn- with-image-references [message]
-  (let [parts (when (not= :assistant (:role message)) (message-content message))]
-    (if (some asset-id parts)
-      (assoc (dissoc message :images :text) :content
-             (mapv (fn [part]
-                     (if-let [id (asset-id part)]
-                       {:text (str "Inspect with view_media path: asset:" id)}
-                       part)) parts))
-      message)))
+(defn- with-image-references
+  ([message] (with-image-references message #(str "Inspect with view_media path: asset:" %)))
+  ([message reference]
+   (let [parts (when (not= :assistant (:role message)) (message-content message))]
+     (if (some asset-id parts)
+       (assoc (dissoc message :images :text) :content
+              (mapv (fn [part] (if-let [id (asset-id part)] {:text (reference id)} part)) parts))
+       message))))
 
 (defn- working-journal [config journal]
   (if (:supports-images config)
     journal
     ;; Leave unanswered uploads intact so text-only models reject them explicitly.
     (let [pending (take-while #(= :user (:role %)) (rseq (vec journal)))
-          [history uploads] (split-at (- (count journal) (count pending)) journal)]
-      (with-meta (into (mapv with-image-references history) uploads) (meta journal)))))
+          [history uploads] (split-at (- (count journal) (count pending)) journal)
+          unavailable #(str "[Image asset:" % " is unavailable to this text-only model. Retrying cannot display it.]")]
+      (with-meta (into (mapv #(with-image-references % unavailable) history) uploads) (meta journal)))))
 
 (defn- content->java [read-image block]
   (cond
@@ -350,25 +352,38 @@
     (reduce + (* 32768 (count (journal-asset-ids journal)))
             (map #(+ 32 (alength (.getBytes (pr-str %) "UTF-8"))) journal))))
 
-(defn- plan-tasks [catalogue user config session-id prompt tools record-request!]
-  (let [token! #((:chatgpt-token! catalogue) user config)]
+(defn- round-reader [config images journal]
+  (let [assets (journal-asset-ids journal)]
+    (when (seq assets)
+      (when-not (:supports-images config)
+        (throw (ex-info "Selected model does not support images" {:code :images_not_supported})))
+      (when-not images
+        (throw (ex-info "Image asset unavailable" {:code :image_unavailable})))
+      (let [report ((:report images) assets)]
+        (when (:over? report)
+          (throw (ex-info "This request's images exceed the model's image budget"
+                          {:code :image_budget_exceeded :image/budget report})))
+        (request-reader ((:reader images) report) journal)))))
+
+(defn- plan-tasks [catalogue user config session-id prompt tools images record-request!]
+  (let [token! #((:chatgpt-token! catalogue) user config)
+        request-config (assoc config :session-id session-id)]
     {:round-task
      (fn [journal emit!]
        (m/sp
-         (let [journal (working-journal (assoc config :supports-images false) journal)]
-           (when (seq (journal-asset-ids journal))
-             (throw (ex-info "Selected model does not support images" {:code :images_not_supported})))
-           (let [messages (mapv #(trace-message nil %) journal)
-                 id (str (random-uuid))]
-             (when record-request!
-               (record-request! {:owner user :session session-id :request id
-                                 :turn (:session/turn (meta journal)) :round (:session/round (meta journal))
-                                 :frame {:prompt prompt :tools tools
-                                         :model (select-keys config [:model-id :provider-id :provider-source
-                                                                    :protocol :remote-model :effort])}
-                                 :messages messages}))
-             (assoc (m/? (chatgpt/invoke-task token! config prompt tools messages emit!))
-                    :request-id id)))))
+         (let [journal (working-journal config journal)
+               reader (round-reader config images journal)
+               messages (mapv #(trace-message reader %) journal)
+               id (str (random-uuid))]
+           (when record-request!
+             (record-request! {:owner user :session session-id :request id
+                               :turn (:session/turn (meta journal)) :round (:session/round (meta journal))
+                               :frame {:prompt prompt :tools tools
+                                       :model (select-keys config [:model-id :provider-id :provider-source
+                                                                  :protocol :remote-model :effort])}
+                               :messages messages}))
+           (assoc (m/? (chatgpt/invoke-task token! request-config prompt tools messages emit!))
+                  :request-id id))))
      :summarize-task
      (fn [{:keys [previous history retained instructions]}]
        (m/sp
@@ -376,7 +391,7 @@
                evidence (json/write-str {:previous previous :history (mapv with-image-references history)
                                          :retained (mapv with-image-references retained)})]
            (try
-             (let [result (m/? (chatgpt/invoke-task token! config (summary-instructions template-id instructions)
+             (let [result (m/? (chatgpt/invoke-task token! request-config (summary-instructions template-id instructions)
                                                      [] [{:role :user :content [{:text evidence}]}] (fn [_])))]
                {:summary (:text result) :usage (:usage result) :stop-reason (:stop-reason result)
                 :compaction-template-id template-id :request-id (str (random-uuid)) :tool-calls []})
@@ -405,49 +420,36 @@
                                                  (context-text (:agents-md context))
                                                  (skills-directory (:skills context))
                                                  (context-text (:shell-instructions context))]))
+          images (when read-image (image/pipeline #(read-image user %) (image/limits-for config)))
           common {:config config :context-token-bound (partial context-token-bound config)}]
       (if (= :chatgpt-plan (:provider-source config))
-        (merge common (plan-tasks catalogue user config session-id prompt (:tools definition) record-request!))
-        (merge common (relay-tasks catalogue user config session-id prompt definition read-image record-request!))))))
+        (merge common (plan-tasks catalogue user config session-id prompt (:tools definition) images record-request!))
+        (merge common (relay-tasks catalogue user config session-id prompt definition images record-request!))))))
 
-(defn- relay-tasks [catalogue user config session-id prompt definition read-image record-request!]
-  (let [images (when read-image
-                 ;; The store keeps one asset; the model may read several parts of it.
-                 (image/pipeline #(read-image user %) (image/limits-for config)))
-        model-for #(model->java catalogue user config session-id)]
+(defn- relay-tasks [catalogue user config session-id prompt definition images record-request!]
+  (let [model-for #(model->java catalogue user config session-id)]
       {:round-task
        (fn [journal emit!]
          (m/sp
            (let [journal (working-journal config journal)
-                 assets (journal-asset-ids journal)]
-             (when (and (not (:supports-images config)) (seq assets))
-               (throw (ex-info "Selected model does not support images" {:code :images_not_supported})))
-             ;; Deterministic, before anything leaves the machine: how many image
-             ;; slots this request costs, and whether the provider would refuse
-             ;; it. The report travels with the failure so a reader can be told
-             ;; what each image and the rest of them spend.
-             (let [report (when images ((:report images) assets))]
-               (when (:over? report)
-                 (throw (ex-info "This request's images exceed the model's image budget"
-                                 {:code :image_budget_exceeded :image/budget report})))
-               (let [read-image (when (and images (seq assets)) (request-reader ((:reader images) report) journal))
-                     read-image (if (and record-request! read-image) (memoize read-image) read-image)
-                     request-id (str (random-uuid))
-                     ^RelayModel model (model-for)
-                     request (RelayRequest. user request-id RelayProgram/AgentTurn model
-                               (RelayAgentTurnInput. prompt (journal->java read-image journal)
-                                 (mapv (fn [{:keys [name description input-schema]}]
-                                         (RelayTool. name description input-schema)) (:tools definition))) nil nil)
-                     _ (when record-request!
-                         (record-request! {:owner user :session session-id :request request-id
-                                           :turn (:session/turn (meta journal)) :round (:session/round (meta journal))
-                                           :frame {:prompt prompt :tools (:tools definition)
-                                                   :model (select-keys config [:model-id :provider-id :protocol :remote-model
-                                                                              :effort :reasoning-replay :max-output-tokens])
-                                                   :body-options (.request_body model)}
-                                           :messages (mapv #(trace-message read-image %) journal)}))
-                     result (m/? (checked-task request emit!))]
-                 (turn-result result))))))
+                 reader (round-reader config images journal)
+                 read-image (if (and record-request! reader) (memoize reader) reader)
+                 request-id (str (random-uuid))
+                 ^RelayModel model (model-for)
+                 request (RelayRequest. user request-id RelayProgram/AgentTurn model
+                           (RelayAgentTurnInput. prompt (journal->java read-image journal)
+                             (mapv (fn [{:keys [name description input-schema]}]
+                                     (RelayTool. name description input-schema)) (:tools definition))) nil nil)
+                 _ (when record-request!
+                     (record-request! {:owner user :session session-id :request request-id
+                                       :turn (:session/turn (meta journal)) :round (:session/round (meta journal))
+                                       :frame {:prompt prompt :tools (:tools definition)
+                                               :model (select-keys config [:model-id :provider-id :protocol :remote-model
+                                                                          :effort :reasoning-replay :max-output-tokens])
+                                               :body-options (.request_body model)}
+                                       :messages (mapv #(trace-message read-image %) journal)}))
+                 result (m/? (checked-task request emit!))]
+             (turn-result result))))
        :title-task
        (fn [journal]
          (m/sp

@@ -145,12 +145,13 @@
               (check! (connected? renewed) :scope-required)
               (:access renewed))))))))
 
-(defn- catalog-row [{:keys [slug display_name context_window visibility
+(defn- catalog-row [{:keys [slug display_name context_window visibility input_modalities
                             supported_reasoning_levels default_reasoning_level]}]
   (when (and (= "list" visibility) (oauth/present? slug))
     (let [efforts (into [] (comp (map :effort) (filter oauth/present?) (distinct)) supported_reasoning_levels)]
       (cond-> {:slug slug :display_name (if (oauth/present? display_name) display_name slug)
                :context_window (if (and (pos-int? context_window) (> context_window 4096)) context_window 128000)
+               :supports-images (boolean (some #{"image"} input_modalities))
                :effort-options efforts}
         (some #{default_reasoning_level} efforts) (assoc :default-effort default_reasoning_level)))))
 
