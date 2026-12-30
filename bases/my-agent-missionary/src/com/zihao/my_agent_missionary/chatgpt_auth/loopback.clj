@@ -46,7 +46,7 @@
   (Thread/startVirtualThread
    (fn []
      (with-open [listener server]
-       (let [deadline (+ (System/nanoTime) 300000000000)]
+       (let [deadline (+ (System/nanoTime) (.toNanos (java.time.Duration/ofMinutes 15)))]
          (try
            (loop []
              (let [remaining (- deadline (System/nanoTime))]
