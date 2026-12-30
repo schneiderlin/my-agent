@@ -37,7 +37,9 @@
                    (let [db @conn main (d/entity db [:store/key :main])
                          {:keys [id user_id]} (accounts/runner-identity db token)]
                      (when-not (and id (= id (:credential/id (:store/local-credential main)))
-                                    (= (:isolated? channel) (nil? (:store/import-manifest main))) (not= :closed @state))
+                                    (= (:isolated? channel) (not (or (:store/desktop-generation main)
+                                                                    (:store/import-manifest main))))
+                                    (not= :closed @state))
                        (throw (ex-info "Local Desktop required" {:status 403})))
                      (when (and (true? confirmed?) (#{:install :open :remove :disable} action) (not= :busy @state))
                        (reset! state :busy)

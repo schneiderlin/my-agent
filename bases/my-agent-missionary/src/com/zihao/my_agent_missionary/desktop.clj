@@ -4,7 +4,8 @@
             [clojure.java.io :as io]
             [clojure.string :as str]
             [com.zihao.agent-account.interface :as account]
-            [com.zihao.my-agent-missionary.backup :as backup]
+            [com.zihao.my-agent-missionary.desktop-store :as desktop-store]
+            [com.zihao.my-agent-missionary.upgrade :as upgrade]
             [com.zihao.my-agent-missionary.desktop-plan :as plan]
             [com.zihao.my-agent-missionary.desktop-tailnet :as tailnet]
             [com.zihao.my-agent-missionary.server :as server]
@@ -117,10 +118,10 @@
       (deref result 5000 false)
       (finally (swap! pending dissoc id)))))
 
-(defn- run-child! [dir assets command reply!]
+(defn- run-child! [dir assets command store reply!]
   (let [delegate (atom nil)
         pending (atom {})
-        subscription (when (and (= "start-siwc" command) (.exists (io/file dir "datalevin-only.edn")))
+        subscription (when (= "start-siwc" command)
                        (assoc (plan/open! (io/file (.getParentFile (io/file dir)) "chatgpt"))
                               :browser-pending pending
                               :open-browser! (partial open-browser! reply! pending)))
@@ -129,21 +130,22 @@
         listener (server/listen! #(local (assoc %1 :local-desktop? true) %2 %3) "127.0.0.1" 0)]
     (try
       (let [origin (str "http://127.0.0.1:" (.getLocalPort (first (.getConnectors listener))))
-            host (server/open! (merge (when (.exists (io/file dir "datalevin-only.edn"))
-                                         (let [resources (System/getProperty "my-agent.desktop-resources")]
-                                           (cond-> {:store :datalevin}
-                                             (and resources (.isFile (io/file resources "desktop-channel.json")))
-                                             (assoc :desktop-resources resources))))
-                               {:origin origin :data-dir dir :asset-roots assets
+            resources (System/getProperty "my-agent.desktop-resources")
+            channel (when resources (io/file resources "desktop-channel.json"))
+            host (server/open! (merge {:desktop-root dir} store
+                               {:store :datalevin :origin origin :asset-roots assets
+                                :desktop-resources (when (and channel (.isFile channel)
+                                                              (not (get (json/read-str (slurp channel)) "isolated")))
+                                                     resources)
                                 :diagnostic-file (let [parent (.getParentFile (io/file dir))]
                                                    (io/file (if (= "local" (some-> parent .getName))
                                                               (.getParentFile parent) dir)
                                                             "Logs" "desktop-server.log"))
                                 :external-runtimes (thread-runtime/parse-enabled-property
                                                     (System/getProperty "my-agent.dev.external-runtimes"))
-                                :desktop-plan subscription :update-probe? (= "probe" command)}))]
+                                :desktop-plan subscription}))]
         (try
-          (let [identity (if-let [start! (:local-start! host)] (start!) (account/local-start! (:accounts host)))
+          (let [identity ((:local-start! host))
                 mobile (when-not (= "probe" command)
                          (start-tailnet! dir (:accounts host) identity origin delegate))]
             (try
@@ -170,20 +172,18 @@
           (io/make-parents lock)
           (with-open [file (java.io.RandomAccessFile. lock "rw")]
             (when-not (.tryLock (.getChannel file)) (throw (ex-info "Desktop data in use" {})))
-            (when (or importing? (not (.exists (io/file dir "datalevin-only.edn")))) (backup/recover! dir))
-            (let [reply! #(.println out (str "desktop:" (json/write-str %)))]
-              (when importing?
-                (try (backup/import! dir (json/read-str (read-line)))
-                     (catch Exception _
-                       (backup/recover! dir)
-                       (throw (ex-info "Desktop import failed" {})))))
-              (run-child! dir assets command
+            (let [archive (when importing? (json/read-str (read-line)))
+                  _ (when (and importing? (not (and (string? archive) (seq archive))))
+                      (throw (ex-info "Desktop backup path required" {})))
+                  store (if (= command "probe") (desktop-store/probe! dir)
+                          (desktop-store/prepare! dir archive))
+                  reply! #(.println out (str "desktop:" (json/write-str %)))]
+              (run-child! dir assets command store
                           (fn [response]
                             (reply! response)
-                            ;; No browser ticket is used until the host connects the local Runner.
                             (when (and importing? (:runner_id response))
                               (when-not (= "accept-import" (read-line))
                                 (throw (ex-info "Desktop import interrupted" {})))
-                              (backup/accept! dir)
+                              (upgrade/publish! dir (:desktop-generation store))
                               (reply! {:accepted true})))))))
         (finally (shutdown-agents))))))

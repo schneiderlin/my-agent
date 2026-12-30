@@ -1,6 +1,24 @@
 (ns com.zihao.agent-runner-server.interface.datalevin
   (:require [clojure.edn :as edn]
-            [datalevin.core :as d]))
+            [datalevin.core :as d]
+            [next.jdbc :as jdbc]
+            [next.jdbc.result-set :as rs]))
+
+(defn import-catalogue! [tx server pairs]
+  (let [rows (jdbc/execute! server ["SELECT * FROM runner_catalogue"]
+                            {:builder-fn rs/as-unqualified-lower-maps})
+        by-id (into {} (map (juxt :id identity)) rows)]
+    (d/transact!
+     tx (mapv (fn [id]
+                (let [{:keys [user_id name directories_edn] :as row} (get by-id id)
+                      paired (get pairs id)]
+                  (when (and row paired (not= user_id paired))
+                    (throw (ex-info "Runner catalogue and pairing disagree" {})))
+                  (cond-> {:runner/id id}
+                    row (assoc :runner/owner [:user/id user_id] :runner/name name
+                               :runner/directories (edn/read-string directories_edn))
+                    paired (assoc :runner/paired-user [:user/id paired]))))
+              (distinct (concat (keys by-id) (keys pairs)))))))
 
 (defn- directory [r]
   (let [owner (:runner/owner r)]
@@ -23,6 +41,18 @@
                   (d/transact! tx [{:db/id (:db/id r) :runner/owner (:db/id paired) :runner/directories dirs
                                     :runner/name (or display-name (:runner/name r) "Runner")}])
                   (directory (d/entity @tx [:runner/id id])))))})
+
+(defn import-deliveries! [conn source]
+  (transduce
+   (comp (map (fn [{:keys [execution_key request_edn result_edn phase]}]
+                (when-not (and (#{"pending" "ack" "done"} phase) (= (= "pending" phase) (nil? result_edn)))
+                  (throw (ex-info "Inconsistent delivery" {})))
+                (cond-> {:delivery/key execution_key :delivery/request (edn/read-string request_edn)
+                         :delivery/phase (keyword phase)}
+                  result_edn (assoc :delivery/result (edn/read-string result_edn)))))
+         (partition-all 256))
+   (completing (fn [n batch] (d/transact! conn batch) (+ n (count batch)))) 0
+   (jdbc/plan source ["SELECT * FROM runner_deliveries"] {:builder-fn rs/as-unqualified-lower-maps})))
 
 (defn delivery [snapshot key]
   (when-let [row (d/pull snapshot [:delivery/request :delivery/result :delivery/phase]

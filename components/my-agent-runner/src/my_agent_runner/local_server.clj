@@ -77,9 +77,8 @@
 (defn request! [{:keys [replies writer child]} command]
   (locking replies
     (send! writer command)
-    (let [timeout (cond (str/starts-with? command "import") 600000
-                        (#{"start" "start-siwc" "probe"} command) 90000
-                        :else 5000)
+    (let [timeout (if (or (str/starts-with? command "import")
+                          (#{"start" "start-siwc" "probe"} command)) 600000 5000)
           result (.poll replies timeout TimeUnit/MILLISECONDS)]
       (when (= ::closed result)
         (throw (ex-info "Local Server closed the control pipe" {})))

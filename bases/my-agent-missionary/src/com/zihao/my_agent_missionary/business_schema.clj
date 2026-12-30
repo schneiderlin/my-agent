@@ -1,7 +1,8 @@
 (ns com.zihao.my-agent-missionary.business-schema)
 
 (def schema
-  {:activity/author #:db{:valueType :db.type/ref}
+  {:store/desktop-generation #:db{:valueType :db.type/uuid}
+   :activity/author #:db{:valueType :db.type/ref}
    :activity/body #:db{:valueType :db.type/string}
    :activity/created-at #:db{:valueType :db.type/long}
    :activity/details #:db{:noindex true}

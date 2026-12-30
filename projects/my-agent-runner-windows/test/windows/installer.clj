@@ -22,8 +22,18 @@
                   "LOCALAPPDATA" (str local) "APPDATA" (str roaming) "USERPROFILE" (str profile) "HOME" (str profile)
                   "TEMP" (str tmp) "TMP" (str tmp) "MY_AGENT_RUNNER_TEST" "1" "MY_AGENT_RUNNER_TEST_APP_DATA" (str data)})}))
 
-(defn- native! [{:keys [data] :as ctx} app]
+(defn- desktop-db [data]
+  (let [root (io/file data "local/server") marker (io/file root "datalevin-only.edn")]
+    (if (.exists marker)
+      (let [{:keys [generation layout store]} (edn/read-string (slurp marker))]
+        (check (and (= :datalevin store) (uuid? generation)) "Invalid Desktop database marker")
+        (io/file (if (= :dtlv layout) (io/file root "dtlv" (str generation)) root) "data.mdb"))
+      (io/file root "server.sqlite"))))
+
+(defn- native! [{:keys [data previous?] :as ctx} app]
   (let [log (io/file data "Logs/runner.log") offset (.length log)
+        legacy (io/file data "local/server/server.sqlite")
+        old-hash (when (.exists legacy) (sha legacy))
         server (io/file app "resources/server/my-agent-server.exe")
         p (s/start! ctx [(io/file app "my-agent-runner.exe") "--data-dir" data])]
     (try
@@ -41,7 +51,11 @@
                          (some #(str/ends-with? (str/lower-case (str %)) "\\msedgewebview2.exe") children))
             (check (pos? left) "Missing visible host, packaged Native server or WebView2")
             (Thread/sleep 300) (recur (dec left)))))
-      (check (pos? (.length (io/file data "local/server/server.sqlite"))) "Missing local Desktop database")
+      (let [db (desktop-db data)]
+        (check (pos? (.length db)) "Missing local Desktop database")
+        (when-not previous?
+          (check (= "data.mdb" (.getName db)) "Desktop did not switch to Datalevin")
+          (check (= old-hash (when (.exists legacy) (sha legacy))) "Desktop wrote to SQLite")))
       (finally
         (when (.isAlive p)
           (try (probe! "Quit" (.pid p))
@@ -171,9 +185,9 @@
     (when previous
       ;; Seed the old program before the first launch, not after creating a new-version database.
       (replacement! ctx install previous)
-      (native! ctx install))
+      (native! (assoc ctx :previous? true) install))
     (put! marker "old-program")
-    (let [db (io/file (:data ctx) "local/server/server.sqlite")
+    (let [db (desktop-db (:data ctx))
           old-hash (when previous (sha db))]
       (setup! "/MERGETASKS=!startmenuicon")
       (when previous (check (= old-hash (sha db)) "Setup changed the previous local database")))
@@ -193,11 +207,11 @@
     (rollback! ctx install)
     (preserved!)
     (ps! ctx "-File" (io/file project "test-preview.ps1") "-Binary" exe "-Log" (io/file (:data ctx) "Logs/runner.log") "-RequireBundledTools")
-    (let [db (io/file (:data ctx) "local/server/server.sqlite")
+    (let [db (desktop-db (:data ctx))
           db-hash (when-not runner? (sha db))]
       (uninstall! root ctx)
       (preserved!)
-      (when-not runner? (check (= db-hash (sha db)) "Uninstall changed the local database"))
+      (when-not runner? (check (= db-hash (sha (desktop-db (:data ctx)))) "Uninstall changed the local database"))
       (check (not-any? #(.exists %) [exe backup shortcut]) "Uninstall left program files or shortcut")
       (check (not (:occupied (environment))) "Isolated uninstall registration remains"))))
 

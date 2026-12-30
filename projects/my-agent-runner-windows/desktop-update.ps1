@@ -234,20 +234,16 @@ function Move-Desktop($source, $destination) {
   }
 }
 
-function Assert-LegacyStore {
+function Assert-LocalStore {
   if (!(Test-Path -LiteralPath $local -ErrorAction Stop)) { return }
   Assert-Plain "$data\local"
   Assert-Plain $local
-  foreach ($entry in [IO.Directory]::EnumerateFileSystemEntries($local)) {
-    if ([IO.Path]::GetFileName($entry) -in 'datalevin-only.edn','data.mdb','VERSION') {
-      throw 'Local store requires a compatible Desktop updater.'
-    }
-  }
+  if (![IO.Directory]::Exists($local)) { throw 'Invalid local store directory.' }
 }
 
 function Restore-Desktop {
   if (![IO.File]::Exists($pending)) { return }
-  Assert-LegacyStore
+  Assert-LocalStore
   $record = [IO.File]::ReadAllText($pending) | ConvertFrom-Json
   if ($record.id -cnotmatch '\A[0-9a-f]{32}\z' -or $record.to -ne $version) { throw 'Invalid Desktop transaction.' }
   $old = "$state\previous-$($record.id)"
@@ -298,6 +294,15 @@ function Test-Candidate {
     foreach ($path in [IO.Directory]::EnumerateFileSystemEntries($local)) {
       if ($path -ne "$local\desktop.lock") { Copy-Item -LiteralPath $path -Destination "$trial\local\server" -Recurse -Force }
     }
+    if (Test-Path -LiteralPath "$local.cutover" -ErrorAction Stop) {
+      Assert-Plain "$local.cutover"
+      if (Test-Path -LiteralPath "$local.cutover\pending.edn" -ErrorAction Stop) { throw 'Unfinished data conversion.' }
+      [void][IO.Directory]::CreateDirectory("$trial\local\server.cutover")
+      foreach ($name in 'released.edn','committed.edn') {
+        Assert-Plain "$local.cutover\$name"
+        [IO.File]::Copy("$local.cutover\$name", "$trial\local\server.cutover\$name")
+      }
+    }
   }
   [IO.File]::Create("$trial\desktop-update-probe.marker").Dispose()
   Set-Phase 'probe'
@@ -315,7 +320,7 @@ function Test-Candidate {
   $stdout = $process.StandardOutput.BaseStream.CopyToAsync([IO.Stream]::Null)
   $stderr = $process.StandardError.BaseStream.CopyToAsync([IO.Stream]::Null)
   try {
-    if (!$process.WaitForExit(120000)) { $process.Kill(); throw 'Desktop probe timeout.' }
+    if (!$process.WaitForExit(630000)) { $process.Kill(); throw 'Desktop probe timeout.' }
     if ($process.ExitCode -ne 0) { throw "Desktop probe failed: $($process.ExitCode)" }
   } finally { $process.Dispose() }
 }
@@ -398,7 +403,7 @@ try {
   if (!$Recover) {
     if ([IO.File]::Exists($pending)) { throw 'Recover interrupted Desktop installation first.' }
     Assert-Plain $Payload
-    Assert-LegacyStore
+    Assert-LocalStore
     $config = Read-InstalledChannel
     $key = Open-Key $config.publicKey
     Wait-RunnerExit
@@ -406,7 +411,7 @@ try {
     $null = Read-InstalledChannel
     $restart = $true
   }
-  Assert-LegacyStore
+  Assert-LocalStore
   if ([IO.Directory]::Exists($local)) {
     if ([IO.File]::Exists("$local\desktop.lock")) { Assert-Plain "$local\desktop.lock" }
     $lock = [IO.File]::Open("$local\desktop.lock",'OpenOrCreate','ReadWrite','None')
@@ -440,10 +445,10 @@ try {
       if ((Get-UnitHash $candidate $unit) -cne $release.units.$unit) { throw 'Corrupt reused component.' }
     }
   }
-  Assert-LegacyStore
+  Assert-LocalStore
   Test-Candidate
   $null = Confirm-Release $digest $size
-  Assert-LegacyStore
+  Assert-LocalStore
   Set-Phase 'switch'
   Move-Desktop $install $previous
   Move-Desktop $candidate $install
@@ -464,7 +469,7 @@ try {
 } finally {
   if ($lock) { $lock.Dispose() }
   try {
-    if ($restart -and ![IO.File]::Exists($pending)) { Assert-LegacyStore; Start-Desktop }
+    if ($restart -and ![IO.File]::Exists($pending)) { Assert-LocalStore; Start-Desktop }
   } catch {
     Add-Content -LiteralPath "$PSScriptRoot\install.log" -Value "$(Get-Date -Format o) [$id] restart: $($_.Exception.Message)" -ErrorAction SilentlyContinue
     throw

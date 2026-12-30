@@ -18,6 +18,7 @@
             [com.zihao.agent-db.interface :as db]
             [com.zihao.agent-graph.interface.datalevin :as knowledge]
             [com.zihao.agent-graph.interface.schema :as graph]
+            [com.zihao.agent-inbox.interface.datalevin :as receipts]
             [com.zihao.agent-inbox.interface.schema :as inbox]
             [com.zihao.agent-model.interface :as model-api]
             [com.zihao.agent-model.interface.datalevin :as models]
@@ -38,6 +39,8 @@
             [com.zihao.my-agent-missionary.graph-extract.datalevin :as extraction]
             [com.zihao.my-agent-missionary.items.datalevin :as items]
             [com.zihao.my-agent-missionary.learning :as learning]
+            [com.zihao.my-agent-missionary.legacy-audit :as audit]
+            [com.zihao.my-agent-missionary.legacy-business :as business]
             [com.zihao.my-agent-missionary.media :as media]
             [com.zihao.my-agent-missionary.media.datalevin :as images]
             [com.zihao.my-agent-missionary.server :as server]
@@ -59,6 +62,31 @@
   {:version (inc (count migrations)) :options db/options
    :schema (into (sorted-map) (db/schema declarations))
    :semantic-extension (into (sorted-map) host/semantic-extension)})
+
+(defn- import-copy! [root conn]
+  (let [counts (audit/audit! root)]
+    (with-open [users (audit/open-copy root "accounts.sqlite")
+                providers (audit/open-copy root "models.sqlite")
+                server (audit/open-copy root "server.sqlite")]
+      (let [pair-count (d/with-transaction [tx conn]
+                         (let [pairs (accounts/import-users! tx users)]
+                           (catalogue/import-catalogue! tx server pairs)
+                           (accounts/import-auth! tx users)
+                           (count pairs)))
+            catalogue (models/import-catalogue! conn providers)
+            history (threads/import-threads! conn server)
+            inputs (receipts/import-receipts! conn server)
+            deliveries (catalogue/import-deliveries! conn server)
+            tags (threads/import-tags! conn server)
+            images (business/import-images! conn server)
+            spaces (business/import-spaces! conn server)
+            items (business/import-items! conn server)
+            triggers (receipts/import-triggers! conn server)
+            knowledge (business/import-graphs! conn server root)]
+        (d/transact! conn [{:store/key :main :store/import-manifest
+                            {:audit counts :pairs pair-count :models catalogue :history history
+                             :tags tags :images images :spaces spaces :items items :triggers triggers :graph knowledge
+                             :inbox inputs :deliveries deliveries}}])))))
 
 (defn- open-store! [{:keys [target origin clock encoder sandbox desktop-resources synthetic-product]
                      :or {clock #(System/currentTimeMillis)}} mode]
@@ -143,12 +171,13 @@
     (throw (ex-info "Local synthetic product and explicit model fixture required" {})))
   (doseq [root (:asset-roots settings)]
     (let [public (.toPath (.getCanonicalFile (io/file root)))
-          data (.toPath (.getCanonicalFile (io/file target)))]
+          data (.toPath (.getCanonicalFile (io/file (or (:desktop-root settings) target))))]
       (when (or (not (.isDirectory (.toFile public))) (.startsWith public data) (.startsWith data public))
         (throw (ex-info "Web assets must be separate from candidate data" {:code :unsafe_asset_root})))))
   (let [{:keys [db conn agent-directory start-synthetic! resolve-conversation! shutdown! runners session-ref clock]
          stored-models :models :as store}
         (open-store! config mode)
+        target (or (:desktop-root settings) target)
         live? (= mode :live)]
     (if-not (or synthetic-product live?) (dissoc store :session-ref :runners :catalogue)
       (let [catalogue (or (:catalogue store) (runner-api/catalogue-service db runners))
@@ -170,7 +199,7 @@
                          (finally (try (shutdown!) (finally (when-let [stop (:shutdown! @sender-ref)] (stop))
                                                            (when-let [stop (:shutdown! @memory-ref)] (stop)) ((:shutdown! catalogue))))))]
         (try
-          (when live? (upgrade/verify-store! @conn (:admission config)))
+          (when live? (upgrade/verify-store! @conn config))
           (d/listen! conn ::resources
                      (fn [{:keys [tx-data]}]
                        (when (some #(contains? #{"user" "thread" "item" "activity" "trigger" "space" "membership"
@@ -282,7 +311,26 @@
 
 (defn open! [config] (compose! config :offline (:synthetic-product config)))
 
-(defn product! [{:keys [data-dir origin sandbox] :as settings}]
+(defn prepare-desktop! [source target generation]
+  ;; Build offline. Never recover sessions, run triggers or call external services
+  ;; until the reopened store agrees with the frozen SQLite snapshot.
+  (let [conn (db/open! target declarations migrations
+                       (fn [conn]
+                         (when source (import-copy! source conn))
+                         (d/transact! conn [{:store/key :main :store/desktop-generation generation}])))]
+    (db/close! conn))
+  (let [{:keys [conn shutdown!] :as store} (open! {:target target})]
+    (try
+      (upgrade/verify-store! @conn {:desktop-generation generation})
+      (when source
+        (let [{:keys [blockers]} (audit/reconcile! source store)]
+          (when (seq blockers) (throw (ex-info "Unsettled work" {:blockers blockers})))
+          ;; Exercise the same local identity checks as first launch before publication.
+          (accounts/local-start! conn "http://127.0.0.1:1" (System/currentTimeMillis))))
+      (finally (shutdown!)))))
+
+(defn product! [{:keys [data-dir origin sandbox desktop-generation] :as settings}]
   (upgrade/exclusive-host! data-dir
     #(compose! {:target data-dir :origin origin :sandbox sandbox :desktop-resources (:desktop-resources settings)
-                :admission (upgrade/require-admission! settings)} :live settings)))
+                :desktop-generation desktop-generation
+                :generation (when-not desktop-generation (upgrade/require-admission! settings))} :live settings)))

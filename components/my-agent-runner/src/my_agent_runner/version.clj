@@ -8,4 +8,4 @@
   here only, then publish a release-channel manifest entry for the artifacts
   that carry it.")
 
-(def version "0.2.17")
+(def version "0.2.18")

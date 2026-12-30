@@ -2,13 +2,28 @@
   (:require [clojure.string :as str]
             [com.zihao.agent-db.interface :as db]
             [com.zihao.agent-graph.coverage :as coverage]
+            [com.zihao.agent-graph.fold :as fold]
             [com.zihao.agent-graph.merge :as merge]
+            [com.zihao.agent-graph.store :as store]
             [datalevin.core :as d])
   (:import [java.time Instant]
            [java.util UUID]))
 
 (defn- stable-id [& parts]
   (str (UUID/nameUUIDFromBytes (.getBytes (pr-str parts) "UTF-8"))))
+
+(defn- epoch [s] (.toEpochMilli (Instant/parse s)))
+
+(defn- resolve-coverage [messages entries]
+  (let [slots (group-by :fp
+                        (for [{:keys [row-id content id]} messages
+                              :let [row (coverage/message-slot row-id [content])] :when row
+                              fp [(:fp row) (coverage/legacy-fingerprint row)]]
+                          (assoc row :fp fp :stable (coverage/message-slot id [content]))))]
+    (mapv (fn [entry]
+            (let [[hit & more] (slots (:fp entry))]
+              (cond-> entry
+                (and hit (empty? more)) (assoc :matched hit)))) entries)))
 
 (defn- check-derivations! [ids chains]
   (let [graph (reduce (fn [m {:keys [premises conclusion]}]
@@ -159,3 +174,72 @@
                               (d/entid @tx [:coverage/key [source message-id]])
                               (assoc :db/id [:coverage/key [source message-id]]))) batch))
     stats))
+
+(defn import-account!
+  "Resolve only evidence whose original row and same-source coverage agree.
+   source-rows returns nil when the account cannot resolve the original Thread."
+  [conn root uid source-rows run-sources]
+  (let [ledger (store/service root)
+        _ (when (> (store/format-version ledger uid) 1) (throw (ex-info "Unsupported graph version" {})))
+        owner (d/entid @conn [:user/id uid])
+        _ (when-not owner (throw (ex-info "Missing graph owner" {})))
+        lines (store/nodes ledger uid)
+        assertions (group-by :id lines)
+        raw-chains (store/chains ledger uid)
+        {:keys [nodes chains]} (fold/fold-lines lines raw-chains)
+        _ (check-derivations! (set (keys assertions)) chains)
+        sources (store/sources ledger uid)
+        by-source (group-by :chat-id (store/coverage ledger uid))
+        ids (set (concat (keys sources) (keys by-source) (keys run-sources)
+                         (map :chat-id (mapcat :provenance (concat nodes chains)))))
+        rows (into {} (for [id ids :when (not (:file-path (sources id)))] [id (source-rows uid id)]))
+        resolved (mapcat (fn [[id entries]] (resolve-coverage (rows id) entries)) by-source)
+        proven (into {} (for [{:keys [chat-id matched]} resolved :when matched]
+                          [[chat-id (:message-id matched)] (get-in matched [:stable :message-id])]))
+        src #(str "source/" %)
+        prop #(str "prop/" %)
+        evidence-id (fn [target point] (stable-id uid target (:chat-id point) (:message-id point)))
+        evidence (fn [target attr points]
+                   (for [{:keys [chat-id message-id] :as point} points
+                         :let [id (evidence-id target point) verified (proven [chat-id message-id])]]
+                     (cond-> {:db/id id :evidence/id id attr target :evidence/source (src chat-id)
+                              :evidence/locator point}
+                       verified (assoc :evidence/message [:message/id verified] :evidence/message-id verified))))
+        entities
+        (concat
+         (for [id ids :let [path (:file-path (sources id)) label (or path (run-sources id))]]
+           (cond-> {:db/id (src id) :source/owner owner :source/id id :source/kind (if path :file :chat)}
+             label (assoc :source/label label)
+             (rows id) (assoc :source/thread [:thread/id id])
+             (sources id) (assoc :source/metadata (sources id))))
+         (for [{:keys [chat-id fp folded-at tokens matched]} resolved :let [stable (:stable matched)]]
+           {:coverage/source (src chat-id) :coverage/unit (or (:message-id stable) (str "legacy:" fp))
+            :coverage/fingerprint (or (:fp stable) fp) :coverage/tokens (or (:tokens stable) tokens)
+            :coverage/processed-at (epoch folded-at)})
+         (mapcat
+          (fn [{:keys [id name statement created-at provenance]}]
+            (let [target (prop id)
+                  wordings (for [[n line] (map-indexed vector (assertions id))
+                                 [kind text] (concat (map #(vector :alias %) (:aliases line))
+                                                     (when (pos? n) [[:paraphrase (:statement line)]]))
+                                 :when (not (str/blank? text))]
+                             [[kind text] (:provenance line)])]
+              (concat [{:db/id target :proposition/owner owner :proposition/id id :proposition/name name
+                        :proposition/statement statement :proposition/created-at (epoch created-at)
+                        :proposition/revision 1}]
+                      (evidence target :evidence/proposition provenance)
+                      (for [[[kind text] entries] (group-by first wordings)]
+                        {:wording/id (stable-id uid id kind text) :wording/proposition target
+                         :wording/kind kind :wording/text text
+                         :wording/evidence (mapv #(evidence-id target %) (mapcat second entries))})))) nodes)
+         (mapcat (fn [{:keys [id premises conclusion created-at provenance]}]
+                   (let [target (str "derivation/" id)]
+                     (concat [{:db/id target :derivation/id (stable-id uid id) :derivation/owner owner
+                               :derivation/premises (mapv prop premises) :derivation/conclusion (prop conclusion)
+                               :derivation/created-at (epoch created-at)}]
+                             (evidence target :evidence/derivation provenance)))) chains))]
+    (when (seq (store/session-checkpoints ledger uid))
+      (throw (ex-info "Unmapped legacy extraction checkpoints" {})))
+    (d/transact! conn (vec entities))
+    {:assertions (count lines) :propositions (count nodes) :derivations (count chains)
+     :matched (count (filter :matched resolved)) :historical (count (remove :matched resolved))}))

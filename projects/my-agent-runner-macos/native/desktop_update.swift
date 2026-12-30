@@ -27,16 +27,14 @@ struct Failure: Error { let reason: String }
 func require(_ ok: Bool, _ reason: String) throws {
     if !ok { throw Failure(reason: reason) }
 }
-func requireLegacyStore(_ local: URL) throws {
+func requireLocalStore(_ local: URL) throws {
     var info = stat()
     if lstat(local.path, &info) != 0 {
         try require(errno == ENOENT, "Cannot inspect local store")
         return
     }
-    let entries = try fm.contentsOfDirectory(atPath: local.path).map { $0.lowercased() }
-    try require(local.resolvingSymlinksInPath().path == local.path &&
-                Set(entries).isDisjoint(with: ["datalevin-only.edn", "data.mdb", "version"]),
-                "Local store requires a compatible Desktop updater")
+    try require(local.resolvingSymlinksInPath().path == local.path && (info.st_mode & S_IFMT) == S_IFDIR,
+                "Invalid local store directory")
 }
 func channel(_ bundle: URL) throws -> Channel {
     let config = try decoder.decode(Channel.self, from: Data(contentsOf: bundle.appendingPathComponent(configFile)))
@@ -140,7 +138,7 @@ func install(_ config: Channel, _ payload: URL, _ data: URL, _ lockPath: String)
     if fm.fileExists(atPath: local.path) {
         dbLock = open(local.appendingPathComponent("desktop.lock").path, O_RDWR | O_CLOEXEC | O_NOFOLLOW)
         try require(dbLock >= 0 && lockf(dbLock, F_TLOCK, 0) == 0, "Server is active")
-        try requireLegacyStore(local)
+        try requireLocalStore(local)
         // Never follow a user link into live data during the trial.
         let links = try run("/usr/bin/find", [local.path, "-type", "l", "-print", "-quit"])
         try require(links.isEmpty && local.resolvingSymlinksInPath().path == local.path, "Symlink in local data")
@@ -150,13 +148,27 @@ func install(_ config: Channel, _ payload: URL, _ data: URL, _ lockPath: String)
         for item in try fm.contentsOfDirectory(atPath: local.path) where item != "desktop.lock" {
             try fm.copyItem(at: local.appendingPathComponent(item), to: snapshot.appendingPathComponent(item))
         }
+        // Converted profiles keep their admission records outside server/. Never copy old backups.
+        let records = local.appendingPathExtension("cutover")
+        if fm.fileExists(atPath: records.path) {
+            try requireLocalStore(records)
+            let dest = snapshot.appendingPathExtension("cutover")
+            try fm.createDirectory(at: dest, withIntermediateDirectories: false)
+            let names = try fm.contentsOfDirectory(atPath: records.path)
+            try require(!names.contains("pending.edn"), "Unfinished data conversion")
+            for name in ["released.edn", "committed.edn"] {
+                let file = records.appendingPathComponent(name)
+                try require(file.resolvingSymlinksInPath().path == file.path, "Invalid admission record")
+                try fm.copyItem(at: file, to: dest.appendingPathComponent(name))
+            }
+        }
     }
     try Data().write(to: trial.appendingPathComponent("desktop-update-probe.marker"))
     try run(candidate.appendingPathComponent("Contents/MacOS/my-agent-runner").path,
-            ["--data-dir", trial.path, "--desktop-update-probe"])
+            ["--data-dir", trial.path, "--desktop-update-probe"], timeout: 630)
     let latest = try check(config)
     try require(latest.manifest.releases.contains(release), "Release changed during trial")
-    try requireLegacyStore(local)
+    try requireLocalStore(local)
     // RENAME_SWAP is the commit point. There is no interval without an installed app.
     try require(renamex_np(candidate.path, app.path, UInt32(RENAME_SWAP)) == 0, "Cannot exchange applications")
     let previous = parent.appendingPathComponent(".MyAgentDesktop.previous.app")
@@ -185,7 +197,7 @@ do {
         }
         try require(kill(pid, 0) == -1 && errno == ESRCH, "Desktop did not quit")
         defer {
-            if (try? requireLegacyStore(data.appendingPathComponent("local/server"))) != nil {
+            if (try? requireLocalStore(data.appendingPathComponent("local/server"))) != nil {
                 let task = Process()
                 task.executableURL = app.appendingPathComponent("Contents/MacOS/my-agent-runner")
                 task.arguments = ["--data-dir", data.path]

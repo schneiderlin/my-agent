@@ -1,8 +1,50 @@
 (ns com.zihao.agent-account.interface.datalevin
-  "Identity checks for the Datalevin host."
+  "Offline conversion and identity checks for the candidate host."
   (:require [com.zihao.agent-account.service :as service]
             [clojure.string :as str]
-            [datalevin.core :as d]))
+            [datalevin.core :as d]
+            [next.jdbc :as jdbc]
+            [next.jdbc.result-set :as rs]))
+
+(defn- rows [db sql]
+  (jdbc/execute! db [sql] {:builder-fn rs/as-unqualified-lower-maps}))
+
+(defn- flag [value]
+  (case value 0 false 1 true (throw (ex-info "Invalid account flag" {}))))
+
+(defn import-users! [tx db]
+  (let [users (rows db "SELECT * FROM account_users")]
+    (d/transact! tx (mapv (fn [{:keys [user_id label role active created_at]}]
+                            {:user/id user_id :user/label label :user/role (keyword role)
+                             :user/active? (flag active) :user/created-at created_at}) users))
+    (into {} (map (juxt :runner_id :user_id)) (rows db "SELECT * FROM account_runners"))))
+
+(defn import-auth! [tx db]
+  (d/transact!
+   tx (vec (concat
+            (for [{:keys [kind value user_id]} (rows db "SELECT * FROM account_identities")]
+              {:identity/kind (keyword kind) :identity/value value :identity/user [:user/id user_id]})
+            (for [{:keys [id token_hash user_id created_at expires_at]} (rows db "SELECT * FROM account_sessions")]
+              {:login/id id :login/token-hash token_hash :login/user [:user/id user_id]
+               :login/created-at created_at :login/expires-at expires_at})
+            (for [{:keys [id token_hash user_id runner_id created_at revoked]} (rows db "SELECT * FROM account_credentials")]
+              {:credential/id id :credential/token-hash token_hash :credential/user [:user/id user_id]
+               :credential/runner [:runner/id runner_id] :credential/created-at created_at
+               :credential/revoked? (flag revoked)})
+            (for [{:keys [token_hash kind browser_hash user_id identity_value return_to runner_id user_code expires_at]}
+                  (rows db "SELECT * FROM account_grants")]
+              (cond-> {:grant/token-hash token_hash :grant/kind (keyword kind) :grant/expires-at expires_at}
+                browser_hash (assoc :grant/browser-hash browser_hash)
+                user_id (assoc :grant/user [:user/id user_id])
+                identity_value (assoc :grant/identity-value identity_value)
+                return_to (assoc :grant/return-to return_to)
+                runner_id (assoc :grant/runner-id runner_id)
+                user_code (assoc :grant/user-code user_code)))
+            (for [{:keys [identity_value sent_at]} (rows db "SELECT * FROM account_mail_cooldown")]
+              {:cooldown/address identity_value :cooldown/sent-at sent_at}))))
+  (when (seq (rows db "SELECT 1 FROM sqlite_master WHERE type='table' AND name='account_local'"))
+    (when-let [{:keys [credential_id]} (first (rows db "SELECT credential_id FROM account_local"))]
+      (d/transact! tx [{:store/key :main :store/local-credential [:credential/id credential_id]}]))))
 
 (defn- paired-identity [credential]
     (let [user (:credential/user credential)

@@ -5,15 +5,78 @@
             [clojure.test :refer [deftest is]]
             [com.zihao.agent-account.interface :as account]
             [com.zihao.agent-account.interface.datalevin :as auth]
+            [com.zihao.agent-model.model-provider :as models]
             [com.zihao.agent-runner-server.interface :as runner]
             [com.zihao.agent-session.interface :as session]
+            [com.zihao.agent-session.store :as legacy]
             [missionary.core :as m]
             [com.zihao.my-agent-missionary.backup :as backup]
             [com.zihao.my-agent-missionary.candidate :as candidate]
+            [com.zihao.my-agent-missionary.desktop-store :as desktop]
             [com.zihao.my-agent-missionary.server :as server]
             [com.zihao.my-agent-missionary.upgrade :as upgrade]
-            [datalevin.core :as d])
+            [datalevin.core :as d]
+            [next.jdbc :as jdbc])
   (:import [java.nio.file Files]))
+
+(deftest desktop-update-probes-an-independent-empty-profile
+  (let [dir (.toFile (Files/createTempDirectory "desktop-probe" (make-array java.nio.file.attribute.FileAttribute 0)))
+        root (doto (io/file dir "local/server") .mkdirs)]
+    (try
+      (is (thrown? Exception (desktop/probe! root)))
+      (with-open [_ (upgrade/instance-lock! root)]
+        (is (thrown? Exception (desktop/prepare! root nil))))
+      (is (not (.exists (io/file root "datalevin-only.edn"))))
+      (let [original (desktop/prepare! root nil)]
+        (spit (io/file dir "desktop-update-probe.marker") "")
+        (let [trial (desktop/probe! root)]
+          (is (not= (:desktop-generation original) (:desktop-generation trial)))
+          (is (= original (desktop/prepare! root nil)))
+          (is (not-any? #(str/ends-with? (.getName %) ".sqlite") (file-seq dir)))))
+      (finally (doseq [f (reverse (file-seq dir))] (io/delete-file f))))))
+
+(deftest desktop-upgrades-a-stopped-profile-once
+  (let [dir (.toFile (Files/createTempDirectory "desktop-history" (make-array java.nio.file.attribute.FileAttribute 0)))
+        root (io/file dir "server") origin "http://127.0.0.1:3466"
+        old (server/open! {:data-dir root :origin origin})
+        {:keys [user_id runner_id]} (try (account/local-start! (:accounts old)) (finally ((:shutdown! old))))
+        file (io/file root "server.sqlite") sql (legacy/open! (str file))
+        catalogue (models/service (str (io/file root "models.sqlite")))
+        provider (models/create-provider! catalogue user_id {:name "Test" :protocol :openai-chat-completions
+                                                             :base-url "https://example.invalid/v1"} "test-key")
+        marker (io/file root "datalevin-only.edn")]
+    (try
+      (legacy/create! sql "prior" {:user-id user_id :runner-id runner_id :config {:user-id user_id} :title "旧线程"})
+      (doseq [event [{:kind :input/queued :messages [{:text "读文件"}] :accepted-input? true}
+                     {:kind :turn/started :turn 0 :messages [{:text "读文件"}]}
+                     {:kind :round/started :turn 0 :round 0}
+                     {:kind :round/completed :turn 0 :round 0
+                      :result {:text "检查中" :content [] :tool-calls [{:id "tool" :name "read" :arguments {}}]}}
+                     {:kind :tool/completed :turn 0 :round 0 :id "tool" :output "旧文件内容"}
+                     {:kind :loop/ended :status :stopped}]]
+        (legacy/commit! sql "prior" event))
+      (jdbc/execute! sql ["CREATE TABLE unmapped (value TEXT)"])
+      (jdbc/execute! sql ["INSERT INTO unmapped VALUES ('must not lose')"])
+      (is (thrown? Exception (desktop/prepare! root nil)))
+      (is (not (.exists marker)))
+      (jdbc/execute! sql ["DROP TABLE unmapped"])
+      (let [before (Files/readAllBytes (.toPath file))
+            store (desktop/prepare! root nil)]
+        (dotimes [_ 2]
+          (is (= store (desktop/prepare! root nil)))
+          (let [host (server/open! (assoc store :store :datalevin :origin origin))]
+            (try
+              (is (= [user_id runner_id] ((juxt :user_id :runner_id) ((:local-start! host)))))
+              (is (= "旧线程" (get-in (session/read-progress (:db host) "prior") [:summary :title])))
+              (let [history (pr-str (legacy/load-session (:db host) "prior"))]
+                (doseq [text ["读文件" "检查中" "旧文件内容"]] (is (str/includes? history text))))
+              (is (= "test-key" (models/current-credential (:models host) user_id (:id provider))))
+              (finally ((:shutdown! host))))))
+        (is (java.util.Arrays/equals before (Files/readAllBytes (.toPath file))))
+        (io/delete-file (io/file (:data-dir store) "VERSION"))
+        (is (thrown? Exception (desktop/prepare! root nil)))
+        (is (thrown? Exception (server/open! {:data-dir root :origin origin}))))
+      (finally (doseq [f (reverse (file-seq dir))] (io/delete-file f))))))
 
 (deftest released-store-reopens-without-the-original-program
   (let [dir (.toFile (Files/createTempDirectory "released-store" (make-array java.nio.file.attribute.FileAttribute 0)))

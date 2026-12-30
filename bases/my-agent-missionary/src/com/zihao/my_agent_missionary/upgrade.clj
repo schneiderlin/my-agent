@@ -4,7 +4,7 @@
             [clojure.java.io :as io]
             [datalevin.core :as d])
   (:import [java.nio.channels FileChannel]
-           [java.nio.file Files LinkOption StandardOpenOption]))
+           [java.nio.file Files LinkOption StandardCopyOption StandardOpenOption]))
 
 (defn recovery [root program generation]
   (let [marker (io/file root "datalevin-only.edn")
@@ -12,7 +12,7 @@
     (cond
       (Files/notExists path no-links)
       (case program
-        :sqlite (if (every? #(Files/notExists (.toPath (io/file root %)) no-links) ["data.mdb" "VERSION"])
+        :sqlite (if (every? #(Files/notExists (.toPath (io/file root %)) no-links) ["data.mdb" "VERSION" "dtlv"])
                   :legacy :maintenance)
         :datalevin :verify
         :maintenance)
@@ -48,8 +48,10 @@
   (let [records (edn/read-string (str "[" (slurp file) "\n]"))]
     (ensure! (= 1 (count records))) (first records)))
 
+(defn instance-lock! [dir] (lock! (sibling dir ".instance.lock")))
+
 (defn exclusive-host! [dir start!]
-  (let [ch (lock! (sibling dir ".instance.lock"))]
+  (let [ch (instance-lock! dir)]
     (try
       (let [host (start!) stop (delay (try ((:shutdown! host)) (finally (.close ch))))]
         (assoc host :shutdown! #(force stop)))
@@ -64,5 +66,42 @@
                   (= released (:generation (read-state (io/file work "committed.edn"))))))
     released))
 
-(defn verify-store! [db generation]
-  (ensure! (= generation (get-in (d/entity db [:store/key :main]) [:store/import-manifest :binding :generation]))))
+(defn desktop-store [dir]
+  ;; The pointer is the commit point. Old Desktop versions also recognize it
+  ;; and refuse to write stale SQLite data after a downgrade.
+  (let [nested (io/file dir "dtlv") marker (io/file dir "datalevin-only.edn")
+        no-links (into-array LinkOption [LinkOption/NOFOLLOW_LINKS])
+        absent? #(Files/notExists (.toPath %) no-links)
+        {:keys [generation layout store]} (when-not (absent? marker) (read-state marker))]
+    (cond
+      (= :dtlv layout)
+      (let [target (io/file nested (str generation))]
+        (ensure! (and (= :datalevin store) (uuid? generation)
+                      (Files/isDirectory (.toPath nested) no-links) (Files/isDirectory (.toPath target) no-links)
+                      (every? #(let [p (.toPath (io/file target %))]
+                                 (and (Files/isRegularFile p no-links) (pos? (Files/size p)))) ["data.mdb" "VERSION"])))
+        {:data-dir target :desktop-generation generation})
+
+      (or (not (absent? marker)) (not (absent? (sibling dir ".cutover")))
+          (some #(not (absent? (io/file dir %))) ["data.mdb" "VERSION" "lock.mdb"]))
+      {:data-dir dir :generation (require-admission! {:data-dir dir})}
+
+      :else (do (ensure! (or (absent? nested)
+                             (and (Files/isDirectory (.toPath nested) no-links)
+                                  (Files/isRegularFile (.toPath (io/file nested "unpublished")) no-links))))
+                nil))))
+
+(defn publish! [dir generation]
+  (let [marker (io/file dir "datalevin-only.edn") tmp (io/file dir (str generation ".tmp"))]
+    (with-open [out (java.io.FileOutputStream. tmp)]
+      (.write out (.getBytes (pr-str {:store :datalevin :layout :dtlv :generation generation}) "UTF-8"))
+      (.sync (.getFD out)))
+    (Files/move (.toPath tmp) (.toPath marker)
+                (into-array StandardCopyOption [StandardCopyOption/ATOMIC_MOVE StandardCopyOption/REPLACE_EXISTING]))
+    (Files/deleteIfExists (.toPath (io/file dir "dtlv" "unpublished")))))
+
+(defn verify-store! [db {:keys [generation desktop-generation]}]
+  (let [main (d/entity db [:store/key :main])]
+    (if desktop-generation
+      (ensure! (= desktop-generation (:store/desktop-generation main)))
+      (ensure! (and (uuid? generation) (= generation (get-in main [:store/import-manifest :binding :generation])))))))

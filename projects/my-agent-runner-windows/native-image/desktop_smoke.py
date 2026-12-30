@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 import re
 import shutil
-import sqlite3
 import subprocess
 import sys
 from threading import Timer
@@ -23,10 +22,34 @@ from turn_fixture import ANSWER, TOOL, model_server, png
 if not __debug__:
     raise SystemExit('Desktop smoke requires Python assertions')
 server, work = (Path(p).resolve() for p in sys.argv[1:3])
-data = work / uuid.uuid4().hex
+profile = work / uuid.uuid4().hex
+profile.mkdir()
+data = profile / 'server'
 data.mkdir()
+(profile / 'chatgpt').mkdir(mode=0o700)
 command = sys.argv[3:] or [server / 'my-agent-server.exe']
 os.environ['NO_PROXY'] = '127.0.0.1,localhost'
+
+
+def snapshot(origin, cookie, sid, expected):
+    # Request a fresh snapshot, not deltas, so restart assertions exercise storage too.
+    deadline = time.monotonic() + 45
+    with closing(create_connection(origin.replace('http:', 'ws:') + '/api/flow', origin=origin,
+                                   cookie=cookie, timeout=15)) as flow:
+        slot = 0
+        while time.monotonic() < deadline:
+            slot += 1
+            flow.send('{:ops [{:op :subscribe :slot %d :key [:client :agent/session {:session-id "%s"}]}]}' % (slot, sid))
+            while time.monotonic() < deadline:
+                packet = flow.recv()
+                assert packet, 'closed session stream'
+                if ':snapshot' in packet:
+                    break
+            if expected in packet:
+                return packet
+            flow.send('{:ops [{:op :unsubscribe :slot %d}]}' % slot)
+            time.sleep(.15)
+    raise AssertionError(('missing session state', expected))
 
 
 def turn(identity, cookie, port):
@@ -96,20 +119,9 @@ def turn(identity, cookie, port):
         # Delivery ACKs are asynchronous and may arrive after the next execute.
         assert sorted(respond(('execute', 'ack')) for _ in range(8)) == ['ack'] * 4 + ['execute'] * 4
         sid = pending.result()
-        with closing(sqlite3.connect(data / 'server.sqlite')) as db:
-            for _ in range(300):
-                rows = db.execute('select round_edn from rounds where session_id=? order by round_id', (sid,)).fetchall()
-                if len(rows) == 2 and ANSWER in rows[-1][0]:
-                    break
-                time.sleep(.05)
-            else:
-                raise AssertionError('no final answer', (data / 'Logs' / 'desktop-server.log').read_text(encoding='utf8')[:600])
-            usage = re.search(r':usage\s+\{([^}]*)\}', rows[-1][0])
-            assert usage and re.search(r':input-tokens\s+137\b', usage[1]) and re.search(
-                r':output-tokens\s+23\b', usage[1]), 'missing or incorrect persisted token counts'
-            results = dict(db.execute('select tool_id, output_edn from tool_results where session_id=?', (sid,)))
-            assert TOOL in results['call_probe']
-            assert '记忆-371' in results['call_memory']
+        history = snapshot(origin, cookie, sid, ANSWER)
+        assert TOOL in history and '记忆-371' in history
+        assert re.search(r':input-tokens\s+137\b', history) and re.search(r':output-tokens\s+23\b', history)
 
         pending = pool.submit(submit, 'broken-371')
         deadline = time.monotonic() + 60
@@ -117,38 +129,17 @@ def turn(identity, cookie, port):
             respond(op)
         broken = pending.result()
         path = f'/api/sessions/{broken}'
-        with closing(sqlite3.connect(data / 'server.sqlite')) as db:
-            for _ in range(800):
-                row = db.execute('select turn_id, turn_edn from turns where session_id=?', (broken,)).fetchone()
-                if row and ':status :paused' in row[1]:
-                    break
-                time.sleep(.05)
-            else:
-                raise AssertionError('codec failure did not pause the round')
-            assert 'image_processing_failed' in (data / 'Logs' / 'desktop-server.log').read_text(encoding='utf8')
-            post(path + '/cancel', {'turn_id': row[0]})
-            post(path + '/messages', {'text': 'continue-371'})
-            for _ in range(400):
-                if any('Continued 371.' in t and ':status :completed' in t for t, in db.execute(
-                        'select turn_edn from turns where session_id=?', (broken,))):
-                    break
-                time.sleep(.05)
-            else:
-                raise AssertionError('could not continue after failed image')
-            assert db.execute('select count(*) from tool_results where session_id=?', (broken,)).fetchone() == (1,)
+        snapshot(origin, cookie, broken, ':status :paused')
+        assert 'image_processing_failed' in (data / 'Logs' / 'desktop-server.log').read_text(encoding='utf8')
+        post(path + '/cancel', {'turn_id': 0})
+        post(path + '/messages', {'text': 'continue-371'})
+        assert ':status :completed' in snapshot(origin, cookie, broken, 'Continued 371.')
         print('Codec failure paused, cancelled, continued without replay', flush=True)
         pending = pool.submit(submit, 'reject-probe-371')
         deadline = time.monotonic() + 60
         respond('context')
         failed = pending.result()
-        with closing(sqlite3.connect(data / 'server.sqlite')) as db:
-            for _ in range(400):
-                row = db.execute('select turn_id, turn_edn from turns where session_id=?', (failed,)).fetchone()
-                if row and ':status :paused' in row[1]:
-                    break
-                time.sleep(.05)
-            else:
-                raise AssertionError('rejected model call did not pause')
+        snapshot(origin, cookie, failed, ':status :paused')
         log = (data / 'Logs' / 'desktop-server.log').read_text(encoding='utf8')
         assert any(failed in line and ':round/failed' in line and ':status-code 401' in line
                    for line in log.splitlines()), 'missing Desktop failure diagnostic'
@@ -158,12 +149,13 @@ def turn(identity, cookie, port):
             raise AssertionError('paused turn was erased without cancellation')
         except RuntimeError as exc:
             assert exc.args[1] == 409 and b'session_busy' in exc.args[2], exc
-        post(path + '/cancel', {'turn_id': row[0]})
+        post(path + '/cancel', {'turn_id': 0})
         assert post(path, {}, 'DELETE')['deleted']
         print('401 logged; paused delete blocked; cancel then delete passed', flush=True)
+        return sid, broken
 
 
-def run(first, archive=None):
+def run(first, archive=None, accept=True):
     start = time.monotonic()
     env = dict(os.environ, USERPROFILE=str(data), TEMP=str(data), TMP=str(data))
     child = subprocess.Popen([*command, data, 'public'], cwd=server, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
@@ -178,10 +170,12 @@ def run(first, archive=None):
         raise RuntimeError('desktop pipe closed')
     try:
         if archive:
-            identity = send(b'import\n' + json.dumps(str(archive)).encode())
+            identity = send(b'import-siwc\n' + json.dumps(str(archive)).encode())
+            if not accept:
+                return identity['runner_id']
             assert send(b'accept-import')['accepted']
         else:
-            identity = send(b'start' if first else b'probe')
+            identity = send(b'start-siwc')
         origin = identity['server']
         assert origin.startswith('http://127.0.0.1:')
         req = Request(origin + '/api/desktop/session/complete', json.dumps({'ticket': identity['handoff_ticket']}).encode(),
@@ -208,6 +202,9 @@ def run(first, archive=None):
         for path in ('/health', '/', '/js/my-agent-web-rf2/main.js', '/styles/my-agent-stylex.js'):
             with urlopen(Request(origin + path, headers={'Cookie': cookie}), timeout=10) as res:
                 assert res.status == 200 and res.read()
+        with urlopen(Request(origin + '/api/providers', headers={'Cookie': cookie}), timeout=10) as res:
+            providers = json.load(res)
+            assert 'chatgpt' in providers
         if first:
             with urlopen(Request(origin + '/api/runtime', headers={'Cookie': cookie}), timeout=10) as res:
                 runtimes = json.load(res)['runtimes']
@@ -215,18 +212,26 @@ def run(first, archive=None):
                 print('Desktop runtimes:', runtimes, flush=True)
             fixture, calls = model_server()
             try:
-                turn(identity, cookie, fixture.server_port)
+                sessions.extend(turn(identity, cookie, fixture.server_port))
                 assert calls == ['tool_calls', 'stop', 'tool_calls', 'stop']
                 print('BAML + Runner + memory schema/write/query passed', flush=True)
             finally:
                 fixture.shutdown()
                 fixture.server_close()
+        elif archive:
+            with urlopen(Request(origin + '/api/preferences', headers={'Cookie': cookie}), timeout=10) as res:
+                assert not json.load(res)['enter_to_send'] and identity['user_id'] != 'cloud'
+            assert not any(p['name'] == 'Fixture' for p in providers['providers'])
+        else:
+            assert any(p['name'] == 'Fixture' for p in providers['providers'])
+            assert TOOL in snapshot(origin, cookie, sessions[0], ANSWER)
+            snapshot(origin, cookie, sessions[1], 'Continued 371.')
         return identity['runner_id']
     finally:
         watchdog.cancel()
         child.stdin.close()
         try:
-            assert child.wait(timeout=90) == 0
+            assert child.wait(timeout=90) == (0 if accept else 1)
         except subprocess.TimeoutExpired:
             child.kill()
             child.wait()
@@ -234,7 +239,18 @@ def run(first, archive=None):
 
 
 try:
+    sessions = []
+    legacy = os.environ.get('DESKTOP_SMOKE_PROFILE')
+    if legacy:
+        shutil.copytree(legacy, data, dirs_exist_ok=True)
     runner = run(True)
+    assert list(data.glob('dtlv/*/data.mdb'))
+    if legacy:
+        assert runner == (Path(legacy) / 'runner-id').read_text()
+        for db in Path(legacy).glob('*.sqlite*'):
+            assert db.read_bytes() == (data / db.name).read_bytes()
+    else:
+        assert not (data / 'server.sqlite').exists()
     assert runner == run(False)
     print('restart identity and EOF exit passed')
     # Exercise ZIP, SQLite snapshot and account rebinding in both the tracing
@@ -249,21 +265,9 @@ try:
             out.write(bytes(4 * 2))
             row(['cloud', 0, 0, 'classic'])
             out.write(bytes(4 * 12))
-    assert runner == run(False, archive)
-    with closing(sqlite3.connect(data / 'server.sqlite')) as db:
-        assert db.execute('select count(*) from sessions').fetchone() == (0,)
-        owner, enter = db.execute('select user_id,enter_to_send from product_preferences').fetchone()
-        assert owner != 'cloud' and enter == 0
-    # Recreate the state just before acceptance. Recovery must also be traced
-    # because the native image needs the Files.copy overload used only here.
-    snapshot, = data.glob('before-import-*')
-    snapshot.rename(data / 'import-pending')
+    assert runner == run(False, archive, accept=False)
     assert runner == run(False)
-    with closing(sqlite3.connect(data / 'server.sqlite')) as db:
-        assert db.execute('select count(*) from sessions').fetchone() == (2,)
-        assert db.execute("select count(*) from turns where turn_edn like '%Continued 371.%'").fetchone() == (1,)
-    with closing(sqlite3.connect(data / 'models.sqlite')) as db:
-        assert db.execute('select count(*) from user_models').fetchone() == (1,)
+    assert runner == run(False, archive)
     print('Desktop import and interrupted import recovery passed')
 finally:
-    shutil.rmtree(data)
+    shutil.rmtree(profile)

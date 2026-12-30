@@ -78,11 +78,12 @@ bin/test-one project:my-agent-missionary ns:com.zihao.agent-model.chatgpt-respon
 bash projects/my-agent-runner-macos/test-native.sh
 ```
 
-Fresh Desktop data starts with the legacy SQLite store. Migrated data requires
-the matching Datalevin program and admission records. Never copy a live database
-or a migration marker into a fresh checkout. The product test uses a disposable
-Datalevin store. The ChatGPT tests use simulated credentials and responses.
-ChatGPT plan access is separate from My Agent login and off by default.
+Mac and Windows Desktop start with Datalevin. On first launch with SQLite data,
+Desktop converts a private copy, reopens it and checks the history before switching.
+It keeps the SQLite files untouched. If conversion fails, keep the whole profile
+and resolve the error before retrying. Never copy a live database or a marker alone.
+ChatGPT plan access is separate from My Agent login. Set `MY_AGENT_DESKTOP_SIWC=0`
+to disable it. The ChatGPT tests use simulated credentials and responses.
 
 ### Keep a test JVM warm
 

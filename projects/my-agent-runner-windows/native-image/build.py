@@ -38,8 +38,33 @@ java = [graal / 'java.exe', '--enable-native-access=ALL-UNNAMED', '-XX:TieredSto
 run('Clojure AOT', [*java, f'-Dclojure.compile.path={classes}', '-Dclojure.compiler.direct-linking=true',
                     '-cp', classpath(classes, here), 'clojure.lang.Compile', 'desktop-main'])
 run('AOT jar', [graal / 'jar.exe', 'cf0', compiled, '-C', classes, '.'])
+# Trace the same first-launch conversion that the installed executable must pass.
+legacy = work / 'legacy-profile'
+run('seed stopped SQLite profile', [*java, '-cp', classpath(compiled), 'clojure.main', '-e', '''
+(require '[com.zihao.my-agent-missionary.server :as server]
+         '[com.zihao.agent-account.interface :as account]
+         '[com.zihao.agent-session.store :as sessions])
+(let [host (server/open! {:data-dir "legacy-profile" :origin "http://127.0.0.1:1" :store :sqlite})]
+  (try
+    (let [{:keys [user_id runner_id]} (account/local-start! (:accounts host))]
+      (sessions/create! (sessions/open! "legacy-profile/server.sqlite") "before-upgrade" {:user-id user_id :runner-id runner_id
+                        :config {:user-id user_id} :title "Before upgrade"})
+      (spit "legacy-profile/runner-id" runner_id))
+    (finally ((:shutdown! host)))))
+(shutdown-agents)
+'''])
+env['DESKTOP_SMOKE_PROFILE'] = str(legacy)
+# Exercise packaged channel initialization during tracing and native smoke.
+# Without it Graal misses the reflective RSA public-key constructor.
+channel = work / 'desktop-channel.json'
+public_key = subprocess.check_output([
+    'powershell.exe', '-NoProfile', '-Command',
+    '$rsa = [Security.Cryptography.RSACryptoServiceProvider]::new(3072); '
+    '$rsa.PersistKeyInCsp = $false; $rsa.ToXmlString($false)'], text=True).strip()
+channel.write_text(json.dumps(dict(enabled=True, isolated=False, publicKey=public_key,
+                                   version='0.0.0', source='https://example.invalid/manifest.json')), encoding='utf8')
 smoke = [sys.executable, '-B', here / 'desktop_smoke.py', stage, tempfile.gettempdir()]
-traced = [*java, f'-agentlib:native-image-agent=config-merge-dir={metadata}',
+traced = [*java, f'-Dmy-agent.desktop-resources={work}', f'-agentlib:native-image-agent=config-merge-dir={metadata}',
           '-cp', classpath(compiled), 'desktop_main']
 run('trace desktop + BAML + memory', [*smoke, *traced])
 run('trace tailnet', [sys.executable, '-B', here / 'tailnet_smoke.py', stage, *traced])
@@ -108,6 +133,7 @@ run('embed server UTF-8 manifest', ['mt.exe', '-nologo', '-manifest', here / 'se
 # checkout can prevent its children from writing to a normal user profile.
 with tempfile.TemporaryDirectory() as install:
     payload = shutil.copytree(stage, Path(install) / '中文 Desktop' / 'resources' / 'server')
+    shutil.copyfile(channel, payload.parent / channel.name)
     run('native BAML panic decode', [payload / 'my-agent-server.exe', '--check-baml'], cwd=install)
     run('native desktop smoke', [sys.executable, '-B', here / 'desktop_smoke.py', payload, install])
     run('native tailnet smoke', [sys.executable, '-B', here / 'tailnet_smoke.py', payload])
