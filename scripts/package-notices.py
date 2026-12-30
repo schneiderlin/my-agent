@@ -105,8 +105,8 @@ def main():
             rust_notices(output)
     else:
         shutil.copytree(ROOT / 'third_party', dest / 'third_party', dirs_exist_ok=True)
-        for file in ['LICENSE', 'THIRD_PARTY_NOTICES.md', 'components/agent-flow/epl-v10.html',
-                     'components/agent-flow/src/com/zihao/agent_flow/wire_edn.cljs']:
+        for file in ['LICENSE', 'THIRD_PARTY_NOTICES.md', 'components/flow-transport/epl-v10.html',
+                     'components/flow-transport/src/com/zihao/flow_transport/wire_edn.cljs']:
             shutil.copyfile(ROOT / file, dest / Path(file).name)
         for name in ['re-frame-component', 're-frame-playbook']:
             shutil.copyfile(ROOT / 'components' / name / 'LICENSE', dest / f'{name}-LICENSE')

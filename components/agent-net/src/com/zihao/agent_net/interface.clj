@@ -6,7 +6,6 @@
    learning that the link is simulated."
   (:require [com.zihao.agent-net.channel :as channel]
             [com.zihao.agent-net.channel.jvm :as channel-jvm]
-            [com.zihao.agent-net.channel.ring :as channel-ring]
             [com.zihao.agent-net.conditions :as network]
             [com.zihao.agent-net.http :as http]))
 
@@ -39,26 +38,6 @@
   (channel/encode channel encode))
 
 ;; Platform adapters.
-(defn wrap-websocket-keepalive
-  "Wrap the host's sync or async Ring handler once, before starting Jetty.
-   Ping every 20s, below Jetty's 30s idle timeout, without sending application data."
-  [handler]
-  (channel-ring/wrap-keepalive handler))
-
-(defn ring-channel
-  "Adapts a Ring WebSocket socket to a text channel (Server side only).
-
-  Parameters:
-  - `socket` — `ring.websocket` socket; Ring already reports local write
-    completion through the channel's callback shape, so the outbound path needs
-    no adaptation.
-  - `close!` — zero-argument teardown the host supplies; the socket may only
-    close after the host released its own registration and worker.
-
-  Returns: channel map `{:send! ... :close! close!}`."
-  [socket close!]
-  (channel-ring/channel socket close!))
-
 (defn jvm-channel
   "Adapts a `java.net.http.WebSocket` to a text channel (Runner client side).
 

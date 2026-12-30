@@ -12,8 +12,8 @@ prose shorthand.
 | Prose name | Brick / project | Namespace |
 | --- | --- | --- |
 | `baml_relay.clj`, `baml_agent.clj`, `model_request_server.clj`, `model_provider/` | `components/agent-model` | `com.zihao.agent-model.*` |
-| `flow_transport.clj`, `snapshot_delta.cljc` | `components/agent-flow` | `com.zihao.agent-flow.*` |
-| `interface/browser.cljs` | `components/agent-flow` | `com.zihao.agent-flow.interface.browser` |
+| `snapshot_delta.cljc` | `components/agent-flow` | `com.zihao.agent-flow.*` |
+| `flow_transport.clj`, `interface/browser.cljs` | `components/flow-transport` | `com.zihao.flow-transport.interface`, `com.zihao.flow-transport.interface.browser` |
 | `net/` | `components/agent-net` | `com.zihao.agent-net.*` |
 | `session/` (`loop`, `store`, `registry`, `compaction`, `message`, `turn_event`) | `components/agent-session` | `com.zihao.agent-session.*` |
 | `session/state.cljc`, `model_request.cljc` | `components/agent-session-state` | `com.zihao.agent-session-state.*` |

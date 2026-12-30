@@ -2,7 +2,8 @@
   "Authenticated, bounded WS ingress. Socket lifetime never owns session execution."
   (:require [com.zihao.agent-account.interface :as accounts]
             [clojure.edn :as edn]
-            [com.zihao.agent-flow.interface :as flow]
+            [com.zihao.flow-transport.interface :as flow]
+            [com.zihao.flow-transport.interface.ring :as flow-ring]
             [com.zihao.agent-net.interface :as net]
             [missionary.core :as m]
             [ring.websocket :as ws]
@@ -39,7 +40,7 @@
             (if @closed?
               ((:unregister! registered))
               (let [created (make-link (:identity registered)
-                             (update (net/ring-channel s close!)
+                             (update (flow-ring/channel s close!)
                                      :send! (:wrap-send conditions)))]
                 (reset! link created)
                 (when @closed? ((:cancel! created))))))

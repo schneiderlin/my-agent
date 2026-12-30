@@ -1,7 +1,7 @@
-(ns com.zihao.agent-flow.wire-edn-test
+(ns com.zihao.flow-transport.wire-edn-test
   (:require [cljs.reader :as reader]
             [cljs.test :refer-macros [deftest is]]
-            [com.zihao.agent-flow.wire-edn :as wire]))
+            [com.zihao.flow-transport.wire-edn :as wire]))
 
 (deftest same-values-as-cljs-reader
   (let [output (apply str (repeat 256 "code: \"quoted\" \\escaped\\\t\r\n中文 😀\n"))

@@ -1,6 +1,5 @@
-(ns com.zihao.agent-net.channel.ring
-  "Ring WebSocket socket -> text channel. Server-side only, so nothing the
-   Runner ships is pulled into Ring."
+(ns com.zihao.flow-transport.interface.ring
+  "Server-side Ring WebSocket text channels and keepalive."
   (:require [ring.websocket :as ws]
             [ring.websocket.keepalive :as keepalive])
   (:import [java.util.concurrent ScheduledThreadPoolExecutor ThreadFactory]))

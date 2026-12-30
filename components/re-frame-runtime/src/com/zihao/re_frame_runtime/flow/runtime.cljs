@@ -1,7 +1,7 @@
 (ns com.zihao.re-frame-runtime.flow.runtime
   "Owner-counted Missionary resources. Canceling observation never cancels execution."
   (:require [re-frame.core :as rf]
-            [com.zihao.agent-flow.interface.browser :as transport]
+            [com.zihao.flow-transport.interface.browser :as transport]
             [missionary.core :as m])
   (:import (missionary Cancelled)))
 

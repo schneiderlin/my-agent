@@ -1,4 +1,4 @@
-(ns com.zihao.agent-flow.flow-transport
+(ns com.zihao.flow-transport.interface
   "Multiplexed EDN flows. Local write completion gates transfer, never peer ACK."
   (:require [missionary.core :as m])
   (:import (missionary Cancelled)
@@ -6,7 +6,7 @@
 
 (defn serve!
   "One serial task owns every slot on one socket. `text-channel` is a
-   `com.zihao.agent-net.channel` link: its :send! reports local write completion and its :close!
+   duplex text link: its :send! reports local write completion and its :close!
    tears the socket down. Conditions sit below the channel, so this protocol
    never learns why a write was slow or failed.
    receive! accepts {:acks n :ops [{:op :subscribe/:unsubscribe :slot s :key k}]}.

@@ -11,6 +11,13 @@ before starting development or building Desktop on either platform:
 git submodule update --init -- components/re-frame-workspace
 ```
 
+`components/flow-transport` is an unmodified snapshot of Synapse at
+`ceb98b6ff35c67a4eabece1c42783beed6f02761`. Change the transport upstream.
+To refresh from a clean checkout, replace the directory with the contents of
+`git -C ../synapse archive <revision> components/flow-transport`, update the
+revision here and include deletions in the same commit. Building needs no
+access to Synapse.
+
 ## Build locally on Apple Silicon
 
 Use Corretto 21.0.12.1, Clojure CLI 1.12.6.1673, clj-kondo 2026.08.04,

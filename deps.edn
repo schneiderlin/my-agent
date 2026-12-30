@@ -58,6 +58,7 @@
       day8/reagent-slim]},
     org.clojure/clojure #:mvn{:version "1.12.3"},
     org.clojure/clojurescript #:mvn{:version "1.12.145"},
+    poly/flow-transport #:local{:root "components/flow-transport"},
     poly/agent-flow #:local{:root "components/agent-flow"},
     poly/agent-learning #:local{:root "components/agent-learning"},
     poly/agent-model #:local{:root "components/agent-model"},

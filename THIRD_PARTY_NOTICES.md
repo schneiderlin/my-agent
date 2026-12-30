@@ -7,10 +7,10 @@ also provide the source of any covered changes they make.
 
 ## Source and web assets
 
-- `components/agent-flow/src/com/zihao/agent_flow/wire_edn.cljs` modifies
+- `components/flow-transport/src/com/zihao/flow_transport/wire_edn.cljs` modifies
   [tools.reader 1.5.2](https://github.com/clojure/tools.reader/tree/v1.5.2)
   (Nicola Mometto, Rich Hickey and contributors, EPL-1.0). Its header records
-  the changes. The full modified source and `components/agent-flow/epl-v10.html`
+  the changes. The full modified source and `components/flow-transport/epl-v10.html`
   accompany Desktop under `licenses`.
 - [re-frame-component](https://github.com/schneiderlin/re-frame-component/tree/d4d1106e2fe081438843e1861cf1f18f59916a66)
   and [re-frame-playbook](https://github.com/schneiderlin/re-frame-playbook/tree/38a96fb3b83cfc06ee768d0cd3c2f56629579fde)

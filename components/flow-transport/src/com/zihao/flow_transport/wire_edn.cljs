@@ -11,7 +11,7 @@
 
 (ns ^{:doc "An EDN reader in clojure"
       :author "Bronsa"}
-  com.zihao.agent-flow.wire-edn
+  com.zihao.flow-transport.wire-edn
   (:refer-clojure :exclude [read read-string char default-data-readers])
   (:require [cljs.reader :as reader]
             [cljs.tools.reader.impl.errors :as err]

@@ -1,5 +1,4 @@
 {:paths ["src"]
- :deps {ring/ring-core {:mvn/version "1.15.3"}
-        org.ring-clojure/ring-websocket-middleware {:mvn/version "0.2.1"}}
+ :deps {ring/ring-core {:mvn/version "1.15.3"}}
  :aliases {:test {:extra-paths ["test"]
                   :extra-deps {}}}}

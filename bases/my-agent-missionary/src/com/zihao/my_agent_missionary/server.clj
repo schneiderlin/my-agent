@@ -11,6 +11,7 @@
             [clojure.edn :as edn]
             [clojure.java.io :as io]
             [com.zihao.agent-graph.interface :as graph]
+            [com.zihao.flow-transport.interface.ring :as flow-ring]
             [com.zihao.agent-net.interface :as network]
             [com.zihao.my-agent-missionary.admin :as admin]
             [com.zihao.my-agent-missionary.agent-definition :as host-definition]
@@ -538,7 +539,7 @@
         (throw (ex-info "Unknown store" {:code :maintenance}))))))
 
 (defn listen! [handler host port]
-  (jetty/run-jetty (network/wrap-websocket-keepalive handler)
+  (jetty/run-jetty (flow-ring/wrap-keepalive handler)
                    {:host host :port port :join? false :async? true
                     :ws-max-text-size (* 32 1024 1024)}))
 

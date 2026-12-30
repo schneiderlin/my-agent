@@ -10,7 +10,7 @@ wire keys. See
 [docs/decisions/my-agent-web-wire-contract.md](../../docs/decisions/my-agent-web-wire-contract.md).
 
 The surface registers its session folds with [re-frame-runtime](../re-frame-runtime/README.md).
-[agent-flow](../agent-flow/README.md) owns the browser and server EDN transport.
+[flow-transport](../flow-transport/README.md) owns the browser and server EDN transport.
 
 ## Conversation events
 

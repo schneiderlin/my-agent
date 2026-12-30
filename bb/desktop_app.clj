@@ -87,7 +87,7 @@
 (defrule resources []
   (let [worker (intelligence) js (cljs/release ui)]
     (doseq [p ["LICENSE" "THIRD_PARTY_NOTICES.md" "package-lock.json" "node_modules/.package-lock.json"
-               "components/agent-flow/epl-v10.html" "components/agent-flow/src/com/zihao/agent_flow/wire_edn.cljs"
+               "components/flow-transport/epl-v10.html" "components/flow-transport/src/com/zihao/flow_transport/wire_edn.cljs"
                "components/re-frame-component/LICENSE" "components/re-frame-playbook/LICENSE"]]
       (rt/file p))
     (rt/directory "third_party")

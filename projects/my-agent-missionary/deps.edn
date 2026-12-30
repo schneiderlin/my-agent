@@ -27,6 +27,7 @@
         poly/agent-runner-server {:local/root "../../components/agent-runner-server"}
         poly/agent-account {:local/root "../../components/agent-account"}
         poly/agent-model {:local/root "../../components/agent-model"}
+        poly/flow-transport {:local/root "../../components/flow-transport"}
         poly/agent-flow {:local/root "../../components/agent-flow"}
         poly/agent-net {:local/root "../../components/agent-net"}
         poly/missionary-test-support {:local/root "../../components/missionary-test-support"}}
@@ -72,6 +73,7 @@
                        "../../components/agent-runner-server/test"
                        "../../components/agent-account/test"
                        "../../components/agent-model/test"
+                       "../../components/flow-transport/test"
                        "../../components/agent-flow/test"
                        "../../components/agent-net/test"
                        "../../.runtime/baml-relay/classes"

@@ -1,8 +1,8 @@
-(ns com.zihao.agent-flow.interface.browser
+(ns com.zihao.flow-transport.interface.browser
   "Shared browser transport: cold discrete slots on one EDN WebSocket per URL.
    Resource owners decide whether to reconnect; the transport never replays."
   (:require [clojure.string :as str]
-            [com.zihao.agent-flow.wire-edn :as edn]
+            [com.zihao.flow-transport.wire-edn :as edn]
             [missionary.core :as m]))
 
 (defonce ^:private connections (atom {}))

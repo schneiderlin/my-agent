@@ -1,0 +1,5 @@
+{:paths ["src"]
+ :deps {missionary/missionary {:mvn/version "b.46"}
+        ring/ring-core {:mvn/version "1.15.3"}
+        org.ring-clojure/ring-websocket-middleware {:mvn/version "0.2.1"}}
+ :aliases {:test {:extra-paths ["test"]}}}

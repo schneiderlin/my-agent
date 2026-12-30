@@ -27,7 +27,7 @@
                (fs/path win "native") (fs/path win ".runtime/offline/openssl") (fs/path win ".runtime/offline/ripgrep")]]
     (rt/directory dir))
   (doseq [file ["LICENSE" "THIRD_PARTY_NOTICES.md" "projects/code-intelligence/package.clj"
-                "components/agent-flow/epl-v10.html" "components/agent-flow/src/com/zihao/agent_flow/wire_edn.cljs"
+                "components/flow-transport/epl-v10.html" "components/flow-transport/src/com/zihao/flow_transport/wire_edn.cljs"
                 "components/re-frame-component/LICENSE" "components/re-frame-playbook/LICENSE"
                 "components/my-agent-runner-ui/resources/public/my-agent-runner-ui/styles.css"
                 "projects/my-agent-runner-macos/assets/AppIcon.png"]]
