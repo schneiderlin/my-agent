@@ -612,7 +612,8 @@
             :mail_invalid_sender)))
       (let [payload (if sender
                       (mail/message {:user-id user-id :from-thread from-thread :from-handle (second (:thread/handle-key sender))
-                                     :origin origin :to-thread session-id :text text})
+                                     :origin origin :to-thread session-id :text text
+                                     :images (:images request) :attachments (:attachments request)})
                       (assoc (dissoc message :delivery :time) :source {:kind kind}))
             value (cond-> payload time (assoc :time time))]
         value)))

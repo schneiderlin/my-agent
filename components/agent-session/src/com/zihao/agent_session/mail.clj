@@ -16,7 +16,7 @@
 (defn- fail! [code message data]
   (throw (ex-info message (merge {:code code} data))))
 
-(defn message [{:keys [user-id from-thread from-handle to-thread text origin]}]
+(defn message [{:keys [user-id from-thread from-handle to-thread text origin images attachments]}]
   (when-not (and (string? user-id) (not (str/blank? user-id)))
     (fail! :mail_invalid_sender "Mail requires the owning account." {}))
   (when-not (and (string? from-thread) (not (str/blank? from-thread)))
@@ -35,7 +35,9 @@
              {:codepoints length})))
   ;; The sender's own reference, stamped here so nothing downstream can choose
   ;; it. A Thread created before handles existed still names itself by its id.
-  {:text text
-   :source (state/thread-source (state/thread-reference {:id from-thread
-                                                         :handle from-handle})
-                                origin)})
+  (cond-> {:text text
+           :source (state/thread-source (state/thread-reference {:id from-thread
+                                                                 :handle from-handle})
+                                        origin)}
+    (seq images) (assoc :images images)
+    (seq attachments) (assoc :attachments attachments)))

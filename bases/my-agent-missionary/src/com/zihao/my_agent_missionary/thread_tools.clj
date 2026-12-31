@@ -87,9 +87,12 @@ You can work with other Threads.
   (tool-definition
     send-tool-name
     (str "Send a message to another Thread: the name returned by spawn_thread, or the name in a "
-         "`[from <name>]` line. `queued` confirms local storage only. You can send while the Thread is creating.")
+         "`[from <name>]` line. `queued` confirms local storage only. You can send while the Thread is creating. "
+         "Attachments are optional IDs from this conversation or a Provider reply.")
     {"to" {"type" "string" "description" "The other Thread's name."}
-     "text" {"type" "string" "description" "What to say."}}
+     "text" {"type" "string" "description" "What to say."}
+     "attachments" {"type" "array" "items" {"type" "string"}
+                    "description" "Optional attachment IDs, at most 8 and 30 MB total."}}
     ["to" "text"]))
 
 (def read-tool
@@ -172,7 +175,7 @@ You can work with other Threads.
    `parent` is this Thread's own identity. It is handed to `spawn!` whole: what a
    child inherits and the parent edge it records are the base's decision, not
    something this namespace enumerates field by field."
-  [{:keys [sessions-ref spawn! parent conn]}]
+  [{:keys [sessions-ref spawn! external-spawn! send-message! parent conn provider-readers]}]
   (let [{:keys [session-id config]} parent
         user-id (:user-id config)
         personal? #(= :personal (:thread/kind %))
@@ -180,7 +183,9 @@ You can work with other Threads.
                 (let [reader (fn [id req] ((:read-thread! @sessions-ref) uid (assoc req :id id)))]
                   (if conn
                     (collaboration/read @conn uid (:thread request) personal?
-                                        (zipmap [:native :dsh :agy] (repeat reader)) request)
+                                        (merge (zipmap [:native :dsh :agy] (repeat reader))
+                                               provider-readers)
+                                        request)
                     ((:read-thread! @sessions-ref) uid request))))]
     {spawn-tool-name
      (fn [context call]
@@ -193,45 +198,74 @@ You can work with other Threads.
            (when (str/blank? task)
              (fail! :thread_tool_invalid
                     "spawn_thread requires a task: the new Thread has no other context."))
-           (let [sessions (cond-> @sessions-ref
-                            conn (assoc :reserve! (partial delivery/spawn! conn (delivery/input user-id session-id context call task))))
-                 created (m/? ((spawn! sessions) parent
-                              {:title name :handle name :task task
-                               :origin (origin context call)
-                               :agent_id (spawn-override args "agent_id")
-                               :workdir (spawn-override args "workdir")
-                               :model_id (spawn-override args "model_id")}))]
+           (let [overrides {:title name :handle name :task task
+                            :origin (origin context call)
+                            :agent_id (spawn-override args "agent_id")
+                            :workdir (spawn-override args "workdir")
+                            :model_id (spawn-override args "model_id")}
+                 created (if external-spawn!
+                           (m/? (m/via m/blk
+                                        (external-spawn! parent
+                                                         (assoc overrides :name name)
+                                                         context call)))
+                           (let [sessions (cond-> @sessions-ref
+                                            conn (assoc :reserve! (partial delivery/spawn! conn (delivery/input user-id session-id context call task))))]
+                             (m/? ((spawn! sessions) parent overrides))))]
              (cond-> {:ref (session-state/thread-display
                     (session-state/thread-reference {:id (:thread-id created)
                                                      :handle (:handle created)
                                                      :title name}))}
-               conn (assoc :status "creating"))))))
+               (or conn external-spawn!) (assoc :status "creating"))))))
 
      send-tool-name
      (fn [context call]
        (m/sp
          (let [args (:args call)
                to (text (arg args "to"))
-               body (arg args "text")]
+               body (arg args "text")
+               attachments (let [xs (arg args "attachments")]
+                             (cond
+                               (nil? xs) []
+                               (and (vector? xs) (every? string? xs) (<= (count xs) 8)) xs
+                               :else (fail! :thread_tool_invalid
+                                            "send_message attachments must be an array of at most 8 strings.")))]
            (when (str/blank? to)
              (fail! :thread_tool_invalid "send_message requires the other Thread's name."))
            (when-not (and (string? body) (not (str/blank? body)))
              (fail! :thread_tool_invalid "send_message requires non-blank text."))
-           (if conn
-             (let [target (m/? (m/via m/blk (delivery/send! conn (delivery/input user-id session-id context call body) to)))]
+           (cond
+             send-message!
+             (let [target (m/? (m/via m/blk
+                                       (send-message! {:user-id user-id
+                                                       :from-thread session-id
+                                                       :to to :text body :attachments attachments
+                                                       :context context :call call})))]
                {:status "queued" :ref (session-state/thread-display (session-state/thread-reference target))})
-             (let [target (or ((:session-by-handle @sessions-ref) user-id to)
+
+             conn
+             (do
+               (when (seq attachments)
+                 (fail! :thread_unsupported "This Thread does not support message attachments."))
+               (let [target (m/? (m/via m/blk (delivery/send! conn (delivery/input user-id session-id context call body) to)))]
+               {:status "queued" :ref (session-state/thread-display (session-state/thread-reference target))})
+               )
+
+             :else
+             (do
+               (when (seq attachments)
+                 (fail! :thread_unsupported "This Thread does not support message attachments."))
+               (let [target (or ((:session-by-handle @sessions-ref) user-id to)
                             (fail! :unknown_thread
                                    (str "Unknown Thread '" to "'. Use the name spawn_thread returned, "
                                         "or the name in a `[from <name>]` line.")))
-                 _ (m/? ((:send-message! @sessions-ref)
-                         {:kind :agent :user-id user-id :session-id (:id target)
-                          :origin (origin context call)
-                          :from-thread session-id :text body}))]
-             ;; The resolved Thread, never the name the model typed: a handle
-             ;; that resolved to nothing has already failed above, and the
-             ;; receipt is the one place that says which Thread got the mail.
-             {:ref (session-state/thread-display (session-state/thread-reference target))})))))
+                   _ (m/? ((:send-message! @sessions-ref)
+                           {:kind :agent :user-id user-id :session-id (:id target)
+                            :origin (origin context call)
+                            :from-thread session-id :text body}))]
+               ;; The resolved Thread, never the name the model typed: a handle
+               ;; that resolved to nothing has already failed above, and the
+               ;; receipt is the one place that says which Thread got the mail.
+               {:ref (session-state/thread-display (session-state/thread-reference target))}))))))
 
      list-tool-name
      (fn [_context call]

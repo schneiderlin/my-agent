@@ -6,6 +6,7 @@
             [com.zihao.agent-net.interface :as network]
             [com.zihao.my-agent-missionary.agent-definition :as definition]
             [com.zihao.my-agent-missionary.agent-mcp :as mcp]
+            [com.zihao.my-agent-missionary.external-provider :as external-provider]
             [com.zihao.my-agent-missionary.graph-transport :as transport]
             [com.zihao.my-agent-missionary.native-delivery :as delivery]
             [com.zihao.my-agent-missionary.runner-plugins :as plugins]
@@ -191,13 +192,15 @@
             timer (when live? (java.util.concurrent.Executors/newSingleThreadScheduledExecutor))
             revision (atom 0)
             stop-graph! (atom nil)
+            stop-provider! (atom nil)
             dispatcher (atom nil)
             titles (atom nil)
             flow (fn [uid resource params]
                    (m/eduction (dedupe)
                      (m/ap (m/?> (m/watch revision))
                            (m/? (m/via m/blk (items/snapshot @conn uid resource params))))))
-            close! #(try (when-let [worker @dispatcher] (.close ^java.io.Closeable worker))
+            close! #(try (when-let [stop @stop-provider!] (stop))
+                         (when-let [worker @dispatcher] (.close ^java.io.Closeable worker))
                          (when timer (.shutdownNow timer) (.awaitTermination timer 30 java.util.concurrent.TimeUnit/SECONDS))
                          (d/unlisten! conn ::resources)
                          (when-let [stop (:shutdown! @titles)] (stop))
@@ -232,10 +235,11 @@
                                                        (when github (account-api/github-adapter
                                                                       {:origin origin :client-id (:client-id github)
                                                                        :client-secret (or (:client-secret github) (System/getenv (:client-secret-env github)))}))))
+                external (when live? (external-provider/from-env))
                 memories (when live? (reset! memory-ref (if-let [port (:memory-daemon-port settings)]
                                                          (client/service port (System/getenv "MEMORY_SERVICE_TOKEN"))
                                                          (memory/service (io/file target "memory")))))
-                deps {:conn conn :catalogue catalogue :runners runners :media (media/service db) :models models :agent-directory agent-directory
+                deps {:conn conn :external-provider external :catalogue catalogue :runners runners :media (media/service db) :models models :agent-directory agent-directory
                       :enabled-runtimes (runtime/enabled-kinds (:external-runtimes settings))
                       :items {:flow flow :agent! (fn [& args] (apply (:agent-item! store) (clock) args))}
                       :triggers {:flow #(flow % :triggers/list {}) :agent! #((:agent-trigger! store) (clock) %1 %2 %3)} :sandbox (:sandbox store)
@@ -293,8 +297,10 @@
                                                  :spaces collaboration :answer! (:answer! (:teaching store))))]
             (reset! stop-graph! (get-in graph-host [:graph-extraction :shutdown!]))
             (when live?
-              (reset! dispatcher (outbox/start! (delivery/worker (assoc deps :sessions svc)
+              (reset! dispatcher (outbox/start! (external-provider/worker (assoc deps :sessions svc)
                                                    #(report! {:code :outbox_failed} %))))
+              (reset! stop-provider! (when external
+                                       (external-provider/start-inbound! (assoc deps :sessions svc))))
               ((:advance-triggers! store) (clock) :recover)
               (.scheduleWithFixedDelay timer ^Runnable
                 #(try ((:advance-triggers! store) (clock) :tick)

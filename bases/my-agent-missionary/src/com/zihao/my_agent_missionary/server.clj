@@ -21,6 +21,7 @@
             [com.zihao.my-agent-missionary.graph-settings :as graph-settings]
             [com.zihao.my-agent-missionary.graph-transport :as graph-transport]
             [com.zihao.my-agent-missionary.hooks :as hooks]
+            [com.zihao.my-agent-missionary.external-provider :as external-provider]
             [com.zihao.my-agent-missionary.http :as http]
             [com.zihao.my-agent-missionary.learning :as learning]
             [com.zihao.my-agent-missionary.media :as media]
@@ -262,19 +263,31 @@
                                {"memory" (memory-task id (partial (:evaluate memories) uid
                                                                   (thread-history/callbacks session-ref uid)))}))
                            (:server-tools capabilities)
-                           (thread-tools/tool-tasks
-                             {:sessions-ref session-ref :conn (:conn thread-creation)
-                              ;; A spawn inherits this Thread's
-                              ;; frozen selection and records it
-                              ;; as the parent; the tool hands
-                              ;; the identity over whole.
-                              :spawn! (fn [sessions]
-                                        (fn [parent request]
-                                          (threads/spawn! (assoc thread-creation :sessions sessions)
-                                                          parent request)))
-                              :parent {:session-id id :handle handle :config config
-                                       :runner-id (:runner-id binding)
-                                       :workdir (:workdir binding)}}))
+                           (let [ext (:external-provider thread-creation)
+                                 host {:conn (:conn thread-creation) :provider ext
+                                       :media (:media thread-creation)}]
+                             (thread-tools/tool-tasks
+                               {:sessions-ref session-ref :conn (:conn thread-creation)
+                                ;; A spawn inherits this Thread's
+                                ;; frozen selection and records it
+                                ;; as the parent; the tool hands
+                                ;; the identity over whole.
+                                :spawn! (fn [sessions]
+                                          (fn [parent request]
+                                            (threads/spawn! (assoc thread-creation :sessions sessions)
+                                                            parent request)))
+                                :external-spawn! (when ext
+                                                   (fn [parent args context call]
+                                                     (external-provider/spawn-thread! host parent args context call)))
+                                :send-message! (when ext
+                                                 (fn [request]
+                                                   (external-provider/send-message! host request)))
+                                :provider-readers (when ext
+                                                    {(:provider-id ext)
+                                                     (external-provider/reader (:conn thread-creation) ext)})
+                                :parent {:session-id id :handle handle :config config
+                                         :runner-id (:runner-id binding)
+                                         :workdir (:workdir binding)}})))
            :report-round-failure!
            (fn [{:keys [turn round error]}]
              (report-round-failure! diagnostic-file id turn round error))
