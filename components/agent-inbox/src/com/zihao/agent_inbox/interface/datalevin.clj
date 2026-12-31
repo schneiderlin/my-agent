@@ -79,7 +79,10 @@
     (let [thread (d/entity @tx [:thread/id thread-id])
           user (:thread/owner thread)
           receipt (d/entity @tx [:inbox/id receipt-id])]
-      (when-not (and (if (= :space kind)
+      (when-not (and (= :ready (:thread/creation thread)) (:thread/control thread)
+                     (or (= :native (:thread/provider thread))
+                         (and (= :human kind) (#{:dsh :agy} (:thread/provider thread))))
+                     (if (= :space kind)
                        (let [generation (subscription-generation @tx thread)]
                          (and generation (= :enqueue delivery) (= generation (get-in message [:source :generation]))
                               (= uid (:user/id (:bot/owner (:thread/bot thread))))))

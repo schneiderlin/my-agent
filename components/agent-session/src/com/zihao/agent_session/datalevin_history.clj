@@ -66,10 +66,15 @@
   (when (or (not= :sandbox (:thread/kind thread)) (inbox/sandbox-admitted? db thread))
     (execution-user db thread)))
 
+(defn initialized? [thread]
+  (and (= :ready (:thread/creation thread))
+       (#{:native :dsh :agy} (:thread/provider thread))
+       (:thread/metadata thread) (:thread/control thread)))
+
 (defn load-history [conn id model? selection]
   (d/with-transaction [tx conn]
     (let [db @tx thread (d/entity db [:thread/id id]) eid (:db/id thread)]
-      (when (and thread (or (not model?) (admitted-user db thread)))
+      (when (and (initialized? thread) (or (not model?) (admitted-user db thread)))
         (let [control (cond-> (:thread/control thread)
                         (= :conversation (:thread/kind thread))
                         (assoc :writer-generation (inbox/subscription-generation db thread)))

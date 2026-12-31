@@ -14,6 +14,7 @@
    shapes and the wording the model reads. Sends are plain text: a tool that
    composed its own sender line could speak as another Thread."
   (:require [clojure.string :as str]
+            [com.zihao.agent-collaboration.interface :as collaboration]
             [missionary.core :as m]
             [com.zihao.agent-session-state.interface :as session-state]))
 
@@ -170,9 +171,16 @@ You can work with other Threads.
    `parent` is this Thread's own identity. It is handed to `spawn!` whole: what a
    child inherits and the parent edge it records are the base's decision, not
    something this namespace enumerates field by field."
-  [{:keys [sessions-ref spawn! parent]}]
+  [{:keys [sessions-ref spawn! parent conn]}]
   (let [{:keys [session-id config]} parent
-        user-id (:user-id config)]
+        user-id (:user-id config)
+        personal? #(= :personal (:thread/kind %))
+        read! (fn [uid request]
+                (let [reader (fn [id req] ((:read-thread! @sessions-ref) uid (assoc req :id id)))]
+                  (if conn
+                    (collaboration/read @conn uid (:thread request) personal?
+                                        (zipmap [:native :dsh :agy] (repeat reader)) request)
+                    ((:read-thread! @sessions-ref) uid request))))]
     {spawn-tool-name
      (fn [context call]
        (m/sp
@@ -226,13 +234,15 @@ You can work with other Threads.
      (fn [_context call]
        (m/sp
          (let [args (:args call)]
-           ;; The Session service owns visibility and the row shape; this only
-           ;; says who is asking.
-           (m/? ((:list-threads! @sessions-ref) user-id
+           (if conn
+             (session-state/thread-list (collaboration/list @conn user-id personal?)
+               {:self-id session-id :include-archived? (arg args "include_archived")
+                :include-forks? (arg args "include_forks") :max-rows (arg args "max_rows")})
+             (m/? ((:list-threads! @sessions-ref) user-id
                  {:self session-id
                   :include-archived (arg args "include_archived")
                   :include-forks (arg args "include_forks")
-                  :max-rows (arg args "max_rows")})))))
+                  :max-rows (arg args "max_rows")}))))))
 
      read-tool-name
      (fn [_context call]
@@ -244,7 +254,7 @@ You can work with other Threads.
            ;; The Session service owns the projection, its bounds and the
            ;; reference its page is headed by; this only forwards what the model
            ;; asked for.
-           (m/? ((:read-thread! @sessions-ref) user-id
+           (m/? (read! user-id
                  {:thread thread
                   :detail (arg args "detail")
                   :turn (arg args "turn")

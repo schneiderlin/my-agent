@@ -263,7 +263,7 @@
                                                                   (thread-history/callbacks session-ref uid)))}))
                            (:server-tools capabilities)
                            (thread-tools/tool-tasks
-                             {:sessions-ref session-ref
+                             {:sessions-ref session-ref :conn (:conn thread-creation)
                               ;; A spawn inherits this Thread's
                               ;; frozen selection and records it
                               ;; as the parent; the tool hands

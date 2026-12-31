@@ -31,6 +31,26 @@
    :status :thread/status :stopping? :thread/stopping? :execution-held? :thread/held?
    :waiting-for-answer? :thread/waiting-for-answer?})
 
+(defn- provider [config]
+  (let [runtime (:runtime config)]
+    (cond
+      (not (map? config)) :unknown
+      (nil? runtime) :native
+      :else (case (:kind runtime)
+              (:builtin "builtin") :native
+              (:dsh "dsh") :dsh
+              (:agy "agy") :agy
+              :unknown))))
+
+(def directory-migration
+  {:transform (fn [db]
+                (for [dt (d/datoms db :ave :thread/id)
+                      :let [t (d/entity db (:e dt))]
+                      :when (not (:thread/provider t))]
+                  {:db/id (:e dt) :thread/creation :ready
+                   :thread/provider (if (:thread/control t)
+                                      (provider (:config (:thread/metadata t))) :unknown)}))})
+
 (defn- thread-record [{:keys [id user_id metadata_edn summary_edn control_edn]}]
   (let [metadata (edn/read-string metadata_edn)
         {:keys [runner-id handle] :as summary} (edn/read-string summary_edn)
@@ -40,6 +60,7 @@
     (present (merge (into {} (for [[k attr] summary-fields] [attr (get summary k)]))
                     {:thread/owner (when-not (= :conversation kind) [:user/id user_id]) :thread/metadata metadata
                      :thread/control (edn/read-string control_edn) :thread/kind kind
+                     :thread/provider (provider (:config metadata)) :thread/creation :ready
                      :thread/runner (when runner-id [:runner/id runner-id])
                      :thread/handle-key (when handle [user_id handle])}))))
 
@@ -54,7 +75,8 @@
 
 (defn summaries [snapshot uid]
   (when-let [threads (directory/owned snapshot uid)]
-    (into {} (for [t threads :let [s (summary snapshot (:db/id t))]] [(:id s) s]))))
+    (into {} (for [t threads :when (history/initialized? t)
+                   :let [s (summary snapshot (:db/id t))]] [(:id s) s]))))
 
 (defn- legacy-id [thread turn address]
   ;; Only for converting a frozen snapshot. New insertions always get fresh IDs.
@@ -252,6 +274,7 @@
           (d/transact! tx [(merge (into {} (for [[k attr] summary-fields :when (some? (get summary k))] [attr (get summary k)]))
                                   (cond-> {:thread/owner (:db/id owner) :thread/handle-key [user-id handle]
                                            :thread/kind (get-in config [:collaboration :kind] :personal)
+                                           :thread/provider (provider (or config {})) :thread/creation :ready
                                            :thread/metadata fixed :thread/control control}
                                     bot-id (assoc :thread/bot [:bot/id bot-id])
                                     (and bot-id (:parent-session-id metadata)) (assoc :thread/private-parent [:thread/id (:parent-session-id metadata)])
@@ -267,6 +290,7 @@
                  (= owner (:user/id (:bot/owner b))) (:user/active? (:bot/owner b))
                  (not (d/entid @tx [:thread/id id])) (not (d/entid @tx [:tombstone/thread-id id]))) :session_binding_conflict)
     (d/transact! tx [{:thread/id id :thread/kind :conversation :thread/bot (:db/id b)
+                      :thread/provider :native :thread/creation :ready
                       :thread/hidden? true :thread/control store/initial-control :thread/status :waiting
                       :thread/created-at now :thread/activity-at now
                       :thread/metadata (select-keys metadata [:config :agent-id])}])))
@@ -716,17 +740,17 @@
                       (let [db @conn]
                         (vec (for [row (d/datoms db :ave :thread/id)
                                    :let [t (d/entity db (:e row)) uid (:user/id (:thread/owner t))]
-                                   :when uid]
+                                   :when (and uid (history/initialized? t))]
                                (assoc (summary db (:e row)) :user-id uid
                                       :tags (mapv (fn [tag] {:id (:tag/id tag) :name (:tag/name tag) :color (:tag/color tag)})
                                                   (:thread/tags t)))))))
    :metadata-for-any (fn [id]
                        (let [db @conn t (d/entity db [:thread/id id]) uid (:user/id (:thread/owner t))]
-                         (check! uid :session_not_found)
+                         (check! (and uid (history/initialized? t)) :session_not_found)
                          {:user-id uid :metadata (:thread/metadata t) :summary (summary db (:db/id t))}))
    :metadata-for (fn [uid id]
                    (let [db @conn t (d/entity db [:thread/id id])]
-                     (check! (and uid (= uid (history/execution-user db t))) :session_not_found)
+                     (check! (and uid (history/initialized? t) (= uid (history/execution-user db t))) :session_not_found)
                      {:metadata (cond-> (:thread/metadata t)
                                   (:writer-generation (:thread/control t))
                                   (assoc :writer-generation (:writer-generation (:thread/control t)))
@@ -740,7 +764,7 @@
                       (let [db @conn]
                         (vec (for [dt (d/datoms db :ave :thread/id)
                                    :let [t (d/entity db (:e dt)) c (:thread/control t) status (get-in c [:state :status])]
-                                   :when (and (history/admitted-user db t)
+                                   :when (and (history/initialized? t) (history/admitted-user db t)
                                               (not (#{:failed :stopped :cancelled} status))
                                               (or (:active? c) (:stopping? c) (= :running status)
                                                   (seq (inbox/pending db (:v dt)))))] (:v dt)))))})

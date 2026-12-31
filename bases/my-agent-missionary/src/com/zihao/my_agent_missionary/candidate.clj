@@ -57,7 +57,7 @@
 
 (def declarations [account/schema runner/schema model/schema directory/schema session/schema
                    inbox/schema graph/schema host/schema])
-(def migrations [])
+(def migrations [threads/directory-migration])
 
 (defn review-schema []
   {:version (inc (count migrations)) :options db/options
@@ -230,7 +230,7 @@
                 memories (when live? (reset! memory-ref (if-let [port (:memory-daemon-port settings)]
                                                          (client/service port (System/getenv "MEMORY_SERVICE_TOKEN"))
                                                          (memory/service (io/file target "memory")))))
-                deps {:catalogue catalogue :runners runners :media (media/service db) :models models :agent-directory agent-directory
+                deps {:conn conn :catalogue catalogue :runners runners :media (media/service db) :models models :agent-directory agent-directory
                       :enabled-runtimes (runtime/enabled-kinds (:external-runtimes settings))
                       :items {:flow flow :agent! (fn [& args] (apply (:agent-item! store) (clock) args))}
                       :triggers {:flow #(flow % :triggers/list {}) :agent! #((:agent-trigger! store) (clock) %1 %2 %3)} :sandbox (:sandbox store)

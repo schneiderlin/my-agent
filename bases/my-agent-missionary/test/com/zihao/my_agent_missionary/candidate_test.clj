@@ -685,8 +685,10 @@
                              {:thread/id "s" :thread/kind :conversation :thread/bot "bot" :thread/hidden? true
                               :thread/metadata {:config {:collaboration (assoc actor :owner "owner")}}}
                              {:subscription/session-id "s" :subscription/space "r" :subscription/bot "bot" :subscription/generation "g"}
-                             {:thread/id "a" :thread/kind :sandbox :thread/owner "o" :thread/bot "bot"}
-                             {:thread/id "b" :thread/kind :sandbox :thread/owner "o" :thread/bot "bot"}])
+                             {:thread/id "a" :thread/kind :sandbox :thread/owner "o" :thread/bot "bot"
+                              :thread/provider :native :thread/creation :ready :thread/control {} :thread/metadata {}}
+                             {:thread/id "b" :thread/kind :sandbox :thread/owner "o" :thread/bot "bot"
+                              :thread/provider :native :thread/creation :ready :thread/control {} :thread/metadata {}}])
           (is (thrown? Exception (allocate! request)))
           (grant 1)
           (is (thrown? Exception (allocate! (assoc-in request [:actor :generation] "old"))))
@@ -776,6 +778,7 @@
       (run (fn [{:keys [conn]}]
              (d/transact! conn [{:db/id "owner" :user/id "u" :user/active? true}
                                 {:thread/id "t" :thread/owner "owner" :thread/kind :personal
+                                 :thread/provider :native :thread/creation :ready :thread/metadata {}
                                  :thread/status :waiting :thread/activity-at 1
                                  :thread/control {:turn 0 :active? false :state {:status :waiting}}}])
              (inbox/admit-human! conn "u" "t" "a" {:text "first"})))
