@@ -8,7 +8,7 @@
             [com.zihao.agent-session.compaction :as compaction]
             [com.zihao.agent-session.context-revision :as revision]
             [com.zihao.agent-session.datalevin-history :as history]
-            [com.zihao.agent-session.handle :as handle]
+            [com.zihao.agent-thread-directory.interface :as directory]
             [com.zihao.agent-session.mail :as mail]
             [com.zihao.agent-session.store :as store]
             [com.zihao.agent-session.tag :as tag]
@@ -53,10 +53,8 @@
       (:thread/bot row) (assoc :bot-id (get-in row [:thread/bot :bot/id])))))
 
 (defn summaries [snapshot uid]
-  (let [user (d/entity snapshot [:user/id uid])]
-    (when (:user/active? user)
-      (into {} (for [dt (d/datoms snapshot :ave :thread/owner (:db/id user))
-                     :let [s (summary snapshot (:e dt))]] [(:id s) s])))))
+  (when-let [threads (directory/owned snapshot uid)]
+    (into {} (for [t threads :let [s (summary snapshot (:db/id t))]] [(:id s) s]))))
 
 (defn- legacy-id [thread turn address]
   ;; Only for converting a frozen snapshot. New insertions always get fresh IDs.
@@ -230,7 +228,7 @@
           (check! saved :session_not_found)
           (doseq [k [:runner-id :workdir :agent-id :model-id :parent-session-id] :when (contains? metadata k)]
             (check! (= (get saved k) (get metadata k)) :session_binding_conflict)))
-        (let [handle (handle/allocate (or (:handle metadata) (:title metadata)) (set (map :handle (vals (summaries db user-id)))))
+        (let [handle (directory/allocate db user-id (or (:handle metadata) (:title metadata)))
               bot-id (get-in config [:collaboration :bot])
               fixed (assoc (select-keys metadata [:config :agent-id :parent-session-id])
                            :binding (not-empty (select-keys metadata [:runner-id :workdir])) :forked? false :handle handle)

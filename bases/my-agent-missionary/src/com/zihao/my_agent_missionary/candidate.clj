@@ -29,6 +29,7 @@
             [com.zihao.agent-session.interface :as sessions]
             [com.zihao.agent-session.interface.datalevin :as threads]
             [com.zihao.agent-session.interface.schema :as session]
+            [com.zihao.agent-thread-directory.interface :as directory]
             [com.zihao.agent-session-index.interface :as index]
             [com.zihao.my-agent-missionary.agent-definition.datalevin :as definitions]
             [com.zihao.my-agent-missionary.business-schema :as host]
@@ -54,7 +55,7 @@
             [datalevin.core :as d]
             [missionary.core :as m]))
 
-(def declarations [account/schema runner/schema model/schema session/schema
+(def declarations [account/schema runner/schema model/schema directory/schema session/schema
                    inbox/schema graph/schema host/schema])
 (def migrations [])
 

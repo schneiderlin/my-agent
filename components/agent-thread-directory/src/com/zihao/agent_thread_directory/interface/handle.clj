@@ -1,4 +1,4 @@
-(ns com.zihao.agent-session.handle
+(ns com.zihao.agent-thread-directory.interface.handle
   "Stable, human-readable Thread handles.
 
    A Thread id is opaque, so anything that has to *name* a Thread — a model's

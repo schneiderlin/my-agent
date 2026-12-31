@@ -21,6 +21,7 @@
         poly/agent-session-index {:local/root "../../components/agent-session-index"}
         poly/agent-skill {:local/root "../../components/agent-skill"}
         poly/agent-session {:local/root "../../components/agent-session"}
+        poly/agent-thread-directory {:local/root "../../components/agent-thread-directory"}
         poly/agent-inbox {:local/root "../../components/agent-inbox"}
         poly/agent-runner-wire {:local/root "../../components/agent-runner-wire"}
         poly/agent-runner-execution {:local/root "../../components/agent-runner-execution"}
@@ -67,6 +68,7 @@
                        "../../components/agent-session-index/test"
                        "../../components/agent-skill/test"
                        "../../components/agent-session/test"
+                       "../../components/agent-thread-directory/test"
                        "../../components/agent-inbox/test"
                        "../../components/agent-runner-wire/test"
                        "../../components/agent-runner-execution/test"

@@ -58,27 +58,19 @@
    :thread/archived? #:db{:valueType :db.type/boolean}
    :thread/bot #:db{:valueType :db.type/ref}
    :thread/control #:db{:noindex true}
-   :thread/created-at #:db{:valueType :db.type/long}
    :thread/ever-shared? #:db{:valueType :db.type/boolean}
    :thread/fork-position #:db{:noindex true}
    :thread/forked? #:db{:valueType :db.type/boolean}
-   :thread/handle-key #:db{:valueType :db.type/tuple, :tupleTypes [:db.type/string :db.type/string], :unique :db.unique/value}
    :thread/held? #:db{:valueType :db.type/boolean}
    :thread/hidden? #:db{:valueType :db.type/boolean}
-   :thread/id #:db{:valueType :db.type/string, :unique :db.unique/identity}
    :thread/internal-title #:db{:valueType :db.type/string, :noindex true}
-   :thread/kind #:db{:valueType :db.type/keyword}
    :thread/metadata #:db{:noindex true}
    :thread/model-id #:db{:valueType :db.type/string}
    :thread/model-label #:db{:valueType :db.type/string}
-   :thread/owner #:db{:valueType :db.type/ref}
-   :thread/parent-id #:db{:valueType :db.type/string}
-   :thread/private-parent #:db{:valueType :db.type/ref}
    :thread/runner #:db{:valueType :db.type/ref}
    :thread/status #:db{:valueType :db.type/keyword}
    :thread/stopping? #:db{:valueType :db.type/boolean}
    :thread/tags #:db{:valueType :db.type/ref, :cardinality :db.cardinality/many}
-   :thread/title #:db{:valueType :db.type/string}
    :thread/waiting-for-answer? #:db{:valueType :db.type/boolean}
    :thread/workdir #:db{:valueType :db.type/string}
    :tombstone/thread-id #:db{:valueType :db.type/string, :unique :db.unique/value}

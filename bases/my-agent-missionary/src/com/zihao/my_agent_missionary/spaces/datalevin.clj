@@ -1,6 +1,7 @@
 (ns com.zihao.my-agent-missionary.spaces.datalevin
   (:require [com.zihao.agent-inbox.interface.datalevin :as inbox]
             [com.zihao.agent-memory.interface :as memory]
+            [com.zihao.agent-thread-directory.interface :as directory]
             [com.zihao.agent-model.interface :as model]
             [com.zihao.agent-model.interface.datalevin :as models]
             [com.zihao.agent-session.interface.datalevin :as sessions]
@@ -359,7 +360,7 @@
                   :conversation
                   (let [target! (fn [db handle]
                                   (require! (allowed? thread scope) :subscription_revoked)
-                                  (let [t (d/entity db [:thread/handle-key [owner handle]])
+                                  (let [t (directory/by-handle db owner handle)
                                         link (when t (d/entity db [:link/thread (:db/id t)]))]
                                     (require! (and (:link/generation link) (= bot (:bot/id (:link/bot link)))
                                                    (= space (:space/id (:link/space link)))) :unknown_thread)

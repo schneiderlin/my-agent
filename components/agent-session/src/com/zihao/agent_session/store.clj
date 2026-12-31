@@ -4,7 +4,7 @@
             [com.zihao.agent-session-state.interface :as state]
             [com.zihao.agent-session.compaction :as compaction]
             [com.zihao.agent-session.context-revision :as revision]
-            [com.zihao.agent-session.handle :as handle]
+            [com.zihao.agent-thread-directory.interface.handle :as handle]
             [com.zihao.agent-session.mail :as mail]
             [com.zihao.agent-session.message :as message]
             [com.zihao.agent-session.tag :as tag]

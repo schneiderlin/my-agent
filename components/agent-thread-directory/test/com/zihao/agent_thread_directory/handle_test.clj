@@ -1,6 +1,6 @@
-(ns com.zihao.agent-session.handle-test
+(ns com.zihao.agent-thread-directory.handle-test
   (:require [clojure.test :refer [deftest is testing]]
-            [com.zihao.agent-session.handle :as handle]))
+            [com.zihao.agent-thread-directory.interface.handle :as handle]))
 
 (deftest a-handle-is-a-short-readable-name
   (is (= "parser-scan" (handle/slug "Parser Scan")))
