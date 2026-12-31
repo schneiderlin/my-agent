@@ -42,6 +42,14 @@
               (:agy "agy") :agy
               :unknown))))
 
+(defn require-drained! [db names]
+  (doseq [tool names dt (d/datoms db :ave :call/name tool)
+          :let [call (d/entity db (:e dt)) turn (:round/turn (:call/round call))]
+          :when (and (#{:running :paused} (:turn/status turn))
+                     (not (d/entid db [:result/call (:e dt)])))]
+    (throw (ex-info "Drain outstanding collaboration calls before upgrading"
+                    {:code :outstanding_tool :tool tool :thread (:thread/id (:turn/thread turn))}))))
+
 (def directory-migration
   {:transform (fn [db]
                 (for [dt (d/datoms db :ave :thread/id)
@@ -277,7 +285,8 @@
                              (= bot-id (:bot/id (:thread/bot p)))) :unknown_thread)
                 (when (= :native (:thread/kind p))
                   (check! (nil? (:thread/private-parent (:thread/private-parent p))) :delegation_depth_limit)
-                  (check! (< (count (d/datoms db :ave :thread/private-parent (:db/id p))) 4) :delegation_child_limit)))))
+                  (check! (< (count (remove #(= (:e %) (:db/id existing))
+                                            (d/datoms db :ave :thread/private-parent (:db/id p)))) 4) :delegation_child_limit)))))
           (when-let [validate! (and (:agent-id metadata) (:validate-agent! options))] (validate! user-id (:agent-id metadata)))
           (d/transact! tx [(merge (into {} (for [[k attr] summary-fields :when (some? (get summary k))] [attr (get summary k)]))
                                   (cond-> {:thread/owner (:db/id owner) :thread/handle-key [user-id handle]
@@ -609,6 +618,7 @@
         value)))
 
 (defn- enqueue-mail! [conn delivery {:keys [user-id session-id kind] :as request} admit!]
+  (check! (not= :agent kind) :agent_requires_outbox)
   (d/with-transaction [tx conn]
     (when admit! (admit! tx request))
     (let [value (prepare-mail! tx request)]

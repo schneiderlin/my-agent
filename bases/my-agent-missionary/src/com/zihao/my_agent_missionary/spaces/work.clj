@@ -146,14 +146,16 @@
       (when title (store/text! title 256))
       (when handle (store/text! handle 256))
       (if machine
-        (let [opts {:title (or title "New Thread") :handle handle :parent parent_session_id
+        (let [opts {:title (or title "New Thread") :handle handle :parent parent_session_id :reserve! (:reserve! sessions)
                     :bot-id bot_id :model-id model :agent-id agent :machine machine :effort effort}
               work (m/? (m/via m/blk (if create-work! (create-work! owner opts) (create! host owner nil opts))))]
           {:thread-id (:thread work) :handle (:handle work)})
         (let [scope {:kind :native :bot bot_id :owner owner :runner runner_id :workdir workdir}
-              bound (assoc sessions :create!
-                           (fn [id row]
-                             ((:create! sessions) id (assoc-in row [:config :collaboration] (assoc scope :work-id id)))))]
+              bound (if-let [reserve! (:reserve! sessions)]
+                      (assoc sessions :reserve! #(reserve! (assoc-in % [:config :collaboration] scope)))
+                      (assoc sessions :create!
+                             (fn [id row]
+                               ((:create! sessions) id (assoc-in row [:config :collaboration] (assoc scope :work-id id))))))]
           (store/require! (some #(and (= runner_id (:runner %)) (= workdir (:workdir %))) (directories (:catalogue native) owner))
                           :invalid_directory)
           (m/? (threads/create! (if bot
@@ -167,8 +169,10 @@
     (store/text! title 256)
     (store/text! task 16384)
     (let [{:keys [thread-id handle]} (m/? (create-task host owner (assoc request :bot_id bot :parent_session_id parent)))]
-      (m/? ((:send-message! sessions) {:kind :agent :user-id owner :session-id thread-id :from-thread parent :text task}))
-      {:ref (state/thread-display (state/thread-reference {:id thread-id :handle handle :title title}))})))
+      (when-not (:reserve! sessions)
+        (m/? ((:send-message! sessions) {:kind :agent :user-id owner :session-id thread-id :from-thread parent :text task})))
+      (cond-> {:ref (state/thread-display (state/thread-reference {:id thread-id :handle handle :title title}))}
+        (:reserve! sessions) (assoc :status "creating")))))
 
 (defn private-task [{:keys [db sessions active?] :as host} uid bot-id]
   (m/via m/blk

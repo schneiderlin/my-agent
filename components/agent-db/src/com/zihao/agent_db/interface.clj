@@ -72,6 +72,8 @@
         (doseq [[attr spec] renamed]
           (when-not (= spec (expected attr))
             (throw (ex-info "Unknown or incompatible attribute" {:attribute attr}))))
+        ;; Run cutover guards before adding attributes that the old binary cannot open.
+        (doseq [{:keys [preflight!]} pending :when preflight!] (preflight! @conn))
         (let [missing (apply dissoc expected (keys renamed))]
           (when (seq missing) (d/update-schema conn missing)))
         (doseq [[offset {:keys [rename transform]}] (map-indexed vector pending)]

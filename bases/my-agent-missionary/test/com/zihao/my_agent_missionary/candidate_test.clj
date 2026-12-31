@@ -175,8 +175,7 @@
                          {:db/id "r" :runner/id "r" :runner/paired-user "u"}
                          {:credential/id "cred" :credential/user "u" :credential/runner "r" :credential/revoked? false}])
       ((:create! svc) "s" {:user-id "u" :runner-id "r" :workdir "/tmp"})
-      ((:create! svc) "from" {:user-id "u"})
-      (await! ((:send-message! svc) {:kind :agent :user-id "u" :from-thread "from" :session-id "s" :text "start"}))
+      (await! ((:send-message! svc) {:kind :human :session-id "s" :message {:text "start"}}))
       (is (= :execute (:op (deref issued 3000 nil))))
       (is (= :cancelled (:status (await! ((:cancel-turn! svc) "s" 0)))))
       (reply {:state :delivered})
@@ -699,9 +698,7 @@
           (reset! during-create nil)
           (grant 1)
           (is (= {:thread "a"} (allocate! request)))
-          (is (= [["s" "first assignment"]]
-                 (mapv (juxt #(get-in % [:message :source :thread-id]) #(get-in % [:message :text]))
-                       (inbox/pending @conn "a"))))
+          (is (empty? (inbox/pending @conn "a")) "Provisioning never delivers the task")
           (is (thrown? Exception (allocate! other)))
           (is (thrown? Exception (operate! "provider" "a" :run {})))
           (reset! now 499)

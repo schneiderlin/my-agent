@@ -142,9 +142,11 @@
           _ (when-let [refusal (:refusal result)]
               (throw (ex-info (:message refusal) {:code (:code refusal)})))
           created (m/? (create! deps {:user-id user-id :request (:request result)}))]
-      (m/? ((:send-message! sessions) {:kind :agent :user-id user-id
+      ;; Only the legacy SQLite host has no durable reservation entry.
+      (when-not (:reserve! sessions)
+        (m/? ((:send-message! sessions) {:kind :agent :user-id user-id
                                        :session-id (:thread-id created)
                                        :from-thread session-id
                                        :origin origin
-                                       :text task}))
+                                       :text task})))
       created)))

@@ -5,6 +5,7 @@
             [com.zihao.agent-skill.interface :as skill]
             [com.zihao.agent-sqlite.interface :as sqlite]
             [com.zihao.my-agent-missionary.file-edit :as file-edit]
+            [com.zihao.my-agent-missionary.native-delivery :as delivery]
             [com.zihao.my-agent-missionary.items.tools :as item-tools]
             [com.zihao.my-agent-missionary.trigger-tools :as trigger-tools]
             [com.zihao.my-agent-missionary.learning :as learning]
@@ -166,11 +167,13 @@
        {:native (work/directories (:catalogue native) owner)
         :sandboxes (if personal-offers (personal-offers owner) (sandbox/personal-offers host owner))}))
    "spawn_thread"
-   (fn [_ call]
-     (let [{:keys [agent-id model-id machine] :as args} (spawn-args config call)
+   (fn [context call]
+     (let [{:keys [agent-id model-id machine task] :as args} (spawn-args config call)
+           sessions (cond-> @session-ref
+                      (:conn host) (assoc :reserve! (partial delivery/spawn! (:conn host) (delivery/input owner id context call task))))
            inherit? (not (or machine (arg call "runner") (arg call "workdir")))]
        (store/require! (nil? (arg call "environment")) :invalid_request)
-       (work/spawn-task (assoc host :sessions @session-ref) scope id
+       (work/spawn-task (assoc host :sessions sessions) scope id
                         (assoc args :agent_id agent-id :model_id model-id
                                :runner_id (or (arg call "runner") (when inherit? (:runner scope)))
                                :workdir (or (arg call "workdir") (when inherit? (:workdir scope)))))))
@@ -207,7 +210,7 @@
                      (trigger-tools/tasks (:triggers host) id config)
                      (when-let [learning (:learning-tasks host)] (learning id (:agent-definition config) owner))
                      (when (or (#{:native :private} kind) (:reply? scope))
-                       (select-keys (tools/tool-tasks {:sessions-ref session-ref :parent {:session-id id :config config}})
+                       (select-keys (tools/tool-tasks {:sessions-ref session-ref :conn (:conn host) :parent {:session-id id :config config}})
                                     (if bot ["send_message"] ["send_message" "list_threads" "read_thread"])))
                      (skill/tool-tasks {:root (:skill-root native) :config config})
                      (when (and bot (names "memory"))

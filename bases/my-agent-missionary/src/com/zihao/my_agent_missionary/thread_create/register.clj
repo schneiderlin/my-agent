@@ -43,7 +43,6 @@
 (defn- register
   [{:keys [directory sessions lock]} {:keys [user-id binding config title handle parent-session-id]}]
   (let [{:keys [runner-id workdir]} binding
-        id (str (random-uuid))
         row (merge binding
                    {:user-id user-id
                     :title title
@@ -57,9 +56,11 @@
                     :config (thread-config config)})]
     (locking lock
       (directory runner-id workdir)
-      ((:create! sessions) id row))
-    {:thread-id id
-     :handle (:handle (:summary ((:metadata-for sessions) user-id id)))}))
+      (if-let [reserve! (:reserve! sessions)]
+        (reserve! row)
+        (let [id (str (random-uuid))]
+          ((:create! sessions) id row)
+          {:thread-id id :handle (:handle (:summary ((:metadata-for sessions) user-id id)))})))))
 
 (def cell
   {:id :thread/register

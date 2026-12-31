@@ -7,6 +7,7 @@
             [com.zihao.my-agent-missionary.agent-definition :as definition]
             [com.zihao.my-agent-missionary.agent-mcp :as mcp]
             [com.zihao.my-agent-missionary.graph-transport :as transport]
+            [com.zihao.my-agent-missionary.native-delivery :as delivery]
             [com.zihao.my-agent-missionary.runner-plugins :as plugins]
             [com.zihao.my-agent-missionary.socket :as socket]
             [com.zihao.my-agent-missionary.spaces.windows-native :as native]
@@ -58,7 +59,8 @@
 
 (def declarations [account/schema runner/schema model/schema directory/schema session/schema
                    inbox/schema graph/schema host/schema outbox/schema])
-(def migrations [threads/directory-migration {}])
+(def migrations [threads/directory-migration
+                 {:preflight! #(threads/require-drained! % ["spawn_thread" "send_message"])}])
 
 (defn review-schema []
   {:version (inc (count migrations)) :options db/options
@@ -189,12 +191,14 @@
             timer (when live? (java.util.concurrent.Executors/newSingleThreadScheduledExecutor))
             revision (atom 0)
             stop-graph! (atom nil)
+            dispatcher (atom nil)
             titles (atom nil)
             flow (fn [uid resource params]
                    (m/eduction (dedupe)
                      (m/ap (m/?> (m/watch revision))
                            (m/? (m/via m/blk (items/snapshot @conn uid resource params))))))
-            close! #(try (when timer (.shutdownNow timer) (.awaitTermination timer 30 java.util.concurrent.TimeUnit/SECONDS))
+            close! #(try (when-let [worker @dispatcher] (.close ^java.io.Closeable worker))
+                         (when timer (.shutdownNow timer) (.awaitTermination timer 30 java.util.concurrent.TimeUnit/SECONDS))
                          (d/unlisten! conn ::resources)
                          (when-let [stop (:shutdown! @titles)] (stop))
                          (when-let [stop @stop-graph!] (stop))
@@ -289,6 +293,8 @@
                                                  :spaces collaboration :answer! (:answer! (:teaching store))))]
             (reset! stop-graph! (get-in graph-host [:graph-extraction :shutdown!]))
             (when live?
+              (reset! dispatcher (outbox/start! (delivery/worker (assoc deps :sessions svc)
+                                                   #(report! {:code :outbox_failed} %))))
               ((:advance-triggers! store) (clock) :recover)
               (.scheduleWithFixedDelay timer ^Runnable
                 #(try ((:advance-triggers! store) (clock) :tick)

@@ -1,7 +1,6 @@
 (ns com.zihao.my-agent-missionary.spaces.datalevin-sandbox
   "Explicit offline provider. A lease belongs to an existing work Thread, never a directory."
   (:require [com.zihao.agent-inbox.interface.datalevin :as inbox]
-            [com.zihao.agent-session-state.interface :as state]
             [com.zihao.cell.interface :as cell]
             [com.zihao.my-agent-missionary.spaces.sandbox :as sandbox]
             [com.zihao.my-agent-missionary.spaces.store :refer [new-id require! text!]]
@@ -128,13 +127,8 @@
                                         (require! (empty? (d/datoms db :ave :turn/thread tid)) :ineligible_thread)
                                         (d/transact! tx [[:db/add tid :thread/ever-shared? true] [:db/retract tid :thread/private-parent]
                                                          {:link/thread tid :link/space [:space/id (:space actor)]
-                                                          :link/bot (:db/id (:thread/bot t)) :link/generation (new-id)}]))
+                                                          :link/bot (:db/id (:thread/bot t)) :link/generation (or (:link-generation request) (new-id))}]))
                                       (d/transact! tx [[:db/add (:db/id box) :sandbox/state :ready]])
-                                      (when (and actor (:task request))
-                                        (inbox/enqueue! tx owner thread (new-id) :agent :enqueue
-                                          {:text (:task request) :time (clock)
-                                           :source (state/thread-source (state/thread-reference {:id (:session actor)
-                                                                                                  :handle (:bot/name (:thread/bot t))}))}))
                                       {:thread thread})))} request)))
      :operate! (fn [uid thread operation args]
                  (with-lease thread

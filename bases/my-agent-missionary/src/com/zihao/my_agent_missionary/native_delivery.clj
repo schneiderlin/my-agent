@@ -31,7 +31,12 @@
     (check! (and (= :native (:thread/provider t)) (#{:creating :ready} (:thread/creation t))
                  (or (not= :sandbox (:thread/kind t)) (= :creating (:thread/creation t))
                      (inbox/sandbox-admitted? @tx t))))
-    (sessions/prepare-mail! tx (merge scope message {:kind :agent :from-thread from :session-id to :time time}))))
+    (if (and (:actor scope) (= :creating (:thread/creation t)))
+      (let [initial (:native/initialization t) text (:text message)]
+        (check! (and (= (:actor scope) (:actor initial)) (= (:link-generation scope) (:link-generation initial))
+                     (string? text) (not (clojure.string/blank? text)) (<= (count text) 16384)))
+        true)
+      (sessions/prepare-mail! tx (merge scope message {:kind :agent :from-thread from :session-id to :time time})))))
 
 (defn input [uid from {:keys [turn round writer-generation]} call text]
   (check! (and (nat-int? turn) (nat-int? round) (string? (:id call)) (seq (:id call))))
@@ -46,24 +51,35 @@
 (defn send! [conn input handle]
   (let [target (directory/by-handle @conn (get-in input [:scope :user-id]) handle)]
     (when-not target (throw (ex-info "Unknown Thread" {:code :unknown_thread})))
-    (receipt conn (collaboration/send! {:conn conn :authorize! payload!} (assoc input :to (:thread/id target))))))
+    (let [initial (:native/initialization target)
+          input (if (and (get-in input [:scope :actor]) (= :creating (:thread/creation target)))
+                  (assoc-in input [:scope :link-generation] (:link-generation initial)) input)]
+      (receipt conn (collaboration/send! {:conn conn :authorize! payload!} (assoc input :to (:thread/id target)))))))
 
 (defn spawn! [conn input {:keys [user-id title handle parent-session-id config] :as row}]
   (let [{:keys [kind bot]} (:collaboration config)
         actor (get-in input [:scope :actor])
+        input (cond-> input
+                (:machine row) (assoc :create {:sandbox? true})
+                actor (assoc-in [:scope :link-generation] (str (random-uuid))))
         authorize! (fn [tx {:keys [to] :as request}]
                      (let [sender (source! @tx request)
                            t (d/entity @tx [:thread/id to])]
                        (check! (= user-id (get-in request [:scope :user-id])))
                        (when bot
                          (check! (= bot (:bot/id (:thread/bot sender))))
+                         (when (= :native (:thread/kind sender))
+                           (check! (and (nil? (:thread/private-parent (:thread/private-parent sender)))
+                                        (< (count (d/datoms @tx :ave :thread/private-parent (:db/id sender))) 4))))
                          (d/transact! tx (cond-> [[:db/add (:db/id t) :thread/bot [:bot/id bot]]]
                                            parent-session-id (conj [:db/add (:db/id t) :thread/private-parent (:db/id sender)]))))
                        (if actor
                          (check! (and (= :sandbox kind) (seq (get-in request [:message :text]))))
                          (payload! tx request))
                        (d/transact! tx [[:db/add (:db/id t) :native/initialization
-                                         (cond-> row kind (assoc-in [:config :collaboration :work-id] to))]])
+                                         (cond-> row
+                                           kind (assoc-in [:config :collaboration :work-id] to)
+                                           actor (assoc :actor actor :link-generation (get-in request [:scope :link-generation]))) ]])
                        true))]
     (receipt conn (collaboration/spawn! {:conn conn :authorize! authorize!}
                     (assoc input :identity {:owner user-id :title title :handle handle :parent parent-session-id
@@ -76,12 +92,14 @@
     (check! row)
     (when runner-id
       ((:validate-directory! ((:for-user catalogue) user-id)) runner-id workdir))
-    (when agent-id (resolve-agent! user-id agent-id))
+    (when (and agent-id (not= agent-id (str "bot:" (get-in row [:config :collaboration :bot]))))
+      (resolve-agent! user-id agent-id))
     (when model-id (freeze-model! user-id model-id (get-in row [:config :effort])))
     (when-not (:thread/control target)
       ((:initialize-reserved! sessions) to row))
     (when (and machine (not (d/entid @conn [:sandbox/thread (:db/id target)])))
-      ((:allocate! sandbox) {:owner user-id :thread to :machine machine :actor (:actor scope)}))))
+      ((:allocate! sandbox) {:owner user-id :thread to :machine machine :actor (:actor scope)
+                             :link-generation (:link-generation scope)}))))
 
 (defn deliver! [{:keys [conn wake!] :as host} {:keys [op to scope request-id] :as request}]
   (let [at (volatile! (if (= op :spawn) :create :message))]
@@ -90,11 +108,7 @@
         (when (= op :spawn) (initialize! host request))
         (vreset! at :message)
         (d/with-transaction [tx conn]
-          (let [t (d/entity @tx [:thread/id to])
-                request (if (and (= op :spawn) (:actor scope))
-                          (assoc-in request [:scope :link-generation] (:link/generation (d/entity @tx [:link/thread (:db/id t)])))
-                          request)]
-            (inbox/enqueue! tx (:user-id scope) to request-id :agent :enqueue (payload! tx request)))))
+          (inbox/enqueue! tx (:user-id scope) to request-id :agent :enqueue (payload! tx request))))
       (wake! to)
       {:status :accepted}
       (catch Exception e
@@ -104,25 +118,33 @@
             {:status :rejected :at @at :reason (or reason :delivery_failed)
              :retryable? (= :runner_offline reason)}))))))
 
-(defn notify! [conn wake! {:keys [recipient receipt-id time] :as notice}]
-  (d/with-transaction [tx conn]
-    (let [t (d/entity @tx [:thread/id recipient])
-          generation (when (= :conversation (:thread/kind t)) (inbox/subscription-generation @tx t))
-          uid (or (:user/id (:thread/owner t)) (:user/id (:bot/owner (:thread/bot t))))
-          kind (if generation :space :delivery-failed)]
-      (inbox/enqueue! tx uid recipient receipt-id kind :enqueue
-                      {:time time :source (cond-> {:kind kind :label "系统"} generation (assoc :generation generation))
-                       :text (str "Delivery report: " (pr-str (select-keys notice [:status :request-id :at :reason :terminated])))})))
-  (wake! recipient))
+(defn notify! [conn wake! {:keys [recipient receipt-id time request-id] :as notice}]
+  (when (d/with-transaction [tx conn]
+          (let [t (d/entity @tx [:thread/id recipient])
+                conversation? (= :conversation (:thread/kind t))
+                generation (when conversation? (inbox/subscription-generation @tx t))
+                original (:outbox/request (d/entity @tx [:outbox/id request-id]))
+                uid (or (:user/id (:thread/owner t)) (:user/id (:bot/owner (:thread/bot t))))
+                kind (if generation :space :delivery-failed)]
+            ;; Never give an old subscription's report to a replacement subscription.
+            (when (or (not conversation?) (and generation (= generation (:generation original))))
+              (inbox/enqueue! tx uid recipient receipt-id kind :enqueue
+                              {:time time :source (cond-> {:kind kind :label "系统"} generation (assoc :generation generation))
+                               :text (str "Delivery report: " (pr-str (select-keys notice [:status :request-id :at :reason :terminated])))}))))
+    (wake! recipient)))
 
 (defn worker [{:keys [conn sessions] :as host} report!]
   (let [wake! (partial conversation/wake! sessions)]
     {:conn conn :report! report!
      :deliver! (partial deliver! (assoc host :wake! wake!))
-     :replayable? #(and (= :native (:provider %)) (not (get-in % [:create :sandbox?])))
+     :replayable? #(and (= :native (:provider %))
+                        (or (not (get-in % [:create :sandbox?]))
+                            (d/entid @conn [:inbox/id (:request-id %)])))
      :notify-sender! (partial notify! conn wake!)
      :on-settle! (fn [tx request state result]
                    (collaboration/on-settle! tx request state result)
                    (when (and (= :spawn (:op request)) (#{:accepted :rejected} state))
                      (when-let [eid (d/entid @tx [:thread/id (:to request)])]
-                       (d/transact! tx [[:db/retract eid :native/initialization]]))))}))
+                       (d/transact! tx (cond-> [[:db/retract eid :native/initialization]]
+                                         (and (= :rejected state) (not= :message (:at result)))
+                                         (conj [:db/retract eid :thread/private-parent]))))))}))

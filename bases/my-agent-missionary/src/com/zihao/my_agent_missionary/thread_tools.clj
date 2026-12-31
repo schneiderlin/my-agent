@@ -15,6 +15,7 @@
    composed its own sender line could speak as another Thread."
   (:require [clojure.string :as str]
             [com.zihao.agent-collaboration.interface :as collaboration]
+            [com.zihao.my-agent-missionary.native-delivery :as delivery]
             [missionary.core :as m]
             [com.zihao.agent-session-state.interface :as session-state]))
 
@@ -67,7 +68,7 @@ You can work with other Threads.
   (tool-definition
     spawn-tool-name
     (str "Create a new Thread and hand it a task. The new Thread has its own conversation, "
-         "runs in parallel, and can message you back. Returns its name. "
+         "runs in parallel, and can message you back. `creating` reserves its name and queues the task. "
          "It inherits this Thread's working directory and model. Omit each override unless the user "
          "explicitly requests that change. Do not infer either from the task.")
     {"name" {"type" "string"
@@ -86,7 +87,7 @@ You can work with other Threads.
   (tool-definition
     send-tool-name
     (str "Send a message to another Thread: the name returned by spawn_thread, or the name in a "
-         "`[from <name>]` line. Asynchronous — it does not wait for an answer.")
+         "`[from <name>]` line. `queued` confirms local storage only. You can send while the Thread is creating.")
     {"to" {"type" "string" "description" "The other Thread's name."}
      "text" {"type" "string" "description" "What to say."}}
     ["to" "text"]))
@@ -192,20 +193,19 @@ You can work with other Threads.
            (when (str/blank? task)
              (fail! :thread_tool_invalid
                     "spawn_thread requires a task: the new Thread has no other context."))
-           (let [created (m/? ((spawn! @sessions-ref) parent
+           (let [sessions (cond-> @sessions-ref
+                            conn (assoc :reserve! (partial delivery/spawn! conn (delivery/input user-id session-id context call task))))
+                 created (m/? ((spawn! sessions) parent
                               {:title name :handle name :task task
                                :origin (origin context call)
                                :agent_id (spawn-override args "agent_id")
                                :workdir (spawn-override args "workdir")
                                :model_id (spawn-override args "model_id")}))]
-             ;; One key, one shape: a `:ref` is what the browser merges into the
-             ;; tool item to name the Thread this row created, and it is the whole
-             ;; of what the model reads back. No id travels with it — a reader
-             ;; offered an id will pass it where a handle is required.
-             {:ref (session-state/thread-display
+             (cond-> {:ref (session-state/thread-display
                     (session-state/thread-reference {:id (:thread-id created)
                                                      :handle (:handle created)
-                                                     :title name}))}))))
+                                                     :title name}))}
+               conn (assoc :status "creating"))))))
 
      send-tool-name
      (fn [context call]
@@ -217,7 +217,10 @@ You can work with other Threads.
              (fail! :thread_tool_invalid "send_message requires the other Thread's name."))
            (when-not (and (string? body) (not (str/blank? body)))
              (fail! :thread_tool_invalid "send_message requires non-blank text."))
-           (let [target (or ((:session-by-handle @sessions-ref) user-id to)
+           (if conn
+             (let [target (m/? (m/via m/blk (delivery/send! conn (delivery/input user-id session-id context call body) to)))]
+               {:status "queued" :ref (session-state/thread-display (session-state/thread-reference target))})
+             (let [target (or ((:session-by-handle @sessions-ref) user-id to)
                             (fail! :unknown_thread
                                    (str "Unknown Thread '" to "'. Use the name spawn_thread returned, "
                                         "or the name in a `[from <name>]` line.")))
@@ -228,7 +231,7 @@ You can work with other Threads.
              ;; The resolved Thread, never the name the model typed: a handle
              ;; that resolved to nothing has already failed above, and the
              ;; receipt is the one place that says which Thread got the mail.
-             {:ref (session-state/thread-display (session-state/thread-reference target))}))))
+             {:ref (session-state/thread-display (session-state/thread-reference target))})))))
 
      list-tool-name
      (fn [_context call]

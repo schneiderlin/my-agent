@@ -9,6 +9,9 @@
             [com.zihao.agent-thread-directory.interface :as directory]
             [com.zihao.my-agent-missionary.candidate :as candidate]
             [com.zihao.my-agent-missionary.native-delivery :as native]
+            [com.zihao.my-agent-missionary.spaces.datalevin-sandbox :as boxes]
+            [com.zihao.my-agent-missionary.thread-tools :as tools]
+            [missionary.core :as m]
             [datalevin.core :as d])
   (:import [java.nio.file Files]))
 
@@ -105,3 +108,64 @@
                (is (= #{(str "outbox:" first-id ":unknown:p") (str "outbox:" first-id ":rejected:p")}
                       (set (map :id (inbox/pending @conn "p")))))
                (is (empty? (inbox/pending @conn "q")))))))))
+
+(deftest space-spawn-fences-the-subscription-and-link
+  (with-store
+    (fn [run]
+      (run (fn [conn]
+             (d/transact! conn [{:space/id "s"} {:bot/id "bot" :bot/owner [:user/id "u"]}])
+             (d/transact! conn [{:membership/space [:space/id "s"] :membership/user [:user/id "u"] :membership/generation "member"}
+                                {:subscription/bot [:bot/id "bot"] :subscription/space [:space/id "s"]
+                                 :subscription/session-id "room" :subscription/generation "one"}])
+             (sessions/create-conversation! conn "room" {:user-id "space:u" :config {:collaboration {:kind :conversation :owner "u" :bot "bot" :space "s"}}} 1)
+             (let [svc (service/service (sessions/session-db conn (sessions/storage conn nil)) (fn [_ _] {}))
+                   actor {:session "room" :bot "bot" :space "s" :generation "one"}
+                   request #(-> (native/input "u" "room" {:turn 1 :round 0 :writer-generation "one"} {:id %} %)
+                                (assoc-in [:scope :actor] actor))
+                   sandbox (boxes/service conn (constantly 2) {:available? (constantly true) :create! identity :destroy! identity})
+                   host {:conn conn :sessions svc :sandbox sandbox :wake! identity}
+                   worker (assoc (native/worker host println) :deliver! (partial native/deliver! host))]
+               (try
+                 ((:grant! sandbox) "u" "s" "machine" 1)
+                 (let [{:keys [thread-id handle]} (native/spawn! conn (request "first")
+                                                    {:user-id "u" :machine "machine" :title "Box"
+                                                     :config {:user-id "u" :collaboration {:kind :sandbox :bot "bot" :owner "u"}}})]
+                   (native/send! conn (request "next") handle)
+                   (is (= [:accepted :accepted] (repeatedly 2 #(outbox/deliver-next! worker))))
+                   (is (= ["first" "next"] (mapv #(get-in % [:message :text]) (inbox/pending @conn thread-id))))
+                   (let [link (d/entity @conn [:link/thread (d/entid @conn [:thread/id thread-id])])]
+                     (native/send! conn (assoc-in (request "old") [:scope :link-generation] (:link/generation link)) handle)
+                     (d/transact! conn [[:db/add (:db/id link) :link/generation "new"]])
+                     (is (= :rejected (outbox/deliver-next! worker)))
+                     (d/transact! conn [[:db/add [:subscription/session-id "room"] :subscription/generation "two"]])
+                     (outbox/notify! (assoc worker :notify-sender! (partial native/notify! conn identity)))
+                     (is (empty? (inbox/pending @conn "room")))
+                     (is (= 2 (count (inbox/pending @conn thread-id))))))
+                 (finally ((:shutdown! svc))))))))))
+
+(deftest tools-queue-before-start-and-recheck-authority
+  (with-store
+    (fn [run]
+      (run (fn [conn]
+             (initialize conn "p" {:user-id "u" :title "Parent"})
+             (let [tasks (tools/tool-tasks {:conn conn :sessions-ref (atom {})
+                                            :parent {:session-id "p" :config {:user-id "u"}}
+                                            :spawn! (fn [svc] (fn [_ args] (m/sp ((:reserve! svc)
+                                                       {:user-id "u" :title (:title args) :parent-session-id "p"}))))})
+                   invoke (fn [name id args] (m/? ((tasks name) {:round 0 :turn 0} {:id id :args args})))
+                   spawn #(invoke "spawn_thread" "create" {:name "Child" :task "start"})
+                   send #(invoke "send_message" % {:to "child" :text %})
+                   created (spawn)
+                   id (:thread/id (directory/by-handle @conn "u" "child"))]
+               (is (= "creating" (:status created)))
+               (is (= created (spawn)))
+               (is (= "queued" (:status (send "more"))))
+               (is (empty? (inbox/pending @conn id)))
+               (is (= 2 (count (outbox/pending @conn))))
+               (d/transact! conn [[:db/add [:thread/id "p"] :thread/control {:writer-generation "changed"}]])
+               (is (thrown? Exception (send "revoked")))
+               (let [worker (native/worker {:conn conn} println)]
+                 (is (= :rejected (outbox/deliver-next! worker)))
+                 (is (= :failed (:thread/creation (d/entity @conn [:thread/id id]))))
+                 (is (empty? (outbox/pending @conn)))
+                 (is (= 1 (count (d/datoms @conn :ave :notice/id)))))))))))

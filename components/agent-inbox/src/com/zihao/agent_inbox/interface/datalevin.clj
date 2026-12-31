@@ -90,6 +90,7 @@
                             (or (and (= :trigger kind) (= :enqueue delivery) (trigger-admitted? @tx uid thread))
                                 (and (not= :trigger kind) (= :personal (:thread/kind thread)))
                                 (and (or (and (= :human kind) (= :steer delivery))
+                                         (and (= :delivery-failed kind) (= :enqueue delivery) (:thread/bot thread))
                                          (and (= :agent kind) (= :enqueue delivery) (:thread/bot thread)
                                               (get-in message [:source :thread-id])))
                                      (case (:thread/kind thread)

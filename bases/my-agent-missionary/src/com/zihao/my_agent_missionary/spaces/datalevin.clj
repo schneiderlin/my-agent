@@ -2,6 +2,7 @@
   (:require [com.zihao.agent-inbox.interface.datalevin :as inbox]
             [com.zihao.agent-memory.interface :as memory]
             [com.zihao.agent-thread-directory.interface :as directory]
+            [com.zihao.my-agent-missionary.native-delivery :as delivery]
             [com.zihao.agent-model.interface :as model]
             [com.zihao.agent-model.interface.datalevin :as models]
             [com.zihao.agent-session.interface.datalevin :as sessions]
@@ -268,20 +269,25 @@
         native (merge (resolvers conn) {:native host :sessions sessions
                                         :active? #(:user/active? (d/entity @conn [:user/id %]))
                                         :owned-bot! #(owned! @conn %1 %2)})
-        allocate! (fn [uid {:keys [machine bot-id actor task parent] :as opts}]
+        allocate! (fn [uid {:keys [machine bot-id actor task parent reserve!] :as opts}]
                     (require! sandbox :compute_unavailable)
                     (when actor (text! task 16384) (text! (:title opts) 256))
-                    (let [id (new-id) bot (when bot-id (owned! @conn uid bot-id))
+                    (let [bot (when bot-id (owned! @conn uid bot-id))
                           row (cond-> (work/metadata native uid bot :sandbox nil opts) parent (assoc :parent-session-id parent))]
-                      ((:create! sessions) id (assoc-in row [:config :collaboration :work-id] id))
-                      (try
-                        ((:allocate! sandbox) {:owner uid :thread id :machine machine :actor actor :task task})
-                        (catch Exception e
-                          (when-not (d/entid @conn [:sandbox/thread (d/entid @conn [:thread/id id])])
-                            ((:delete! sessions) uid id))
-                          (throw e)))
-                      (when actor (conversation/wake! sessions id))
-                      {:thread id :handle (get-in ((:metadata-for sessions) uid id) [:summary :handle])}))]
+                      (if reserve!
+                        (do (require! (some #(= machine (:machine %)) ((:offers sandbox) @conn uid actor)) :compute_unavailable)
+                            (let [reserved (reserve! (assoc row :machine machine))]
+                              {:thread (:thread-id reserved) :handle (:handle reserved)}))
+                        (let [id (new-id)]
+                          (require! (nil? actor) :invalid_request)
+                          ((:create! sessions) id (assoc-in row [:config :collaboration :work-id] id))
+                          (try
+                            ((:allocate! sandbox) {:owner uid :thread id :machine machine})
+                            (catch Exception e
+                              (when-not (d/entid @conn [:sandbox/thread (d/entid @conn [:thread/id id])])
+                                ((:delete! sessions) uid id))
+                              (throw e)))
+                          {:thread id :handle (get-in ((:metadata-for sessions) uid id) [:summary :handle])}))))]
     {:workspace snapshot :detail (partial detail conn) :work-host (assoc native :create-work! allocate!)
      :validate-input! (fn [uid id metadata]
                         (when (= :sandbox (get-in metadata [:config :collaboration :kind]))
@@ -368,17 +374,23 @@
                   {"space_post" (fn [_ {:keys [args]}]
                                   (m/via m/blk ((:publish! spaces) actor (text! (or (get args "text") (:text args)) 65536))))
                    "list_sandboxes" (fn [_ _] (m/via m/blk {:machines ((:offers sandbox) @conn owner actor)}))
-                   "spawn_thread" (fn [_ call]
+                   "spawn_thread" (fn [context call]
                                     (m/via m/blk
                                       (require! (allowed? thread scope) :subscription_revoked)
-                                      {:ref (:handle ((:create-work! @work-host) owner
-                                                       (assoc (execution/spawn-args config call) :actor actor :bot-id bot)))}))
-                   "send_message" (fn [_ {:keys [args]}]
-                                    (m/sp (let [handle (or (get args "to") (:to args)) [to generation] (target! @conn handle)]
-                                            (m/? ((:send-message! @session-ref) {:kind :agent :actor actor :user-id owner
-                                                                                :from-thread thread :session-id to :link-generation generation
-                                                                                :text (or (get args "text") (:text args))}))
-                                            {:ref handle})))
+                                      (let [args (execution/spawn-args config call)
+                                            input (assoc-in (delivery/input owner thread context call (:task args)) [:scope :actor] actor)]
+                                        {:status "creating" :ref (:handle ((:create-work! @work-host) owner
+                                                       (assoc args :actor actor :bot-id bot :reserve! (partial delivery/spawn! conn input))))})))
+                   "send_message" (fn [context {:keys [args] :as call}]
+                                    (m/via m/blk
+                                      (let [handle (or (get args "to") (:to args))
+                                            t (directory/by-handle @conn owner handle)
+                                            generation (if (= actor (:actor (:native/initialization t)))
+                                                         (:link-generation (:native/initialization t))
+                                                         (second (target! @conn handle)))
+                                            input (delivery/input owner thread context call (or (get args "text") (:text args)))]
+                                        (delivery/send! conn (update input :scope assoc :actor actor :link-generation generation) handle)
+                                        {:status "queued" :ref handle})))
                    "read_thread" (fn [_ {:keys [args]}]
                                    (m/via m/blk
                                      (d/with-transaction [tx conn]
@@ -396,7 +408,7 @@
                                         [op (fn [_ call] (m/via m/blk (operate host thread op (:args call))))])))
                   (:private :native)
                   (execution/private-tasks
-                    (assoc @work-host :session-ref session-ref
+                    (assoc @work-host :session-ref session-ref :conn conn
                            :personal-offers #((:offers sandbox) @conn %)
                            :child? (fn [parent child] (= parent (:thread/id (:thread/private-parent (d/entity @conn [:thread/id child])))))
                            :private-work (fn [_ parent]
