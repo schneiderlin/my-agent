@@ -323,6 +323,9 @@
      (cond-> {:create! (fn [id metadata]
                  (pool/create-id! pool id #(store/create! db id metadata storage-options))
                  id)
+      :initialize-reserved! (fn [id metadata]
+                              (pool/create-id! pool id
+                                #(store/create! db id metadata (assoc storage-options :reserved? true))))
       :sweep! #(pool/sweep! pool)
       :session-for! session-for!
       :triggers triggers

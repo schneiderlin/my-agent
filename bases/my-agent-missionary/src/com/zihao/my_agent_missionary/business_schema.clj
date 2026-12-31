@@ -2,6 +2,7 @@
 
 (def schema
   {:store/desktop-generation #:db{:valueType :db.type/uuid}
+   :native/initialization #:db{:noindex true}
    :activity/author #:db{:valueType :db.type/ref}
    :activity/body #:db{:valueType :db.type/string}
    :activity/created-at #:db{:valueType :db.type/long}

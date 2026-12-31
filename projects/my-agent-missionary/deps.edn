@@ -23,6 +23,7 @@
         poly/agent-session {:local/root "../../components/agent-session"}
         poly/agent-thread-directory {:local/root "../../components/agent-thread-directory"}
         poly/agent-collaboration {:local/root "../../components/agent-collaboration"}
+        poly/agent-outbox {:local/root "../../components/agent-outbox"}
         poly/agent-inbox {:local/root "../../components/agent-inbox"}
         poly/agent-runner-wire {:local/root "../../components/agent-runner-wire"}
         poly/agent-runner-execution {:local/root "../../components/agent-runner-execution"}

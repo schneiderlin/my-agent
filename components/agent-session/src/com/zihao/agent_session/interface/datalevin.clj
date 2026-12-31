@@ -245,12 +245,20 @@
           existing (d/entity db [:thread/id id])]
       (check! (and (:user/active? owner) (= user-id (:user-id config user-id))) :session_not_found)
       (check! (not (d/entid db [:tombstone/thread-id id])) :session_deleted)
-      (if existing
+      (when (:reserved? options)
+        (check! (and (= :native (:thread/provider existing))
+                     (= user-id (:user/id (:thread/owner existing)))
+                     (= (:parent-session-id metadata) (:thread/parent-id existing))
+                     (= :native (provider (or config {})))
+                     (#{:creating :ready} (:thread/creation existing))) :session_binding_conflict))
+      (if (and existing (not (and (:reserved? options) (= :creating (:thread/creation existing)))))
         (let [saved (get (summaries db user-id) id)]
           (check! saved :session_not_found)
           (doseq [k [:runner-id :workdir :agent-id :model-id :parent-session-id] :when (contains? metadata k)]
             (check! (= (get saved k) (get metadata k)) :session_binding_conflict)))
-        (let [handle (directory/allocate db user-id (or (:handle metadata) (:title metadata)))
+        (let [handle (or (second (:thread/handle-key existing))
+                         (directory/allocate db user-id (or (:handle metadata) (:title metadata))))
+              now (or (:thread/created-at existing) now)
               bot-id (get-in config [:collaboration :bot])
               fixed (assoc (select-keys metadata [:config :agent-id :parent-session-id])
                            :binding (not-empty (select-keys metadata [:runner-id :workdir])) :forked? false :handle handle)
@@ -276,6 +284,7 @@
                                            :thread/kind (get-in config [:collaboration :kind] :personal)
                                            :thread/provider (provider (or config {})) :thread/creation :ready
                                            :thread/metadata fixed :thread/control control}
+                                    existing (assoc :db/id (:db/id existing))
                                     bot-id (assoc :thread/bot [:bot/id bot-id])
                                     (and bot-id (:parent-session-id metadata)) (assoc :thread/private-parent [:thread/id (:parent-session-id metadata)])
                                     runner-id (assoc :thread/runner [:runner/id runner-id])))])
@@ -567,12 +576,11 @@
                          r (assoc :message/round (temp-id r)))))))))
         {source-id {:forked? true} id (summary @tx cid)}))))
 
-(defn- enqueue-mail! [conn delivery {:keys [user-id session-id kind from-thread text origin time message] :as request} admit!]
-  (d/with-transaction [tx conn]
-    (when admit! (admit! tx request))
+(defn prepare-mail! [tx {:keys [user-id session-id kind from-thread text origin time message] :as request}]
     (let [recipient (d/entity @tx [:thread/id session-id])
           sender (when (= :agent kind) (d/entity @tx [:thread/id from-thread]))]
       (check! (= user-id (:user/id (:thread/owner recipient))) :session_not_found)
+      (check! (and (:user/active? (:thread/owner recipient)) (not (:thread/archived? recipient))) :session_not_found)
       (check! (not (:thread/stopping? recipient)) :session_stopping)
       (check! (not (#{:stopped :cancelled :failed} (:thread/status recipient))) :session_ended)
       (when (= :agent kind)
@@ -598,7 +606,13 @@
                                      :origin origin :to-thread session-id :text text})
                       (assoc (dissoc message :delivery :time) :source {:kind kind}))
             value (cond-> payload time (assoc :time time))]
-        {:id (inbox/enqueue! tx user-id session-id (str (random-uuid)) kind delivery value) :message value}))))
+        value)))
+
+(defn- enqueue-mail! [conn delivery {:keys [user-id session-id kind] :as request} admit!]
+  (d/with-transaction [tx conn]
+    (when admit! (admit! tx request))
+    (let [value (prepare-mail! tx request)]
+      {:id (inbox/enqueue! tx user-id session-id (str (random-uuid)) kind delivery value) :message value})))
 
 (defn- update-summary! [conn archive! uid sid patch revision now expected]
   (d/with-transaction [tx conn]
